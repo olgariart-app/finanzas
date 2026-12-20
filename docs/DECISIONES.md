@@ -38,3 +38,15 @@ propios: no añaden peso a la app y siguen el design system sin pelear con estil
 
 Instrument Serif y Plus Jakarta Sans se incluyen con `@fontsource`, sin depender de Google
 Fonts: la app se ve igual sin conexión.
+
+## 8. Instantáneas para deshacer (fase 2)
+
+Antes de importar una copia o de borrar datos se guarda una instantánea interna, y una al
+día al abrir la app (máximo 15). «Deshacer» devuelve los datos a la última instantánea.
+Las copias de la primera versión (un solo HTML) se leen y convierten: importes a céntimos
+e identificadores con el prefijo `v1-`.
+
+## 9. Datos de ejemplo solo la primera vez
+
+Se cargan una única vez en una base de datos vacía y llevan la marca `isSample`. Borrarlos
+no toca los movimientos propios y no vuelven a aparecer.
