@@ -1,5 +1,5 @@
-// Estructura de la app: preferencias (tema e idioma), datos, navegación por pestañas, fondo
-// ambiental y paneles globales.
+// Estructura de la app: preferencias (tema, idioma y fondo), datos, pestañas con navegación
+// lateral, fondo ambiental y paneles globales.
 import { useEffect, useState } from 'react';
 import { toISODate } from '../core/dates';
 import type { ISODate, Transaction } from '../core/types';
@@ -8,14 +8,16 @@ import { requestPersistentStorage } from '../platform/files';
 import { Ambient } from './components/Ambient';
 import { ToastProvider } from './components/Feedback';
 import { Icon } from './components/Icon';
+import { Pager } from './components/Pager';
 import { TabBar } from './components/TabBar';
 import { useAppData } from './hooks/useAppData';
-import { useRoute } from './hooks/useRoute';
+import { useRoute, type Screen } from './hooks/useRoute';
 import { useNow } from './hooks/useToday';
 import { PreferencesProvider, useI18n } from './i18n';
 import { AddSheet } from './screens/AddSheet';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { EditTransactionSheet } from './screens/EditTransactionSheet';
+import { GoalsScreen } from './screens/GoalsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
@@ -34,38 +36,50 @@ function Shell() {
   const { t } = useI18n();
   const state = useAppData();
   const [screen, go] = useRoute();
+  const [visible, setVisible] = useState<Screen>(screen);
   const now = useNow();
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [adding, setAdding] = useState<ISODate | null>(null);
   useEffect(() => void requestPersistentStorage().catch(() => undefined), []);
   // Al volver a la app otro día, se apuntan los ingresos y gastos fijos que toquen.
   useEffect(() => void catchUpRecurring(now).catch(() => undefined), [now]);
+  useEffect(() => setVisible(screen), [screen]);
 
+  if (state.status !== 'listo') {
+    return (
+      <>
+        <Ambient screen={visible} />
+        <main className="screen" aria-busy={state.status === 'cargando'}>
+          {state.status === 'error' && <p className="empty">{t('app.loadError')}</p>}
+        </main>
+      </>
+    );
+  }
+  const data = state.data;
   return (
     <>
-      <Ambient screen={screen} />
-      {state.status === 'cargando' && <main className="screen" aria-busy="true" />}
-      {state.status === 'error' && (
-        <main className="screen">
-          <p className="empty">{t('app.loadError')}</p>
-        </main>
+      <Ambient screen={visible} />
+      <Pager
+        screen={screen}
+        onVisible={setVisible}
+        onSettle={(s) => s !== screen && go(s)}
+        panels={{
+          home: <HomeScreen data={data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} />,
+          stats: <ProgressScreen data={data} now={now} />,
+          ahorro: <GoalsScreen data={data} now={now} />,
+          cal: <CalendarScreen data={data} now={now} onSelect={setEditing} />,
+          perfil: <ProfileScreen data={data} />,
+        }}
+      />
+      {editing && <EditTransactionSheet transaction={editing} profile={data.profile} onClose={() => setEditing(null)} />}
+      {adding && <AddSheet profile={data.profile} initialDate={adding} onClose={() => setAdding(null)} />}
+      {/* El botón + para añadir movimientos solo está en Inicio. */}
+      {visible === 'home' && !adding && !editing && (
+        <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding(toISODate(new Date()))}>
+          <Icon name="plus" size={30} strokeWidth={2.2} />
+        </button>
       )}
-      {state.status === 'listo' && (
-        <>
-          {screen === 'home' && <HomeScreen data={state.data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} />}
-          {screen === 'stats' && <ProgressScreen data={state.data} now={now} />}
-          {screen === 'cal' && <CalendarScreen data={state.data} now={now} onSelect={setEditing} onAddOn={setAdding} />}
-          {screen === 'perfil' && <ProfileScreen data={state.data} />}
-          {editing && <EditTransactionSheet transaction={editing} profile={state.data.profile} onClose={() => setEditing(null)} />}
-          {adding && <AddSheet profile={state.data.profile} initialDate={adding} onClose={() => setAdding(null)} />}
-          {!adding && !editing && (
-            <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding(toISODate(new Date()))}>
-              <Icon name="plus" size={30} strokeWidth={2.2} />
-            </button>
-          )}
-        </>
-      )}
-      <TabBar current={screen} />
+      <TabBar current={visible} onSelect={go} />
     </>
   );
 }

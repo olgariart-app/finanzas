@@ -80,3 +80,8 @@ export function goalProblem(g: SavingsGoal): string | null {
   const e = validateGoal({ name: String(g.name ?? ''), icon: g.icon, target: g.target, saved: g.saved, targetDate: g.targetDate ?? null });
   return Object.keys(e).length ? `objetivo no válido (${Object.values(e).join(', ')})` : null;
 }
+
+/** Progreso de la meta anual: lo ahorrado en el año (ingresos − gastos) frente a la meta. */
+export function annualGoalProgress(saved: Cents, goal: Cents): { progress: number; remaining: Cents; reached: boolean } {
+  return { progress: Math.max(0, Math.min(1, ratio(saved, goal))), remaining: Math.max(0, goal - saved), reached: goal > 0 && saved >= goal };
+}

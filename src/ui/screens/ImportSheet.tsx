@@ -35,6 +35,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
             {i18n.rich('import.count', { n: s.transactions })} {s.sampleTransactions ? t('import.samples', { n: s.sampleTransactions }) : ''}
           </li>
           {s.recurring > 0 && <li>{t('import.fixed', { n: s.recurring })}</li>}
+          {s.goals > 0 && <li>{t('import.goals', { n: s.goals })}</li>}
           {s.firstDate && s.lastDate && <li>{t('import.range', { from: i18n.fullDate(s.firstDate), to: i18n.fullDate(s.lastDate) })}</li>}
           {s.fromLegacy && <li>{t('import.legacy')}</li>}
         </ul>

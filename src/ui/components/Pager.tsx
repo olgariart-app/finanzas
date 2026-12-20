@@ -1,0 +1,70 @@
+// Navegación lateral entre pestañas. Es un contenedor con desplazamiento horizontal nativo:
+// la pantalla sigue al dedo, al soltar encaja en la pestaña más cercana (o vuelve a la
+// original si el gesto no llega a la mitad) y el navegador separa solo el gesto vertical
+// (cada pestaña tiene su propio desplazamiento vertical) del horizontal. Todas las pestañas
+// están montadas, así que no pierden su estado al cambiar.
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { SCREENS, type Screen } from '../hooks/useRoute';
+
+type Props = {
+  screen: Screen;
+  /** Pestaña que se ve en cada momento (cambia mientras se desliza). */
+  onVisible: (s: Screen) => void;
+  /** Pestaña en la que se ha quedado al terminar el gesto. */
+  onSettle: (s: Screen) => void;
+  panels: Record<Screen, ReactNode>;
+};
+
+export function Pager({ screen, onVisible, onSettle, panels }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const index = SCREENS.indexOf(screen);
+
+  // Al abrir: colocar sin animación en la pestaña de la dirección.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) el.scrollLeft = index * el.clientWidth;
+  }, []);
+
+  // Al pulsar una pestaña (o cambiar la dirección): desplazarse hasta ella.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = index * el.clientWidth;
+    if (Math.abs(el.scrollLeft - target) > 2) el.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [index]);
+
+  // Mantener la pestaña al girar el dispositivo o cambiar el tamaño de la ventana.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => (el.scrollLeft = SCREENS.indexOf(screenRef.current) * el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+
+  const onScroll = () => {
+    const el = ref.current;
+    if (!el || !el.clientWidth) return;
+    const pos = el.scrollLeft / el.clientWidth;
+    onVisible(SCREENS[Math.min(SCREENS.length - 1, Math.max(0, Math.round(pos)))]);
+    clearTimeout(settleTimer.current);
+    // Cuando deja de moverse y está encajado en una pestaña, esa es la nueva pestaña.
+    settleTimer.current = setTimeout(() => {
+      const p = el.scrollLeft / el.clientWidth;
+      if (Math.abs(p - Math.round(p)) < 0.02) onSettle(SCREENS[Math.round(p)]);
+    }, 90);
+  };
+
+  return (
+    <div className="pager" ref={ref} onScroll={onScroll}>
+      {SCREENS.map((s) => (
+        <div key={s} className="panel" data-screen={s} inert={s !== screen}>
+          {panels[s]}
+        </div>
+      ))}
+    </div>
+  );
+}

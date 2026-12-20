@@ -8,6 +8,7 @@
 | 3 | Design system Soft Minimal Premium y pantallas | 0.4.0 | Hecho |
 | — | Botón +, fijos, subcategorías propias, diseño más vivo | 0.5.0 | Hecho |
 | — | Idiomas, modo oscuro, icono nuevo, cierre con X, fondos animados | 0.6.0 | Hecho |
+| — | Pestaña Ahorro, navegación lateral, perfil desplegable, Dark Soft, fondos | 0.7.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -48,3 +49,25 @@
   (quietos con «reducir movimiento»).
 - Comprobado: 3 idiomas × 2 temas a 360, 393 y 1280 px sin textos cortados ni elementos
   fuera de sus tarjetas.
+
+## Cambios de la 0.7.0
+
+- **Logotipo**: la imagen de referencia aprobada (hucha blanca 3D con moneda sobre turquesa).
+- **Pestaña Ahorro** (5 pestañas: Inicio, Progreso, Ahorro, Calendario, Perfil): meta de ahorro
+  del año y objetivos con nombre, icono, cantidad objetivo, ahorrado y fecha opcional; progreso,
+  lo que falta, cuota mensual hasta la fecha; crear, editar, aportar o retirar y eliminar
+  (con confirmación y «Deshacer»). Van aparte de los movimientos.
+- **Perfil** en secciones desplegables; «Apariencia e idioma» reúne tema, idioma y fondo.
+  El ingreso mensual previsto y la meta anual ya no están en el perfil (la meta anual está
+  en Ahorro; el ingreso previsto se sigue usando como base del presupuesto si no hay ingresos).
+- **Modo oscuro Dark Soft** con turquesa y tarjetas claramente separadas del fondo.
+- **Fondos**: tres combinaciones (turquesa y azul, verde y turquesa, lavanda y azul); en claro
+  con más blanco entre colores, en oscuro mucho más sutiles.
+- **Botón +** solo en Inicio (se quita «Añadir en este día» del calendario).
+- **Ingresos**: Salario, Extra y «+ Añadir».
+- **Navegación lateral** entre pestañas siguiendo el dedo, con umbral y vuelta atrás.
+- **Calendario**: vista mensual y anual (doce meses con ingresos, gastos y balance, meses con
+  más actividad, ahorro acumulado; tocar un mes abre su calendario).
+- **Progreso**: sin «Ritmo de gasto».
+- Comprobado: actualización real desde la 0.6.0 sin perder ni duplicar datos; 3 idiomas ×
+  2 temas a 360, 393 y 1280 px sin desbordamientos; gestos táctiles.

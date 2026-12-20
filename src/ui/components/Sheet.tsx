@@ -1,5 +1,6 @@
 // Hoja que sube desde abajo (añadir, editar, confirmar, importar), con botón X para cerrar.
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useI18n } from '../i18n';
 import { Icon } from './Icon';
 
@@ -12,7 +13,9 @@ export function Sheet({ title, subtitle, onClose, children }: Props) {
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Se pinta directamente en <body>: así queda por encima de la barra de pestañas aunque se
+  // abra desde dentro de una pestaña (cada pestaña es una capa propia).
+  return createPortal(
     <div className="sheet-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <header className="sheet-head">
@@ -24,7 +27,8 @@ export function Sheet({ title, subtitle, onClose, children }: Props) {
         {subtitle && <p className="card-sub">{subtitle}</p>}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

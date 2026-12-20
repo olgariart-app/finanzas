@@ -4,7 +4,7 @@
   /* Neutros */
   --white: #ffffff;
   --white-warm: #fcfbf9;
-  --cream: #f3f4f7;
+  --cream: #fafaf8; /* blanco cálido del fondo */
   --gray-100: #f0f0ee;
   --gray-400: #a5a5a2;
   --gray-700: #555552;
@@ -30,8 +30,9 @@
   /* Roles */
   --bg: var(--cream);
   --surface: var(--white);
-  --surface-muted: var(--white-warm);
-  --field: var(--gray-100);
+  --surface-muted: #f6f7f8;
+  --field: #f1f2f4;
+  --card-border: #e6e8ec; /* borde muy suave de las tarjetas */
   --text: var(--ink);
   --text-secondary: var(--gray-700);
   --text-muted: var(--gray-400);
@@ -70,10 +71,15 @@
   /* Volumen: borde de luz arriba, canto inferior y sombra en capas (aspecto 3D suave) */
   --shadow-card:
     inset 0 1px 0 var(--edge-light),
-    inset 0 -2px 0 rgb(var(--shadow-rgb) / 0.05),
     0 1px 2px rgb(var(--shadow-rgb) / 0.06),
-    0 6px 14px -6px rgb(var(--shadow-rgb) / 0.12),
-    0 22px 40px -18px rgb(var(--shadow-rgb) / 0.28);
+    0 6px 16px -8px rgb(var(--shadow-rgb) / 0.14),
+    0 18px 36px -20px rgb(var(--shadow-rgb) / 0.22);
+  /* Tarjetas con información financiera principal: un poco más de presencia */
+  --shadow-card-primary:
+    inset 0 1px 0 var(--edge-light),
+    0 1px 2px rgb(var(--shadow-rgb) / 0.08),
+    0 8px 20px -8px rgb(var(--shadow-rgb) / 0.18),
+    0 24px 44px -22px rgb(var(--shadow-rgb) / 0.30);
   --shadow-pressed: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.10), inset 0 -1px 0 var(--edge-light);
   --shadow-float: inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--shadow-rgb) / 0.08), 0 18px 40px -12px rgb(var(--shadow-rgb) / 0.35);
   --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.12), 0 10px 24px -6px rgb(16 165 165 / 0.6);
@@ -89,6 +95,9 @@
   --strong-fg: #ffffff;
   --on-brand: #ffffff;
   --raised: #ffffff; /* opción elegida de un selector */
+  --surface-base: #ffffff;
+  --surface-primary: #ffffff;
+  --gold: #c9a35b;
   --tag-pos-bg: #e3f6ec;
   --tag-neg-bg: #ffe9e3;
   --spend-0: #ffe4dc;
@@ -97,49 +106,83 @@
   --spend-3: var(--terracotta);
   --backdrop: rgb(24 32 56 / 0.38);
 
-  /* Halos del fondo ambiental */
-  --halo-teal: rgb(45 205 196 / 0.55);
-  --halo-lavender: rgb(158 132 250 / 0.50);
-  --halo-cream: rgb(255 222 160 / 0.55);
-  --halo-blue: rgb(96 160 255 / 0.30);
 }
 
-/* Modo oscuro: fondos antracita, tarjetas gris carbón, textos claros y acentos turquesa.
-   Los colores semánticos (ingresos, gastos, ahorro) son los mismos; solo se aclaran los
-   textos pequeños para mantener el contraste. */
+/* Modo oscuro «Dark Soft» con el turquesa de la marca. Fondo lo más oscuro; tarjetas
+   claramente más claras; superficies anidadas con un tono intermedio; bordes discretos. Los
+   colores semánticos (ingresos, gastos, ahorro) son los mismos; solo se aclaran los textos
+   pequeños de color para mantener el contraste. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #131519;
-  --surface: #1e2127;
-  --surface-muted: #23272e;
-  --field: #2a2f37;
-  --text: #f2f3f5;
-  --text-secondary: #bcc1ca;
-  --text-muted: #8a909b;
-  --divider: #2f343c;
-  --brand: #2cc7c2;
-  --brand-strong: #63dbd6;
-  --brand-soft: #163b3c;
-  --sage-text: #63d9a7;
-  --terracotta-text: #ff9c85;
-  --yellow-text: #ffc866;
-  --edge-light: rgb(255 255 255 / 0.06);
-  --shadow-rgb: 0 0 0;
+  --bg: #171d1f;
+  --surface: #293538; /* tarjetas */
+  --surface-primary: #2d3a3d; /* tarjetas con balances, ingresos y gastos */
+  --surface-muted: #303d40; /* elementos dentro de las tarjetas */
+  --surface-base: #222b2e; /* barra de pestañas y paneles */
+  --field: #222b2e;
+  --card-border: #3b4a4d;
+  --text: #f2f4f2;
+  --text-secondary: #aab5b5;
+  --text-muted: #7f8d8d;
+  --divider: #36454a;
+  --brand: #65c9be;
+  --brand-strong: #8fdcd3;
+  --brand-soft: #24403f;
+  --gold: #d6b77d;
+  --sage-text: #6fd6a6;
+  --terracotta-text: #ff9e87;
+  --yellow-text: #e2c58a;
+  --edge-light: rgb(255 255 255 / 0.05);
+  --shadow-rgb: 4 8 10;
   --primary-bg: var(--brand);
-  --primary-fg: #08201f;
-  --strong-bg: #f2f3f5;
-  --strong-fg: #131519;
-  --on-brand: #08201f;
-  --raised: #3a414c;
-  --tag-pos-bg: #173528;
-  --tag-neg-bg: #3c231d;
-  --spend-0: #3a2621;
-  --spend-1: #5c3226;
-  --spend-2: #8c4631;
+  --primary-fg: #0f2422;
+  --strong-bg: #f2f4f2;
+  --strong-fg: #171d1f;
+  --on-brand: #0f2422;
+  --raised: #3d4c50;
+  --tag-pos-bg: #1f3a31;
+  --tag-neg-bg: #45291f;
+  --spend-0: #3d2f2b;
+  --spend-1: #5e3a2f;
+  --spend-2: #8d4c37;
   --backdrop: rgb(0 0 0 / 0.55);
-  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -3px 0 rgb(0 0 0 / 0.2), 0 10px 24px -6px rgb(44 199 194 / 0.45);
-  --halo-teal: rgb(20 165 165 / 0.42);
-  --halo-lavender: rgb(112 80 230 / 0.40);
-  --halo-cream: rgb(230 150 80 / 0.16);
-  --halo-blue: rgb(50 100 220 / 0.22);
+  --shadow-card: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--shadow-rgb) / 0.5), 0 10px 24px -12px rgb(var(--shadow-rgb) / 0.7);
+  --shadow-card-primary: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(var(--shadow-rgb) / 0.55), 0 14px 30px -12px rgb(var(--shadow-rgb) / 0.8);
+  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 10px 24px -8px rgb(101 201 190 / 0.4);
+  --shadow-float: inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--shadow-rgb) / 0.4), 0 18px 40px -12px rgb(var(--shadow-rgb) / 0.8);
+}
+
+/* ---------- Combinaciones de colores del fondo ambiental ----------
+   Solo afectan a los halos del fondo; nunca a gráficos, indicadores ni categorías.
+   --amb-1 y --amb-2: colores principales; --amb-3: luz (blanco o blanco cálido). */
+:root {
+  --amb-1: rgb(64 200 190 / 0.36);
+  --amb-2: rgb(110 170 255 / 0.28);
+  --amb-3: rgb(255 255 255 / 0.95);
+}
+:root[data-ambient='salvia'] {
+  --amb-1: rgb(140 190 128 / 0.36);
+  --amb-2: rgb(96 210 198 / 0.30);
+  --amb-3: rgb(255 246 226 / 0.95);
+}
+:root[data-ambient='lavanda'] {
+  --amb-1: rgb(176 152 244 / 0.36);
+  --amb-2: rgb(132 160 200 / 0.32);
+  --amb-3: rgb(255 255 255 / 0.95);
+}
+/* En oscuro, mucho más sutiles: tonos azulados y turquesas profundos */
+:root[data-theme='dark'] {
+  --amb-1: rgb(40 150 145 / 0.15);
+  --amb-2: rgb(40 90 165 / 0.15);
+  --amb-3: rgb(101 201 190 / 0.06);
+}
+:root[data-theme='dark'][data-ambient='salvia'] {
+  --amb-1: rgb(80 135 95 / 0.15);
+  --amb-2: rgb(35 140 135 / 0.14);
+  --amb-3: rgb(214 183 125 / 0.05);
+}
+:root[data-theme='dark'][data-ambient='lavanda'] {
+  --amb-1: rgb(105 85 190 / 0.15);
+  --amb-2: rgb(60 85 135 / 0.16);
+  --amb-3: rgb(150 140 220 / 0.05);
 }

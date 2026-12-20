@@ -1,0 +1,158 @@
+// Paneles de los objetivos: crear o editar (con borrar), aportar o retirar, y la meta anual.
+import { useState } from 'react';
+import { GOAL_ICONS, type GoalInput } from '../../core/goals';
+import { parseAmount } from '../../core/money';
+import { toISODate } from '../../core/dates';
+import type { SavingsGoal } from '../../core/types';
+import type { MessageKey } from '../../i18n';
+import { addGoal, contributeToGoal, deleteGoal, restoreGoal, updateGoal, updateProfile } from '../../data';
+import { Segmented } from '../components/Controls';
+import { useToast } from '../components/Feedback';
+import { Icon } from '../components/Icon';
+import { ConfirmSheet, Sheet } from '../components/Sheet';
+import { useI18n } from '../i18n';
+
+const toInput = (cents: number, sep: ',' | '.') => (cents ? String(cents / 100).replace('.', sep) : '');
+
+export function GoalSheet({ goal, onClose }: { goal?: SavingsGoal; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const toast = useToast();
+  const [name, setName] = useState(goal?.name ?? '');
+  const [icon, setIcon] = useState<GoalInput['icon']>(goal?.icon ?? 'piggy-bank');
+  const [target, setTarget] = useState(toInput(goal?.target ?? 0, i18n.decimalSeparator));
+  const [saved, setSaved] = useState(toInput(goal?.saved ?? 0, i18n.decimalSeparator));
+  const [hasDate, setHasDate] = useState(!!goal?.targetDate);
+  const [date, setDate] = useState(goal?.targetDate ?? toISODate(new Date(new Date().getFullYear() + 1, new Date().getMonth(), 1)));
+  const [error, setError] = useState<MessageKey | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const save = async () => {
+    const input: GoalInput = { name, icon, target: parseAmount(target), saved: saved.trim() ? parseAmount(saved) : 0, targetDate: hasDate ? date : null };
+    const r = goal ? await updateGoal(goal.id, input) : await addGoal(input);
+    if (!r.ok) return setError(`error.${Object.values(r.errors)[0]}` as MessageKey);
+    onClose();
+    toast(goal ? t('common.saved') : t('goal.created'));
+  };
+  const remove = async () => {
+    if (!goal) return;
+    const removed = await deleteGoal(goal.id);
+    onClose();
+    if (removed) toast(t('goal.deleted'), { label: t('common.undo'), run: () => void restoreGoal(removed) });
+  };
+
+  if (confirmDelete && goal)
+    return <ConfirmSheet title={t('goal.deleteTitle', { name: goal.name })} text={t('goal.deleteText')} confirmLabel={t('common.delete')} onConfirm={() => void remove()} onClose={() => setConfirmDelete(false)} />;
+
+  return (
+    <Sheet title={goal ? t('goal.editTitle') : t('goal.newTitle')} onClose={onClose}>
+      <label className="field-label" htmlFor="goal-name" style={{ marginTop: 0 }}>{t('goal.name')}</label>
+      <input className="field" id="goal-name" maxLength={40} placeholder={t('goal.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
+      <p className="field-label">{t('goal.icon')}</p>
+      <div className="icon-picker" role="radiogroup" aria-label={t('goal.icon')}>
+        {GOAL_ICONS.map((ic) => (
+          <button key={ic} role="radio" aria-checked={icon === ic} aria-label={t(`goalIcon.${ic}`)} onClick={() => setIcon(ic)}>
+            <Icon name={ic} size={20} />
+          </button>
+        ))}
+      </div>
+      <div className="field-pair">
+        <div>
+          <label className="field-label" htmlFor="goal-target">{t('goal.target')}</label>
+          <input className="field num" id="goal-target" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
+        </div>
+        <div>
+          <label className="field-label" htmlFor="goal-saved">{t('goal.saved')}</label>
+          <input className="field num" id="goal-saved" inputMode="decimal" placeholder="0" value={saved} onChange={(e) => setSaved(e.target.value)} />
+        </div>
+      </div>
+      <button className="switch-row" role="switch" aria-checked={hasDate} onClick={() => setHasDate((v) => !v)}>
+        <Icon name="calendar-days" size={20} />
+        <span>
+          <b>{t('goal.hasDate')}</b>
+          <small>{t('goal.hasDateHint')}</small>
+        </span>
+        <i className="switch" data-on={hasDate} />
+      </button>
+      {hasDate && (
+        <>
+          <label className="field-label" htmlFor="goal-date">{t('goal.date')}</label>
+          <input className="field" id="goal-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </>
+      )}
+      {error && <p className="error">{t(error)}</p>}
+      {goal ? (
+        <div className="sheet-actions">
+          <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
+            <Icon name="trash-2" size={18} /> {t('common.delete')}
+          </button>
+          <button className="btn btn-primary" onClick={() => void save()}>{t('common.save')}</button>
+        </div>
+      ) : (
+        <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('goal.create')}</button>
+      )}
+    </Sheet>
+  );
+}
+
+export function ContributeSheet({ goal, onClose }: { goal: SavingsGoal; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const toast = useToast();
+  const [mode, setMode] = useState<'add' | 'withdraw'>('add');
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState<MessageKey | null>(null);
+  const save = async () => {
+    const v = parseAmount(amount);
+    if (v === null || v <= 0) return setError('error.amountRequired');
+    const before = await contributeToGoal(goal.id, mode === 'add' ? v : -v);
+    onClose();
+    if (before)
+      toast(t(mode === 'add' ? 'goal.contributed' : 'goal.withdrawn', { amount: i18n.euros(v, true), name: goal.name }), { label: t('common.undo'), run: () => void restoreGoal(before) });
+  };
+  return (
+    <Sheet title={t('goal.contributeTitle', { name: goal.name })} subtitle={t('goal.contributeSub', { saved: i18n.euros(goal.saved) })} onClose={onClose}>
+      <Segmented label={t('goal.amount')} value={mode} onChange={setMode} options={[{ value: 'add', label: t('goals.add') }, { value: 'withdraw', label: t('goals.withdraw') }]} />
+      <label className="amount">
+        <input
+          id="contribution"
+          inputMode="decimal"
+          autoFocus
+          autoComplete="off"
+          placeholder="0"
+          aria-label={t('goal.amount')}
+          value={amount}
+          style={{ width: `${Math.max(1, amount.length) * 0.62 + 0.3}em` }}
+          onChange={(e) => setAmount(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void save()}
+        />
+        <span>€</span>
+      </label>
+      {error && <p className="error">{t(error)}</p>}
+      <button className="btn btn-primary btn-block" onClick={() => void save()}>{mode === 'add' ? t('goals.add') : t('goals.withdraw')}</button>
+    </Sheet>
+  );
+}
+
+export function YearGoalSheet({ current, onClose }: { current: number; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const toast = useToast();
+  const [value, setValue] = useState(toInput(current, i18n.decimalSeparator));
+  const [error, setError] = useState<MessageKey | null>(null);
+  const save = async () => {
+    const v = value.trim() ? parseAmount(value) : 0;
+    if (v === null || v < 0) return setError('error.invalidAmount');
+    await updateProfile({ annualSavingsGoal: v });
+    onClose();
+    toast(t('common.saved'));
+  };
+  return (
+    <Sheet title={t('goals.yearTitle')} onClose={onClose}>
+      <label className="field-label" htmlFor="year-goal" style={{ marginTop: 0 }}>{t('goals.yearLabel')}</label>
+      <input className="field num" id="year-goal" inputMode="decimal" autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+      {error && <p className="error">{t(error)}</p>}
+      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('common.save')}</button>
+    </Sheet>
+  );
+}

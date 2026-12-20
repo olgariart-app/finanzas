@@ -1,19 +1,20 @@
-// Perfil: nombre, ingreso previsto, objetivo, apariencia, idioma, reparto, fijos,
-// subcategorías propias, copias e instalación.
+// Perfil, organizado en secciones desplegables: perfil, apariencia e idioma, reparto del
+// presupuesto, fijos, subcategorías propias, datos e instalación.
 import { useEffect, useState } from 'react';
 import { ALLOCATION_PRESETS, BUCKETS, INCOME_CATEGORY, allocationTotal } from '../../core/categories';
 import { transactionsToCsv } from '../../core/csv';
-import { parseAmount } from '../../core/money';
 import { MAX_NAME } from '../../core/profile';
 import type { BucketId, CategoryId } from '../../core/types';
 import { LANGUAGES } from '../../i18n';
 import { addCustomSubcategory, deleteAllTransactions, exportBackup, removeCustomSubcategory, resumeRecurring, stopRecurring, undoLastChange, updateProfile, type LiveState } from '../../data';
 import { shareOrDownload } from '../../platform/files';
+import { AMBIENT_PRESETS } from '../../platform/preferences';
 import { CATEGORY_COLOR } from '../../styles/palette';
+import { Accordion } from '../components/Accordion';
 import { Avatar } from '../components/Brand';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { Segmented } from '../components/Controls';
-import { Card, ScreenHeader } from '../components/Display';
+import { ScreenHeader } from '../components/Display';
 import { Icon } from '../components/Icon';
 import { ConfirmSheet } from '../components/Sheet';
 import { useToast } from '../components/Feedback';
@@ -28,19 +29,10 @@ export function ProfileScreen({ data }: { data: LiveState }) {
   const prefs = usePreferences();
   const toast = useToast();
   const p = data.profile;
-  const toInput = (cents: number) => String(cents / 100).replace('.', i18n.decimalSeparator);
   const [name, setName] = useState(p.name);
-  const [income, setIncome] = useState(toInput(p.monthlyIncome));
-  const [goal, setGoal] = useState(toInput(p.annualSavingsGoal));
   const [sheet, setSheet] = useState<'import' | 'reset' | null>(null);
   useEffect(() => setName(p.name), [p.name]);
 
-  const saveMoney = async (field: 'monthlyIncome' | 'annualSavingsGoal', text: string) => {
-    const v = parseAmount(text);
-    if (v === null || v < 0) return toast(t('error.invalidAmount'));
-    await updateProfile({ [field]: v });
-    toast(t('common.saved'));
-  };
   const setPct = (id: BucketId, v: number) => void updateProfile({ allocation: { ...p.allocation, [id]: v } });
   const total = allocationTotal(p.allocation);
 
@@ -80,8 +72,8 @@ export function ProfileScreen({ data }: { data: LiveState }) {
   return (
     <main className="screen">
       <ScreenHeader kicker={t('profile.kicker')} title={t('profile.title')} />
-      <div className="stack">
-        <Card>
+      <div className="acc-list">
+        <Accordion icon="user-round" title={t('profile.sectionProfile')} summary={name.trim() || t('profile.sectionProfileSub')}>
           <div className="profile-row">
             <Avatar name={name} />
             <div style={{ flex: 1 }}>
@@ -89,20 +81,11 @@ export function ProfileScreen({ data }: { data: LiveState }) {
               <input className="field" id="name" placeholder={t('profile.namePlaceholder')} maxLength={MAX_NAME} value={name} onChange={(e) => { setName(e.target.value); void updateProfile({ name: e.target.value }); }} />
             </div>
           </div>
-          <div className="field-pair">
-            <div>
-              <label className="field-label" htmlFor="income">{t('profile.monthlyIncome')}</label>
-              <input className="field num" id="income" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} onBlur={() => void saveMoney('monthlyIncome', income)} />
-            </div>
-            <div>
-              <label className="field-label" htmlFor="goal">{t('profile.goal')}</label>
-              <input className="field num" id="goal" inputMode="decimal" value={goal} onChange={(e) => setGoal(e.target.value)} onBlur={() => void saveMoney('annualSavingsGoal', goal)} />
-            </div>
-          </div>
-        </Card>
+        </Accordion>
 
-        <Card title={t('profile.appearance')} subtitle={t('profile.appearanceSub')}>
-          <div className="theme-picker" role="radiogroup" aria-label={t('profile.appearance')}>
+        <Accordion icon="palette" title={t('profile.sectionLook')} summary={t('profile.sectionLookSub')}>
+          <p className="acc-label">{t('profile.theme')}</p>
+          <div className="theme-picker" role="radiogroup" aria-label={t('profile.theme')}>
             {(['light', 'dark'] as const).map((th) => (
               <button key={th} role="radio" aria-checked={prefs.theme === th} className={`theme-option theme-${th}`} onClick={() => prefs.setTheme(th)}>
                 <span className="theme-preview" aria-hidden="true">
@@ -112,13 +95,22 @@ export function ProfileScreen({ data }: { data: LiveState }) {
               </button>
             ))}
           </div>
-        </Card>
-
-        <Card title={t('profile.language')} subtitle={t('profile.languageSub')}>
+          <p className="acc-label">{t('profile.language')}</p>
           <Segmented label={t('profile.language')} value={prefs.language} onChange={prefs.setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} />
-        </Card>
+          <p className="acc-label">{t('profile.background')}</p>
+          <div className="ambient-picker" role="radiogroup" aria-label={t('profile.background')}>
+            {AMBIENT_PRESETS.map((a) => (
+              <button key={a} role="radio" aria-checked={prefs.ambient === a} className={`ambient-option ambient-${a}`} onClick={() => prefs.setAmbient(a)}>
+                <span className="ambient-swatch" aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+                <span>{t(`ambient.${a}`)}</span>
+              </button>
+            ))}
+          </div>
+        </Accordion>
 
-        <Card title={t('profile.allocTitle')} subtitle={t('profile.allocSub')}>
+        <Accordion icon="chart-pie" title={t('profile.allocTitle')} summary={t('profile.sectionBudgetSub')}>
           {BUCKETS.map((b) => (
             <div className="slider" key={b.id}>
               <div>
@@ -141,10 +133,10 @@ export function ProfileScreen({ data }: { data: LiveState }) {
             <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.excel })}>40 · 20 · 10 · 10 · 10 · 10</button>
             <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.regla503020 })}>{t('profile.presetRule')}</button>
           </div>
-        </Card>
+        </Accordion>
 
-        <Card title={t('profile.fixedTitle')} subtitle={rules.length ? t('profile.fixedActive') : t('profile.fixedEmpty')}>
-          {rules.length > 0 && (
+        <Accordion icon="repeat" title={t('profile.fixedTitle')} summary={t('profile.sectionFixedSub')}>
+          {rules.length > 0 ? (
             <div className="tx-list">
               {rules.map((r) => (
                 <div className="rule" key={r.id}>
@@ -159,12 +151,14 @@ export function ProfileScreen({ data }: { data: LiveState }) {
                 </div>
               ))}
             </div>
+          ) : (
+            <p className="muted acc-text-block">{t('profile.fixedEmpty')}</p>
           )}
-        </Card>
+        </Accordion>
 
-        {customGroups.length > 0 && (
-          <Card title={t('profile.subsTitle')} subtitle={t('profile.subsSub')}>
-            {customGroups.map((g) => (
+        <Accordion icon="tag" title={t('profile.subsTitle')} summary={t('profile.sectionSubsSub')}>
+          {customGroups.length > 0 ? (
+            customGroups.map((g) => (
               <div key={g.id} className="sub-group">
                 <p className="label">{i18n.category(g.id)}</p>
                 <div className="chips">
@@ -176,26 +170,29 @@ export function ProfileScreen({ data }: { data: LiveState }) {
                   ))}
                 </div>
               </div>
-            ))}
-          </Card>
-        )}
+            ))
+          ) : (
+            <p className="muted acc-text-block">{t('profile.subsEmpty')}</p>
+          )}
+        </Accordion>
 
-        <Card title={t('profile.dataTitle')} subtitle={data.lastBackupAt ? t('profile.dataLast', { date: i18n.longDate(data.lastBackupAt.slice(0, 10)) }) : t('profile.dataNone')}>
+        <Accordion icon="database" title={t('profile.dataTitle')} summary={t('profile.sectionDataSub')}>
+          <p className="muted acc-text-block">{data.lastBackupAt ? t('profile.dataLast', { date: i18n.longDate(data.lastBackupAt.slice(0, 10)) }) : t('profile.dataNone')}</p>
           <div className="btn-grid">
             <button className="btn" onClick={() => void exportFile()}><Icon name="share" size={18} /><span>{t('profile.export')}</span></button>
             <button className="btn" onClick={() => setSheet('import')}><Icon name="upload" size={18} /><span>{t('profile.restore')}</span></button>
             <button className="btn" onClick={() => void exportCsv()}><Icon name="sheet" size={18} /><span>{t('profile.csv')}</span></button>
             <button className="btn btn-danger" onClick={() => setSheet('reset')}><Icon name="trash-2" size={18} /><span>{t('profile.deleteAll')}</span></button>
           </div>
-        </Card>
+        </Accordion>
 
-        <Card title={t('profile.installTitle')}>
+        <Accordion icon="smartphone" title={t('profile.installTitle')} summary={t('profile.sectionInstallSub')}>
           <ol className="steps">
             <li>{i18n.rich('profile.install1')}</li>
             <li>{i18n.rich('profile.install2')}</li>
             <li>{i18n.rich('profile.install3')}</li>
           </ol>
-        </Card>
+        </Accordion>
         <p className="version">{t('profile.version', { version: __APP_VERSION__ })}</p>
       </div>
 
