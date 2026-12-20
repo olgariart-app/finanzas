@@ -88,6 +88,7 @@
   --strong-bg: var(--ink); /* día elegido, avisos */
   --strong-fg: #ffffff;
   --on-brand: #ffffff;
+  --raised: #ffffff; /* opción elegida de un selector */
   --tag-pos-bg: #e3f6ec;
   --tag-neg-bg: #ffe9e3;
   --spend-0: #ffe4dc;
@@ -129,6 +130,7 @@
   --strong-bg: #f2f3f5;
   --strong-fg: #131519;
   --on-brand: #08201f;
+  --raised: #3a414c;
   --tag-pos-bg: #173528;
   --tag-neg-bg: #3c231d;
   --spend-0: #3a2621;

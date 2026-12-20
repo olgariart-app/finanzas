@@ -91,3 +91,34 @@ no toca los movimientos propios y no vuelven a aparecer.
 Sustituye en parte a la decisión 10: acentos saturados, color de marca azul verdoso (#10A5A5)
 para el logotipo, el botón + y la pestaña activa, fondos ambientales intensos y tarjetas con
 volumen (luz arriba, canto abajo y sombra en capas, sin gradientes en los componentes).
+
+## 15. Idiomas con i18n propio (0.6.0)
+
+- Diccionarios por claves en `src/i18n` (sin librería: tres idiomas y textos sencillos). El
+  español es la referencia; los demás tienen el mismo tipo y TypeScript avisa si falta una
+  clave. Para añadir un idioma: un archivo nuevo y una línea en `src/i18n/index.ts`.
+- `core` no contiene textos: devuelve códigos (errores de validación, de copias, de
+  subcategorías) que la interfaz traduce.
+- Las subcategorías de serie se guardan con su nombre en español (identificador estable) y se
+  traducen al mostrarlas; las propias se muestran tal cual. Lo mismo con los datos de ejemplo.
+- Fechas, importes y porcentajes con `Intl` según el idioma (es-ES, ca-ES, en-GB).
+- Un test falla si un componente escribe texto a mano.
+
+## 16. Tema claro y oscuro (0.6.0)
+
+- Variables por función (fondo fuerte, botón principal, canto de luz, color de sombra…)
+  redefinidas en `:root[data-theme='dark']`; los componentes no cambian. Los gráficos SVG usan
+  variables CSS en `style`.
+- Colores semánticos iguales en los dos temas; solo los textos pequeños de color se aclaran.
+
+## 17. Preferencias del dispositivo fuera de la base de datos
+
+Tema e idioma se guardan en `localStorage` (cada uno con su clave), no en IndexedDB ni en las
+copias: son del dispositivo, se leen antes de pintar (sin parpadeo) y no pueden afectar a los
+datos financieros.
+
+## 18. Fondo ambiental animado
+
+Seis halos con `radial-gradient` repartidos (arriba, laterales y abajo) que se mueven con
+`transform` en ciclos de 58 a 80 s. Sin `filter: blur` (caro en iPhone), sin recibir toques y
+quietos con `prefers-reduced-motion`.

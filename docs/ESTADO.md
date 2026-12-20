@@ -7,6 +7,7 @@
 | 2 | Datos (Dexie), copias de seguridad y migraciones | 0.3.0 | Hecho |
 | 3 | Design system Soft Minimal Premium y pantallas | 0.4.0 | Hecho |
 | — | Botón +, fijos, subcategorías propias, diseño más vivo | 0.5.0 | Hecho |
+| — | Idiomas, modo oscuro, icono nuevo, cierre con X, fondos animados | 0.6.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -33,3 +34,17 @@
 - Diseño: paleta más saturada, fondos ambientales intensos, tarjetas con volumen, logotipo de
   hucha sobre azul verdoso (también en el icono de la app).
 - Corregido: la fecha se salía de la tarjeta en el iPhone.
+
+## Cambios de la 0.6.0
+
+- **Idiomas**: español, catalán e inglés (Perfil → Idioma). Toda la interfaz, fechas, importes,
+  categorías, subcategorías de serie y datos de ejemplo. Al empezar se usa el idioma del
+  dispositivo.
+- **Apariencia**: modo claro y oscuro (Perfil → Apariencia), al momento.
+- Las dos preferencias se guardan por separado y no tocan los datos financieros.
+- **Icono** nuevo: hucha blanca con moneda sobre turquesa y lavanda (diseño elegido por Olga).
+- **Botón X** en todos los paneles; cerrar el de añadir descarta lo escrito.
+- **Fondos ambientales** repartidos por toda la pantalla con movimiento muy lento
+  (quietos con «reducir movimiento»).
+- Comprobado: 3 idiomas × 2 temas a 360, 393 y 1280 px sin textos cortados ni elementos
+  fuera de sus tarjetas.
