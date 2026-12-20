@@ -11,20 +11,23 @@
   --ink: #252523;
 
   /* Color de marca: azul verdoso (logotipo, botón +, pestaña activa) */
-  --brand: #10a5a5;
-  --brand-strong: #0b8b8d;
-  --brand-soft: #d9f3f1;
+  --brand: #4ecdc0;
+  --brand-strong: #0f8f86;
+  --brand-soft: #d8f6f2;
 
   /* Acentos saturados y luminosos (uso justificado por la información) */
-  --sage: #2fbf85; /* positivo, ahorro, ingresos */
-  --blue: #4f8dfd; /* informativo, Necesidades */
-  --terracotta: #ff7759; /* gastos, salidas, alertas */
-  --yellow: #ffb238; /* atención, objetivos, Ocio */
-  --lavender: #9b7bff; /* diferenciación, Formación */
+  /* Balances: verde y rojo. Resto de acentos: pastel brillantes. */
+  --positive: #22b573;
+  --negative: #eb4d4b;
+  --sage: #7ddba9; /* ingresos y ahorro */
+  --blue: #8db6ff; /* informativo, Necesidades */
+  --terracotta: #ff9e8c; /* gastos */
+  --yellow: #ffd36e; /* atención, Ocio */
+  --lavender: #bca7ff; /* Formación */
 
   /* Versiones oscuras de los acentos para texto pequeño legible sobre blanco */
-  --sage-text: #128a5c;
-  --terracotta-text: #d34b2c;
+  --sage-text: #148a55; /* texto de balances positivos */
+  --terracotta-text: #c93a38; /* texto de balances negativos */
   --yellow-text: #a86a00;
 
   /* Roles */
@@ -93,17 +96,23 @@
   --primary-fg: #ffffff;
   --strong-bg: var(--ink); /* día elegido, avisos */
   --strong-fg: #ffffff;
-  --on-brand: #ffffff;
+  --on-brand: #0d2a28;
   --raised: #ffffff; /* opción elegida de un selector */
   --surface-base: #ffffff;
   --surface-primary: #ffffff;
   --gold: #c9a35b;
-  --tag-pos-bg: #e3f6ec;
-  --tag-neg-bg: #ffe9e3;
-  --spend-0: #ffe4dc;
-  --spend-1: #ffc4b4;
-  --spend-2: #ff9f87;
-  --spend-3: var(--terracotta);
+  --tag-pos-bg: #dcf5e8;
+  --tag-neg-bg: #fde3e2;
+  --spend-0: #ffe7e1;
+  --spend-1: #ffcbbe;
+  --spend-2: #ffae9a;
+  --spend-3: #ff8f78;
+  --day-bg: #eef1f4; /* casillas del calendario */
+  /* Vidrio mate de las tarjetas: superficie translúcida + desenfoque del fondo + grano fino */
+  --glass: rgb(255 255 255 / 0.74);
+  --glass-primary: rgb(255 255 255 / 0.84);
+  --glass-blur: blur(22px) saturate(1.6);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --backdrop: rgb(24 32 56 / 0.38);
 
 }
@@ -114,7 +123,7 @@
    pequeños de color para mantener el contraste. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #171d1f;
+  --bg: #0f1416; /* más oscuro entre los halos: las tarjetas destacan más */
   --surface: #293538; /* tarjetas */
   --surface-primary: #2d3a3d; /* tarjetas con balances, ingresos y gastos */
   --surface-muted: #303d40; /* elementos dentro de las tarjetas */
@@ -125,12 +134,12 @@
   --text-secondary: #aab5b5;
   --text-muted: #7f8d8d;
   --divider: #36454a;
-  --brand: #65c9be;
-  --brand-strong: #8fdcd3;
-  --brand-soft: #24403f;
+  --brand: #65d3c7;
+  --brand-strong: #8fe3da;
+  --brand-soft: #1f4442;
   --gold: #d6b77d;
-  --sage-text: #6fd6a6;
-  --terracotta-text: #ff9e87;
+  --sage-text: #5bd69a;
+  --terracotta-text: #ff7c78;
   --yellow-text: #e2c58a;
   --edge-light: rgb(255 255 255 / 0.05);
   --shadow-rgb: 4 8 10;
@@ -140,11 +149,16 @@
   --strong-fg: #171d1f;
   --on-brand: #0f2422;
   --raised: #3d4c50;
-  --tag-pos-bg: #1f3a31;
-  --tag-neg-bg: #45291f;
-  --spend-0: #3d2f2b;
-  --spend-1: #5e3a2f;
-  --spend-2: #8d4c37;
+  --tag-pos-bg: #1c3d2f;
+  --tag-neg-bg: #4a2624;
+  --spend-0: #4b3632;
+  --spend-1: #6e4136;
+  --spend-2: #9a5a46;
+  --spend-3: #ff8f78;
+  --day-bg: #3c4d51;
+  --glass: rgb(38 50 53 / 0.72);
+  --glass-primary: rgb(44 58 61 / 0.82);
+  --glass-blur: blur(22px) saturate(1.4);
   --backdrop: rgb(0 0 0 / 0.55);
   --shadow-card: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--shadow-rgb) / 0.5), 0 10px 24px -12px rgb(var(--shadow-rgb) / 0.7);
   --shadow-card-primary: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 1px 2px rgb(var(--shadow-rgb) / 0.55), 0 14px 30px -12px rgb(var(--shadow-rgb) / 0.8);
@@ -156,33 +170,33 @@
    Solo afectan a los halos del fondo; nunca a gráficos, indicadores ni categorías.
    --amb-1 y --amb-2: colores principales; --amb-3: luz (blanco o blanco cálido). */
 :root {
-  --amb-1: rgb(64 200 190 / 0.36);
-  --amb-2: rgb(110 170 255 / 0.28);
+  --amb-1: rgb(0 196 180 / 0.66);
+  --amb-2: rgb(60 140 255 / 0.56);
   --amb-3: rgb(255 255 255 / 0.95);
 }
 :root[data-ambient='salvia'] {
-  --amb-1: rgb(140 190 128 / 0.36);
-  --amb-2: rgb(96 210 198 / 0.30);
+  --amb-1: rgb(76 190 106 / 0.62);
+  --amb-2: rgb(0 200 186 / 0.56);
   --amb-3: rgb(255 246 226 / 0.95);
 }
-:root[data-ambient='lavanda'] {
-  --amb-1: rgb(176 152 244 / 0.36);
-  --amb-2: rgb(132 160 200 / 0.32);
-  --amb-3: rgb(255 255 255 / 0.95);
+:root[data-ambient='coral'] {
+  --amb-1: rgb(255 96 82 / 0.56);
+  --amb-2: rgb(255 160 48 / 0.60);
+  --amb-3: rgb(255 246 232 / 0.95);
 }
-/* En oscuro, mucho más sutiles: tonos azulados y turquesas profundos */
+/* En oscuro: los mismos colores, más profundos, sobre un fondo más oscuro */
 :root[data-theme='dark'] {
-  --amb-1: rgb(40 150 145 / 0.15);
-  --amb-2: rgb(40 90 165 / 0.15);
-  --amb-3: rgb(101 201 190 / 0.06);
+  --amb-1: rgb(0 170 160 / 0.30);
+  --amb-2: rgb(40 100 230 / 0.28);
+  --amb-3: rgb(101 211 199 / 0.07);
 }
 :root[data-theme='dark'][data-ambient='salvia'] {
-  --amb-1: rgb(80 135 95 / 0.15);
-  --amb-2: rgb(35 140 135 / 0.14);
-  --amb-3: rgb(214 183 125 / 0.05);
+  --amb-1: rgb(60 160 90 / 0.28);
+  --amb-2: rgb(0 160 150 / 0.26);
+  --amb-3: rgb(214 183 125 / 0.06);
 }
-:root[data-theme='dark'][data-ambient='lavanda'] {
-  --amb-1: rgb(105 85 190 / 0.15);
-  --amb-2: rgb(60 85 135 / 0.16);
-  --amb-3: rgb(150 140 220 / 0.05);
+:root[data-theme='dark'][data-ambient='coral'] {
+  --amb-1: rgb(230 80 62 / 0.27);
+  --amb-2: rgb(240 140 40 / 0.24);
+  --amb-3: rgb(255 180 120 / 0.06);
 }

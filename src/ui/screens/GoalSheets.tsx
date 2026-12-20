@@ -10,6 +10,7 @@ import { Segmented } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
+import { Dialog } from '../components/Dialog';
 import { useI18n } from '../i18n';
 
 const toInput = (cents: number, sep: ',' | '.') => (cents ? String(cents / 100).replace('.', sep) : '');
@@ -117,7 +118,6 @@ export function ContributeSheet({ goal, onClose }: { goal: SavingsGoal; onClose:
         <input
           id="contribution"
           inputMode="decimal"
-          autoFocus
           autoComplete="off"
           placeholder="0"
           aria-label={t('goal.amount')}
@@ -148,11 +148,11 @@ export function YearGoalSheet({ current, onClose }: { current: number; onClose: 
     toast(t('common.saved'));
   };
   return (
-    <Sheet title={t('goals.yearTitle')} onClose={onClose}>
+    <Dialog title={t('goals.yearTitle')} onClose={onClose}>
       <label className="field-label" htmlFor="year-goal" style={{ marginTop: 0 }}>{t('goals.yearLabel')}</label>
-      <input className="field num" id="year-goal" inputMode="decimal" autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+      <input className="field num" id="year-goal" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
       {error && <p className="error">{t(error)}</p>}
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('common.save')}</button>
-    </Sheet>
+    </Dialog>
   );
 }

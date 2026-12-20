@@ -18,6 +18,9 @@ type Props = {
 export function Pager({ screen, onVisible, onSettle, panels }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Desplazamiento iniciado al pulsar una pestaña: mientras dura, la barra no ilumina las
+   *  pestañas intermedias por las que pasa (evita el parpadeo). */
+  const programmatic = useRef(false);
   const index = SCREENS.indexOf(screen);
 
   // Al abrir: colocar sin animación en la pestaña de la dirección.
@@ -31,7 +34,10 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
     const el = ref.current;
     if (!el) return;
     const target = index * el.clientWidth;
-    if (Math.abs(el.scrollLeft - target) > 2) el.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (Math.abs(el.scrollLeft - target) > 2) {
+      programmatic.current = true;
+      el.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }, [index]);
 
   // Mantener la pestaña al girar el dispositivo o cambiar el tamaño de la ventana.
@@ -49,17 +55,21 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
     const el = ref.current;
     if (!el || !el.clientWidth) return;
     const pos = el.scrollLeft / el.clientWidth;
-    onVisible(SCREENS[Math.min(SCREENS.length - 1, Math.max(0, Math.round(pos)))]);
+    if (!programmatic.current) onVisible(SCREENS[Math.min(SCREENS.length - 1, Math.max(0, Math.round(pos)))]);
     clearTimeout(settleTimer.current);
     // Cuando deja de moverse y está encajado en una pestaña, esa es la nueva pestaña.
     settleTimer.current = setTimeout(() => {
       const p = el.scrollLeft / el.clientWidth;
-      if (Math.abs(p - Math.round(p)) < 0.02) onSettle(SCREENS[Math.round(p)]);
+      if (Math.abs(p - Math.round(p)) < 0.02) {
+        programmatic.current = false;
+        onVisible(SCREENS[Math.round(p)]);
+        onSettle(SCREENS[Math.round(p)]);
+      }
     }, 90);
   };
 
   return (
-    <div className="pager" ref={ref} onScroll={onScroll}>
+    <div className="pager" ref={ref} onScroll={onScroll} onTouchStart={() => (programmatic.current = false)}>
       {SCREENS.map((s) => (
         <div key={s} className="panel" data-screen={s} inert={s !== screen}>
           {panels[s]}

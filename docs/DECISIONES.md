@@ -151,3 +151,20 @@ de presencia para balances, ingresos y gastos. El fondo se elige entre tres comb
 
 `tools/make-icons.py` usa la imagen original (`design/logo-referencia.png`): recorta en cuadrado
 y rellena las esquinas con el turquesa porque iOS y Android redondean por su cuenta.
+
+## 23. Vidrio mate en las tarjetas (0.8.0)
+
+Superficie translúcida (`--glass`) + `backdrop-filter: blur() saturate()` + una textura de
+grano SVG muy fina (`--grain`, no es un gradiente). Se aplica a tarjetas, indicadores y barra de
+pestañas; los paneles emergentes siguen siendo opacos para leer bien los formularios.
+
+## 24. Colores de balance y acentos pastel (0.8.0, sustituye en parte a la 14)
+
+Verde (#22B573) y rojo (#EB4D4B) solo para balances positivos y negativos y para «se pasa del
+presupuesto», con el texto en un tono más oscuro. El resto de acentos (categorías, gráficos,
+marca) son pastel brillantes e iguales en los dos temas.
+
+## 25. Sin enfoque automático
+
+Ningún panel ni ventana enfoca un campo al abrirse: en el iPhone el teclado solo aparece al
+tocar el campo.

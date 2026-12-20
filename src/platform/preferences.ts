@@ -2,8 +2,8 @@
 // no van en la base de datos ni en las copias, y cada una por separado.
 export type Theme = 'light' | 'dark';
 /** Combinación de colores del fondo ambiental. */
-export type AmbientPreset = 'turquesa' | 'salvia' | 'lavanda';
-export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'lavanda'];
+export type AmbientPreset = 'turquesa' | 'salvia' | 'coral';
+export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'coral']; // «lavanda» (0.7) ya no existe: se vuelve a turquesa
 
 const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo' } as const;
 
