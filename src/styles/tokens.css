@@ -1,0 +1,70 @@
+/* Design system «Soft Minimal Premium». Toda la interfaz usa estas variables.
+   Base neutra (blancos, grises, crema) y acentos puntuales con significado. */
+:root {
+  /* Neutros */
+  --white: #ffffff;
+  --white-warm: #fcfbf9;
+  --cream: #f7f6f3;
+  --gray-100: #f0f0ee;
+  --gray-400: #a5a5a2;
+  --gray-700: #555552;
+  --ink: #252523;
+
+  /* Acentos (uso justificado por la información) */
+  --sage: #9ead9a; /* positivo, ahorro, evolución favorable */
+  --blue: #a5b5c5; /* informativo */
+  --terracotta: #cc8b72; /* gastos, salidas, alertas suaves */
+  --yellow: #d8bc7b; /* avisos, objetivos, atención */
+  --lavender: #b9afc4; /* diferenciación secundaria */
+
+  /* Versiones más oscuras de los acentos, solo para texto pequeño legible sobre blanco */
+  --sage-text: #5f7a5a;
+  --terracotta-text: #a85c42;
+  --yellow-text: #8f6f24;
+
+  /* Roles */
+  --bg: var(--cream);
+  --surface: var(--white);
+  --surface-muted: var(--white-warm);
+  --field: var(--gray-100);
+  --text: var(--ink);
+  --text-secondary: var(--gray-700);
+  --text-muted: var(--gray-400);
+  --divider: #ebeae6;
+  --positive: var(--sage);
+  --negative: var(--terracotta);
+  --info: var(--blue);
+  --attention: var(--yellow);
+
+  /* Tipografía */
+  --font-serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
+  --fs-display: 44px; /* saludo y títulos de pantalla */
+  --fs-title: 26px; /* títulos de tarjeta */
+  --fs-figure-xl: 40px; /* cifra principal */
+  --fs-figure: 22px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+  --fs-tiny: 11.5px;
+
+  /* Espaciado (múltiplos de 4) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  /* Radios */
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-pill: 999px;
+
+  /* Sombras: muy ligeras y naturales */
+  --shadow-card: 0 1px 2px rgb(37 37 35 / 0.04), 0 8px 24px -12px rgb(37 37 35 / 0.08);
+  --shadow-float: 0 10px 30px -10px rgb(37 37 35 / 0.18);
+
+  --tabbar-h: 72px;
+}

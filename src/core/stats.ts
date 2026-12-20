@@ -13,6 +13,8 @@ export type PeriodSummary = {
   saved: Cents; // ingresos − consumo (puede ser negativo)
   left: Cents; // lo que queda sin asignar: ingresos − consumo − apartado
   savingsRate: number; // saved / income (0 si no hay ingresos)
+  /** Parte de los ingresos ya usada en consumo y apartado (0 a 1). */
+  incomeUsed: number;
   byBucket: Record<BucketId, Cents>;
   /** Base para el presupuesto: ingresos reales o, si no hay, el ingreso previsto. */
   budgetBase: Cents;
@@ -48,6 +50,7 @@ export function summarize(txs: readonly Transaction[], profile: Profile, p: Peri
     saved,
     left: income - spent - setAside,
     savingsRate: ratio(saved, income),
+    incomeUsed: Math.min(1, ratio(spent + setAside, income)),
     byBucket,
     budgetBase: income > 0 ? income : profile.monthlyIncome * months,
   };
