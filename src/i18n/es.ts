@@ -397,6 +397,19 @@ export const es = {
   'insight.noIncome': 'No hay ingresos apuntados en este mes',
   'insight.top': 'Tu principal gasto: <em>{category}</em>, el {pct} del total',
   'insight.noData': 'Aún no hay movimientos en este mes.',
+  'profile.savingsTitle': 'Tus ahorros',
+  'profile.savingsSub': 'Opcional: todo lo que tienes ahorrado',
+  'profile.savingsLabel': 'Dinero ahorrado (€)',
+  'profile.savingsHint': 'Suma lo que tienes en cuentas de ahorro, hucha e inversiones. Es opcional y solo informativo: no crea movimientos ni cuenta como dinero para gastar.',
+  'profile.savingsUpdated': 'Actualizado el {date}',
+  'profile.savingsRemove': 'Quitar',
+  'profile.savingsRemoved': 'Ahorro total quitado',
+  'error.savingsInvalid': 'Cantidad no válida',
+  'goals.savingsTitle': 'Tus ahorros',
+  'goals.savingsInGoals': 'En tus objetivos',
+  'goals.savingsFree': 'Sin asignar',
+  'goals.savingsOver': 'Tus objetivos suman más que tu ahorro total. Puedes actualizarlo en Perfil.',
+  'goals.savingsNote': 'Indicado en Perfil el {date}',
 } as const;
 
 export type MessageKey = keyof typeof es;

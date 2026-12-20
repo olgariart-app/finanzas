@@ -1,7 +1,8 @@
 // Perfil y ajustes del presupuesto.
 import { customSubcategoryProblem, type SubcategoryProblem } from '../core/categories';
-import { DEFAULT_PROFILE, normalizeProfile } from '../core/profile';
-import type { CategoryId, Profile } from '../core/types';
+import { DEFAULT_PROFILE, normalizeProfile, savingsBalanceProblem, type SavingsBalanceError } from '../core/profile';
+import { toISODate } from '../core/dates';
+import type { CategoryId, Cents, Profile } from '../core/types';
 import { db } from './db';
 
 export async function getProfile(): Promise<Profile> {
@@ -15,6 +16,14 @@ export async function updateProfile(patch: Partial<Profile>): Promise<Profile> {
     await db().settings.put({ key: 'profile', value: next });
     return next;
   });
+}
+
+/** Guarda (o quita, con null) el ahorro total, con la fecha de hoy. */
+export async function setSavingsBalance(value: Cents | null, now = new Date()): Promise<{ ok: true } | { ok: false; error: SavingsBalanceError }> {
+  const error = savingsBalanceProblem(value);
+  if (error) return { ok: false, error };
+  await updateProfile({ savingsBalance: value, savingsBalanceDate: value === null ? null : toISODate(now) });
+  return { ok: true };
 }
 
 /** Añade una subcategoría propia. Devuelve el motivo si no se puede. */

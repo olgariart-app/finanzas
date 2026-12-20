@@ -61,6 +61,13 @@ export type Profile = {
   allocation: Allocation;
   /** Subcategorías añadidas por la persona, por categoría. */
   customSubcategories: Partial<Record<CategoryId, string[]>>;
+  /**
+   * Todo el dinero ahorrado (cuentas, hucha, inversiones…), opcional y escrito a mano. Es solo
+   * informativo: no crea movimientos ni cuenta como dinero disponible. null = no indicado.
+   */
+  savingsBalance: Cents | null;
+  /** Día en que se indicó por última vez. */
+  savingsBalanceDate: ISODate | null;
 };
 
 /** Icono de un objetivo de ahorro (nombre de un icono lineal de la interfaz). */

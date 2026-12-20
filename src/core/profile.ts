@@ -1,6 +1,7 @@
 // Perfil y ajustes del presupuesto.
 import { DEFAULT_ALLOCATION, MAX_SUBCATEGORY, allocationTotal } from './categories';
-import type { Profile } from './types';
+import { isValidISODate } from './dates';
+import type { Cents, Profile } from './types';
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
@@ -8,7 +9,12 @@ export const DEFAULT_PROFILE: Profile = {
   annualSavingsGoal: 600_000,
   allocation: { ...DEFAULT_ALLOCATION },
   customSubcategories: {},
+  savingsBalance: null,
+  savingsBalanceDate: null,
 };
+
+/** Límite del ahorro total: 100 millones de euros. */
+export const MAX_SAVINGS_BALANCE: Cents = 10_000_000_000;
 
 export const MAX_NAME = 30;
 
@@ -24,6 +30,7 @@ export function normalizeProfile(p: Partial<Profile> | undefined): Profile {
     annualSavingsGoal: n(p?.annualSavingsGoal, base.annualSavingsGoal),
     allocation: Object.fromEntries(Object.entries(base.allocation).map(([k, d]) => [k, n(p?.allocation?.[k as keyof Profile['allocation']], d)])) as Profile['allocation'],
     customSubcategories: normalizeCustom(p?.customSubcategories),
+    ...normalizeSavings(p?.savingsBalance, p?.savingsBalanceDate),
   };
 }
 
@@ -39,4 +46,24 @@ function normalizeCustom(c: unknown): Profile['customSubcategories'] {
     if (clean.length) out[k] = clean;
   }
   return out;
+}
+
+function normalizeSavings(v: unknown, d: unknown): Pick<Profile, 'savingsBalance' | 'savingsBalanceDate'> {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > MAX_SAVINGS_BALANCE) return { savingsBalance: null, savingsBalanceDate: null };
+  return { savingsBalance: v, savingsBalanceDate: typeof d === 'string' && isValidISODate(d) ? d : null };
+}
+
+export type SavingsBalanceError = 'savingsInvalid' | 'amountTooLarge';
+
+/** Comprueba el ahorro total escrito (null = quitarlo). */
+export function savingsBalanceProblem(v: Cents | null): SavingsBalanceError | null {
+  if (v === null) return null;
+  if (!Number.isInteger(v) || v < 0) return 'savingsInvalid';
+  if (v > MAX_SAVINGS_BALANCE) return 'amountTooLarge';
+  return null;
+}
+
+/** Reparto del ahorro total entre los objetivos y lo que queda sin asignar (si se ha indicado). */
+export function savingsSplit(balance: Cents, inGoals: Cents): { inGoals: Cents; free: Cents; overAssigned: boolean } {
+  return { inGoals, free: Math.max(0, balance - inGoals), overAssigned: inGoals > balance };
 }

@@ -11,7 +11,7 @@ import { isLegacyBackup, fromLegacyBackup } from './legacy';
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 3; // 2: fijos y subcategorías propias · 3: objetivos de ahorro
+export const SCHEMA_VERSION = 4; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -104,6 +104,8 @@ const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
   1: (d) => ({ ...d, recurring: d.recurring ?? [], profile: { ...d.profile!, customSubcategories: d.profile?.customSubcategories ?? {} } }),
   // 2 → 3: objetivos de ahorro (ninguno).
   2: (d) => ({ ...d, goals: d.goals ?? [] }),
+  // 3 → 4: ahorro total opcional en el perfil (no indicado).
+  3: (d) => ({ ...d, profile: { ...d.profile!, savingsBalance: d.profile?.savingsBalance ?? null, savingsBalanceDate: d.profile?.savingsBalanceDate ?? null } }),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {
