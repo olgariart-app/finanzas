@@ -8,7 +8,10 @@ import { TabBar } from './components/TabBar';
 import { useAppData } from './hooks/useAppData';
 import { useRoute } from './hooks/useRoute';
 import { useNow } from './hooks/useToday';
-import { AddScreen } from './screens/AddScreen';
+import { HomeScreen } from './screens/HomeScreen';
+import { AddSheet } from './screens/AddSheet';
+import { Icon } from './components/Icon';
+import { catchUpRecurring } from '../data';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { EditTransactionSheet } from './screens/EditTransactionSheet';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -19,16 +22,10 @@ export function App() {
   const [screen, go] = useRoute();
   const now = useNow();
   const [editing, setEditing] = useState<Transaction | null>(null);
-  const [addDate, setAddDate] = useState<ISODate>(toISODate(now));
-  const [focusKey, setFocusKey] = useState(0);
+  const [adding, setAdding] = useState<ISODate | null>(null);
   useEffect(() => void requestPersistentStorage().catch(() => undefined), []);
-  useEffect(() => setAddDate(toISODate(now)), [now]);
-
-  const addOn = (d: ISODate) => {
-    setAddDate(d);
-    setFocusKey((k) => k + 1);
-    go('add');
-  };
+  // Al volver a la app otro día, se apuntan los ingresos y gastos fijos que toquen.
+  useEffect(() => void catchUpRecurring(now).catch(() => undefined), [now]);
 
   return (
     <ToastProvider>
@@ -41,11 +38,17 @@ export function App() {
       )}
       {state.status === 'listo' && (
         <>
-          {screen === 'add' && <AddScreen data={state.data} now={now} addDate={addDate} focusKey={focusKey} onSelect={setEditing} onProfile={() => go('perfil')} />}
+          {screen === 'home' && <HomeScreen data={state.data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} />}
           {screen === 'stats' && <ProgressScreen data={state.data} now={now} />}
-          {screen === 'cal' && <CalendarScreen data={state.data} now={now} onSelect={setEditing} onAddOn={addOn} />}
+          {screen === 'cal' && <CalendarScreen data={state.data} now={now} onSelect={setEditing} onAddOn={setAdding} />}
           {screen === 'perfil' && <ProfileScreen data={state.data} />}
-          {editing && <EditTransactionSheet transaction={editing} onClose={() => setEditing(null)} />}
+          {editing && <EditTransactionSheet transaction={editing} profile={state.data.profile} onClose={() => setEditing(null)} />}
+          {adding && <AddSheet profile={state.data.profile} initialDate={adding} onClose={() => setAdding(null)} />}
+          {!adding && !editing && (
+            <button className="fab" aria-label="Añadir gasto o ingreso" onClick={() => setAdding(toISODate(new Date()))}>
+              <Icon name="plus" size={30} strokeWidth={2.2} />
+            </button>
+          )}
         </>
       )}
       <TabBar current={screen} />

@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 
 const TABS: { screen: Screen; label: string; icon: IconName }[] = [
-  { screen: 'add', label: 'Añadir', icon: 'circle-plus' },
+  { screen: 'home', label: 'Inicio', icon: 'house' },
   { screen: 'stats', label: 'Progreso', icon: 'chart-pie' },
   { screen: 'cal', label: 'Calendario', icon: 'calendar-days' },
   { screen: 'perfil', label: 'Perfil', icon: 'user-round' },

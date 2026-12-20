@@ -1,13 +1,16 @@
-// Logotipo floral discreto y avatar con la inicial.
+// Logotipo (hucha con moneda sobre azul verdoso, igual que el icono de la app) y avatar.
 import { Icon } from './Icon';
-export function FloralMark({ size = 22 }: { size?: number }) {
+import { ICON_PATHS } from './iconPaths';
+import { COLORS } from '../../styles/palette';
+
+export function BrandMark({ size = 32 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {[0, 72, 144, 216, 288].map((a) => (
-        <ellipse key={a} cx="12" cy="6.6" rx="3.6" ry="5.2" fill="#CC8B72" transform={`rotate(${a} 12 12)`} />
-      ))}
-      <circle cx="12" cy="12" r="2.6" fill="#D8BC7B" />
-    </svg>
+    <span className="brand-mark" style={{ width: size, height: size, borderRadius: size * 0.31 }} aria-hidden="true">
+      <svg width={size * 0.66} height={size * 0.66} viewBox="0 -1.5 24 26" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <g dangerouslySetInnerHTML={{ __html: ICON_PATHS['piggy-bank'] }} />
+        <circle cx="11" cy="0.4" r="2.6" fill={COLORS.yellow} stroke="none" />
+      </svg>
+    </span>
   );
 }
 

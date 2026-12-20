@@ -4,23 +4,28 @@
   /* Neutros */
   --white: #ffffff;
   --white-warm: #fcfbf9;
-  --cream: #f7f6f3;
+  --cream: #f3f4f7;
   --gray-100: #f0f0ee;
   --gray-400: #a5a5a2;
   --gray-700: #555552;
   --ink: #252523;
 
-  /* Acentos (uso justificado por la información) */
-  --sage: #9ead9a; /* positivo, ahorro, evolución favorable */
-  --blue: #a5b5c5; /* informativo */
-  --terracotta: #cc8b72; /* gastos, salidas, alertas suaves */
-  --yellow: #d8bc7b; /* avisos, objetivos, atención */
-  --lavender: #b9afc4; /* diferenciación secundaria */
+  /* Color de marca: azul verdoso (logotipo, botón +, pestaña activa) */
+  --brand: #10a5a5;
+  --brand-strong: #0b8b8d;
+  --brand-soft: #d9f3f1;
 
-  /* Versiones más oscuras de los acentos, solo para texto pequeño legible sobre blanco */
-  --sage-text: #5f7a5a;
-  --terracotta-text: #a85c42;
-  --yellow-text: #8f6f24;
+  /* Acentos saturados y luminosos (uso justificado por la información) */
+  --sage: #2fbf85; /* positivo, ahorro, ingresos */
+  --blue: #4f8dfd; /* informativo, Necesidades */
+  --terracotta: #ff7759; /* gastos, salidas, alertas */
+  --yellow: #ffb238; /* atención, objetivos, Ocio */
+  --lavender: #9b7bff; /* diferenciación, Formación */
+
+  /* Versiones oscuras de los acentos para texto pequeño legible sobre blanco */
+  --sage-text: #128a5c;
+  --terracotta-text: #d34b2c;
+  --yellow-text: #a86a00;
 
   /* Roles */
   --bg: var(--cream);
@@ -30,7 +35,7 @@
   --text: var(--ink);
   --text-secondary: var(--gray-700);
   --text-muted: var(--gray-400);
-  --divider: #ebeae6;
+  --divider: #eceef2;
   --positive: var(--sage);
   --negative: var(--terracotta);
   --info: var(--blue);
@@ -62,9 +67,16 @@
   --r-lg: 24px;
   --r-pill: 999px;
 
-  /* Sombras: muy ligeras y naturales */
-  --shadow-card: 0 1px 2px rgb(37 37 35 / 0.04), 0 8px 24px -12px rgb(37 37 35 / 0.08);
-  --shadow-float: 0 10px 30px -10px rgb(37 37 35 / 0.18);
+  /* Volumen: borde de luz arriba, canto inferior y sombra en capas (aspecto 3D suave) */
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 -2px 0 rgb(24 32 56 / 0.05),
+    0 1px 2px rgb(24 32 56 / 0.06),
+    0 6px 14px -6px rgb(24 32 56 / 0.12),
+    0 22px 40px -18px rgb(24 32 56 / 0.28);
+  --shadow-pressed: inset 0 2px 4px rgb(24 32 56 / 0.10), inset 0 -1px 0 rgb(255 255 255 / 0.9);
+  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(24 32 56 / 0.08), 0 18px 40px -12px rgb(24 32 56 / 0.35);
+  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.12), 0 10px 24px -6px rgb(16 165 165 / 0.6);
 
   --tabbar-h: 72px;
 }
