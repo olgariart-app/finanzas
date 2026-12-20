@@ -1,0 +1,53 @@
+// Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde se guardan
+// los datos; el resto de la app usa los repositorios y servicios de esta carpeta.
+import Dexie, { type Table } from 'dexie';
+import type { Profile, Transaction } from '../core/types';
+import type { Backup } from '../core/backup/format';
+
+/** Ajustes guardados por clave. De momento solo el perfil. */
+export type SettingRow = { key: 'profile'; value: Profile };
+
+/** Datos internos del dispositivo que no van en la copia (si ya se cargaron los ejemplos…). */
+export type MetaRow = { key: string; value: unknown };
+
+/** Instantánea interna para poder deshacer importaciones, borrados y cambios de estructura. */
+export type Snapshot = {
+  id?: number;
+  createdAt: string;
+  reason: 'diaria' | 'antes-de-importar' | 'antes-de-borrar' | 'antes-de-deshacer';
+  backup: Backup;
+};
+
+export const DB_NAME = 'finanzas';
+
+export class AppDB extends Dexie {
+  transactions!: Table<Transaction, string>;
+  settings!: Table<SettingRow, string>;
+  meta!: Table<MetaRow, string>;
+  snapshots!: Table<Snapshot, number>;
+
+  constructor(name = DB_NAME) {
+    super(name);
+    // Versión 1 de la estructura. Los cambios futuros se añaden como version(2)…, con su
+    // migración (.upgrade) y la del formato de copia; nunca se modifica una versión publicada.
+    this.version(1).stores({
+      transactions: 'id, date, type, categoryId', // isSample no se indexa: IndexedDB no admite booleanos como clave
+      settings: 'key',
+      meta: 'key',
+      snapshots: '++id, createdAt, reason',
+    });
+  }
+}
+
+let current: AppDB | null = null;
+
+/** Base de datos de la app (una sola instancia). */
+export function db(): AppDB {
+  if (!current) current = new AppDB();
+  return current;
+}
+
+/** Solo para tests: usa otra base de datos. */
+export function useDatabaseForTests(instance: AppDB): void {
+  current = instance;
+}
