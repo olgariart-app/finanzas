@@ -235,7 +235,7 @@ textarea.field { padding: var(--s3) var(--s4); min-height: 120px; font-size: 13p
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* ---------- Marca ---------- */
-.brand-mark { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--brand); color: var(--white); box-shadow: var(--shadow-brand); }
+.brand-mark { display: block; border-radius: 24%; box-shadow: 0 1px 2px rgb(24 32 56 / 0.12), 0 6px 14px -6px rgb(79 80 170 / 0.45); }
 
 /* ---------- Botón flotante + ---------- */
 .fab {
