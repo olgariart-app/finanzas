@@ -210,3 +210,38 @@ indicado». Es una cifra escrita a mano, no un saldo calculado: no hay movimient
 justifiquen y la app no la mezcla con ellos. Por eso no entra en «Libre para gastar» ni en el
 ahorro del año. En Objetivos solo se compara con lo guardado en los objetivos. Un valor no válido
 en una copia se descarta (queda sin indicar) en lugar de inventar una cifra.
+
+## 32. Aportaciones a objetivos = movimientos (0.11.0, sustituye a la 9 y a la nota de la 23)
+
+Una aportación es un gasto «Ahorro › Objetivo» con `goalId`; una retirada, un ingreso
+«Ingreso › Ahorros» con `goalId`. Lo ahorrado de un objetivo = `saved` (lo que ya tenía al
+crearlo) + aportaciones − retiradas, calculado siempre; no se guarda en dos sitios. El botón + y
+«Aportar» llaman a la misma función (`addTransaction`) con las mismas reglas (objetivo existente,
+categoría permitida, sin fecha futura, no retirar más de lo ahorrado). Borrar un objetivo
+mantiene sus movimientos (siguen siendo ahorro) y solo los desvincula; deshacer los vuelve a
+vincular.
+
+## 33. Fijos: previsión hasta confirmar (0.11.0, sustituye a la 27)
+
+Cada mes de un fijo está pendiente hasta confirmarlo (o hecho si tiene movimiento con su id
+fijo, si se omitió o si se apuntó solo antes de la 0.11: mes ≤ generatedThrough). Confirmar crea
+el movimiento con la fecha y el importe reales; el id fijo impide hacerlo dos veces. Borrar un
+mes confirmado lo devuelve a pendiente (significa que no ocurrió); «No se ha producido este mes»
+lo guarda en `skipped`. Al crear un fijo con fecha ya pasada, ese primer mes se apunta (es lo que
+se está registrando). «Libre para gastar» solo cuenta las pendientes del mes en curso.
+
+## 34. Sin fechas futuras
+
+Un movimiento es algo que ya ha pasado: no se acepta una fecha posterior a hoy (al añadir,
+editar, aportar o confirmar). Sí se puede empezar un fijo en una fecha futura (es una previsión).
+
+## 35. Ahorros iniciales y ahorrado desde el inicio
+
+Ahorrado desde el inicio = todo lo apartado en la app a Ahorro e Inversión − las retiradas
+«Ahorros». Total = iniciales + desde el inicio. Lo de los objetivos es una parte del total, no se
+suma.
+
+## 36. Reparto del presupuesto sin retraso
+
+La pantalla pinta un estado local al instante y guarda detrás; mientras hay guardados en curso
+no se pisa con lo leído de la base de datos. La barra de los controles no tiene transición.

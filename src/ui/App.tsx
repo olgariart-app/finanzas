@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { toISODate } from '../core/dates';
 import { emptyFilter, type TxFilter } from '../core/search';
 import type { ISODate, Transaction } from '../core/types';
-import { catchUpRecurring } from '../data';
 import { requestPersistentStorage } from '../platform/files';
 import { Ambient } from './components/Ambient';
 import { ToastProvider } from './components/Feedback';
@@ -45,8 +44,6 @@ function Shell() {
   const [search, setSearch] = useState<TxFilter | null>(null);
   const openSearch = (patch: Partial<TxFilter> = {}) => setSearch({ ...emptyFilter(now), ...patch });
   useEffect(() => void requestPersistentStorage().catch(() => undefined), []);
-  // Al volver a la app otro día, se apuntan los ingresos y gastos fijos que toquen.
-  useEffect(() => void catchUpRecurring(now).catch(() => undefined), [now]);
   useEffect(() => setVisible(screen), [screen]);
 
   if (state.status !== 'listo') {
@@ -70,14 +67,14 @@ function Shell() {
         panels={{
           home: <HomeScreen data={data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} onSearch={() => openSearch()} onAddFixed={() => setAdding({ date: toISODate(new Date()), fixed: true })} />,
           stats: <ProgressScreen data={data} now={now} onSeeTransactions={openSearch} />,
-          ahorro: <GoalsScreen data={data} now={now} />,
-          cal: <CalendarScreen data={data} now={now} onSelect={setEditing} />,
+          ahorro: <GoalsScreen data={data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} />,
+          cal: <CalendarScreen data={data} now={now} onSelect={setEditing} onAdd={(date) => setAdding({ date, fixed: false })} onSeeMonth={(year, month) => openSearch({ period: { kind: 'month', year, month } })} />,
           perfil: <ProfileScreen data={data} />,
         }}
       />
       {search && <SearchPage data={data} now={now} initial={search} onSelect={setEditing} onClose={() => setSearch(null)} />}
-      {editing && <EditTransactionSheet transaction={editing} profile={data.profile} onClose={() => setEditing(null)} />}
-      {adding && <AddSheet profile={data.profile} initialDate={adding.date} initialFixed={adding.fixed} onClose={() => setAdding(null)} />}
+      {editing && <EditTransactionSheet transaction={editing} profile={data.profile} goals={data.goals} onClose={() => setEditing(null)} />}
+      {adding && <AddSheet profile={data.profile} goals={data.goals} initialDate={adding.date} initialFixed={adding.fixed} onClose={() => setAdding(null)} />}
       {/* El botón + para añadir movimientos solo está en Inicio. */}
       {visible === 'home' && !adding && !editing && (
         <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding({ date: toISODate(new Date()), fixed: false })}>

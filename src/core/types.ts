@@ -27,6 +27,12 @@ export type Transaction = {
   isSample?: boolean;
   /** Movimiento creado por un ingreso o gasto fijo (id de la regla). */
   recurringId?: string;
+  /**
+   * Objetivo de ahorro al que va este dinero. Un gasto «Ahorro › Objetivo» es una aportación
+   * y un ingreso «Ingreso › Ahorros» es una retirada. El movimiento es la única operación:
+   * el objetivo suma lo que le aportan sus movimientos (ver decisión 32).
+   */
+  goalId?: string;
 };
 
 /** Mes en formato AAAA-MM. */
@@ -45,8 +51,13 @@ export type RecurringRule = {
   description: string;
   dayOfMonth: number; // 1 a 31
   startMonth: MonthKey;
-  /** Último mes ya registrado (null si aún ninguno). Evita duplicados y que vuelva lo borrado. */
+  /**
+   * Hasta la 0.10 los fijos se apuntaban solos: último mes que se apuntó así. Esos meses ya
+   * cuentan como hechos. Desde la 0.11 cada mes queda pendiente hasta confirmarlo.
+   */
   generatedThrough: MonthKey | null;
+  /** Meses que no se produjeron y se han quitado de pendientes («Omitir este mes»). */
+  skipped?: MonthKey[];
   active: boolean;
   createdAt: ISODateTime;
 };
@@ -74,14 +85,15 @@ export type Profile = {
 export type GoalIcon = 'piggy-bank' | 'plane' | 'house' | 'car' | 'graduation-cap' | 'heart-pulse' | 'gift' | 'laptop' | 'umbrella' | 'sparkles';
 
 /**
- * Objetivo de ahorro. Va aparte de los movimientos: la cantidad ahorrada se actualiza a mano
- * y no crea ni modifica movimientos, así el mismo dinero nunca se cuenta dos veces.
+ * Objetivo de ahorro. Lo ahorrado = `saved` (lo que ya tenía) + aportaciones − retiradas, que
+ * son movimientos con su `goalId`. Así cada euro existe una sola vez.
  */
 export type SavingsGoal = {
   id: string;
   name: string;
   icon: GoalIcon;
   target: Cents;
+  /** Lo que ya tenía ahorrado al crearlo (o ajustado a mano). Las aportaciones van aparte, como movimientos. */
   saved: Cents;
   /** Fecha límite opcional. */
   targetDate: ISODate | null;

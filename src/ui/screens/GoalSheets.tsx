@@ -5,7 +5,7 @@ import { parseAmount } from '../../core/money';
 import { toISODate } from '../../core/dates';
 import type { SavingsGoal } from '../../core/types';
 import type { MessageKey } from '../../i18n';
-import { addGoal, contributeToGoal, deleteGoal, restoreGoal, updateGoal, updateProfile } from '../../data';
+import { addGoal, contributeToGoal, deleteGoal, deleteTransaction, restoreGoal, updateGoal, updateProfile } from '../../data';
 import { Segmented } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
@@ -15,7 +15,8 @@ import { useI18n } from '../i18n';
 
 const toInput = (cents: number, sep: ',' | '.') => (cents ? String(cents / 100).replace('.', sep) : '');
 
-export function GoalSheet({ goal, onClose }: { goal?: SavingsGoal; onClose: () => void }) {
+/** Crear o editar un objetivo. `goal` es el guardado (con lo que ya tenía, sin aportaciones). */
+export function GoalSheet({ goal, onClose, onCreated }: { goal?: SavingsGoal; onClose: () => void; onCreated?: (g: SavingsGoal) => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
@@ -33,6 +34,7 @@ export function GoalSheet({ goal, onClose }: { goal?: SavingsGoal; onClose: () =
     const r = goal ? await updateGoal(goal.id, input) : await addGoal(input);
     if (!r.ok) return setError(`error.${Object.values(r.errors)[0]}` as MessageKey);
     onClose();
+    if (!goal) onCreated?.(r.goal);
     toast(goal ? t('common.saved') : t('goal.created'));
   };
   const remove = async () => {
@@ -96,24 +98,29 @@ export function GoalSheet({ goal, onClose }: { goal?: SavingsGoal; onClose: () =
   );
 }
 
-export function ContributeSheet({ goal, onClose }: { goal: SavingsGoal; onClose: () => void }) {
+/**
+ * Aportar o retirar dinero de un objetivo. Crea un único movimiento vinculado (gasto en Ahorro
+ * › Objetivo o ingreso › Ahorros), igual que desde el botón +. `saved` = lo ahorrado ahora.
+ */
+export function ContributeSheet({ goal, saved, onClose }: { goal: SavingsGoal; saved: number; onClose: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
+  const today = toISODate(new Date());
   const [mode, setMode] = useState<'add' | 'withdraw'>('add');
   const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(today);
   const [error, setError] = useState<MessageKey | null>(null);
   const save = async () => {
-    const v = parseAmount(amount);
-    if (v === null || v <= 0) return setError('error.amountRequired');
-    const before = await contributeToGoal(goal.id, mode === 'add' ? v : -v);
+    const r = await contributeToGoal(goal.id, { mode, amount: parseAmount(amount), date });
+    if (!r.ok) return setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
     onClose();
-    if (before)
-      toast(t(mode === 'add' ? 'goal.contributed' : 'goal.withdrawn', { amount: i18n.euros(v, true), name: goal.name }), { label: t('common.undo'), run: () => void restoreGoal(before) });
+    const tx = r.transaction;
+    toast(t(mode === 'add' ? 'goal.contributed' : 'goal.withdrawn', { amount: i18n.euros(tx.amount, true), name: goal.name }), { label: t('common.undo'), run: () => void deleteTransaction(tx.id) });
   };
   return (
-    <Sheet title={t('goal.contributeTitle', { name: goal.name })} subtitle={t('goal.contributeSub', { saved: i18n.euros(goal.saved) })} onClose={onClose}>
-      <Segmented label={t('goal.amount')} value={mode} onChange={setMode} options={[{ value: 'add', label: t('goals.add') }, { value: 'withdraw', label: t('goals.withdraw') }]} />
+    <Sheet title={t('goal.contributeTitle', { name: goal.name })} subtitle={t('goal.contributeSub', { saved: i18n.euros(saved) })} onClose={onClose}>
+      <Segmented label={t('goal.amount')} value={mode} onChange={setMode} options={[{ value: 'add', label: t('goals.contribute') }, { value: 'withdraw', label: t('goals.withdraw') }]} />
       <label className="amount">
         <input
           id="contribution"
@@ -128,8 +135,11 @@ export function ContributeSheet({ goal, onClose }: { goal: SavingsGoal; onClose:
         />
         <span>€</span>
       </label>
+      <label className="field-label" htmlFor="contribution-date">{t('add.date')}</label>
+      <input className="field" id="contribution-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
       {error && <p className="error">{t(error)}</p>}
-      <button className="btn btn-primary btn-block" onClick={() => void save()}>{mode === 'add' ? t('goals.add') : t('goals.withdraw')}</button>
+      <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{mode === 'add' ? t('goals.contribute') : t('goals.withdraw')}</button>
+      <p className="note" style={{ marginTop: 12 }}>{t('goals.note')}</p>
     </Sheet>
   );
 }

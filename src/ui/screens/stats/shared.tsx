@@ -36,7 +36,7 @@ export function SpendingCard({ title, s, share, lines }: { title: string; s: Per
         <BarRow
           key={l.bucketId}
           icon={<i className="dot" style={{ background: CATEGORY_COLOR[l.bucketId] }} />}
-          title={<>{i18n.category(l.bucketId)} <span className="share">{t('spend.share', { pct: i18n.percent((share[l.bucketId] ?? 0) / 100) })}</span></>}
+          title={<>{i18n.category(l.bucketId)} {total > 0 && <span className="share">{t('spend.share', { pct: i18n.percent((share[l.bucketId] ?? 0) / 100) })}</span>}</>}
           value={`${i18n.euros(l.spent)} / ${i18n.euros(l.target)}`}
           fill={l.usage}
           color={l.over ? COLORS.negative : CATEGORY_COLOR[l.bucketId]}

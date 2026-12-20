@@ -2,7 +2,7 @@
 // últimos movimientos (con acceso a buscar en todos). Añadir se hace con el botón +.
 import { useState } from 'react';
 import { toISODate } from '../../core/dates';
-import { canConfirm, monthPlan, upcomingOccurrences } from '../../core/monthPlan';
+import { isDue, monthPlan, upcomingOccurrences, type Occurrence } from '../../core/monthPlan';
 import { summarize, sortRecentFirst } from '../../core/stats';
 import type { Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
@@ -10,11 +10,10 @@ import { deleteSampleTransactions, setMeta, undoLastChange } from '../../data';
 import { COLORS } from '../../styles/palette';
 import { Avatar, BrandMark } from '../components/Brand';
 import { Card } from '../components/Display';
-import { CategoryIcon } from '../components/CategoryIcon';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
-import { useConfirmPayment, useFixedName } from '../hooks/useConfirmPayment';
-import { FixedPage } from './FixedPage';
+import { ConfirmFixedDialog } from './ConfirmFixedDialog';
+import { FixedPage, OccurrenceRow } from './FixedPage';
 import { ConfirmSheet } from '../components/Sheet';
 import { TransactionList } from '../components/TransactionList';
 import { useToast } from '../components/Feedback';
@@ -29,12 +28,12 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
   const [confirm, setConfirm] = useState(false);
   const [how, setHow] = useState(false);
   const [fixedOpen, setFixedOpen] = useState(false);
-  const pay = useConfirmPayment();
-  const nameOf = useFixedName();
+  const [confirming, setConfirming] = useState<Occurrence | null>(null);
   const today = toISODate(now);
   const plan = monthPlan(data.transactions, data.recurring, data.profile, today);
-  const upcoming = upcomingOccurrences(data.recurring, data.transactions, today).slice(0, 3);
-  const whenLabel = (n: number) => (n <= 0 ? t('upcoming.today') : n === 1 ? t('upcoming.tomorrow') : t('upcoming.inDays', { n }));
+  const pending = upcomingOccurrences(data.recurring, data.transactions, today);
+  const upcoming = pending.slice(0, 3);
+  const due = pending.filter(isDue);
   const s = summarize(data.transactions, data.profile, { year: now.getFullYear(), month: now.getMonth() }, now);
   const hasSamples = !data.sampleDismissed && data.transactions.some((x) => x.isSample);
   const name = data.profile.name.trim();
@@ -110,7 +109,7 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
                   )}
                   <div>
                     <dt>{t('plan.pendingFixed')}</dt>
-                    <dd>{plan.pendingFixed ? `−${i18n.euros(plan.pendingFixed)}` : i18n.euros(0)}</dd>
+                    <dd className={plan.pendingFixed ? 'neg' : ''}>{plan.pendingFixed ? `−${i18n.euros(plan.pendingFixed)}` : i18n.euros(0)}</dd>
                   </div>
                   <div className="plan-total">
                     <dt>{t('plan.free')}</dt>
@@ -141,31 +140,18 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
               </button>
             )}
           </div>
+          {due.length > 0 && (
+            <button className="pending-chip" onClick={() => setFixedOpen(true)}>
+              <i className="pending-dot" aria-hidden="true" />
+              {i18n.count('upcoming.pending', due.length)}
+              <Icon name="chevron-right" size={15} />
+            </button>
+          )}
           {upcoming.length ? (
             <div className="upcoming-list">
-              {upcoming.map((o) => {
-                const name = nameOf(o.rule);
-                return (
-                  <div key={`${o.rule.id}:${o.month}`} className="upcoming-row">
-                    <CategoryIcon id={o.rule.categoryId} />
-                    <span className="tx-text">
-                      <b>{name}</b>
-                      <span>
-                        {i18n.shortDate(o.date)} · {whenLabel(o.daysUntil)}
-                      </span>
-                    </span>
-                    <span className="upcoming-side">
-                      <span className="tx-amount num">{i18n.signedEuros(o.rule.amount, 'gasto')}</span>
-                      {canConfirm(o, today) && (
-                        <button className="pay-btn" aria-label={t('upcoming.paidAria', { name })} onClick={() => void pay(o.rule)}>
-                          <Icon name="check" size={15} strokeWidth={2.2} />
-                          <span>{t('upcoming.paid')}</span>
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                );
-              })}
+              {upcoming.map((o) => (
+                <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
+              ))}
             </div>
           ) : (
             <div className="empty-state">
@@ -201,6 +187,7 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
           </div>
         </Dialog>
       )}
+      {confirming && <ConfirmFixedDialog occurrence={confirming} onClose={() => setConfirming(null)} />}
       {fixedOpen && <FixedPage data={data} now={now} onClose={() => setFixedOpen(false)} onAdd={onAddFixed} />}
       {confirm && (
         <ConfirmSheet

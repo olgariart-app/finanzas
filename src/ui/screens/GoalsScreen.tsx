@@ -1,26 +1,33 @@
-// Ahorro: meta anual y objetivos de ahorro. Los objetivos van aparte de los movimientos.
+// Objetivos: meta anual, ahorros (iniciales, desde el inicio y total) y objetivos de ahorro.
+// Lo ahorrado en cada objetivo = lo que ya tenía + sus aportaciones − sus retiradas (movimientos).
 import { useState } from 'react';
-import { annualGoalProgress, goalPace, goalProgress, sortGoals, type GoalPace } from '../../core/goals';
-import { savingsSplit } from '../../core/profile';
+import { annualGoalProgress, goalMovements, goalPace, goalProgress, sortGoals, withContributions, type GoalPace } from '../../core/goals';
+import { savingsSummary, type SavingsSummary } from '../../core/savings';
 import { summarize } from '../../core/stats';
 import { toISODate } from '../../core/dates';
-import type { SavingsGoal } from '../../core/types';
+import type { SavingsGoal, Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
 import { COLORS } from '../../styles/palette';
 import { Card, ScreenHeader } from '../components/Display';
 import { Icon } from '../components/Icon';
+import { SubPage } from '../components/SubPage';
+import { TransactionList } from '../components/TransactionList';
 import { useI18n } from '../i18n';
 import { ContributeSheet, GoalSheet, YearGoalSheet } from './GoalSheets';
 
-export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
+export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveState; now: Date; onSelect: (t: Transaction) => void; onProfile: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const today = toISODate(now);
   const year = now.getFullYear();
-  const [sheet, setSheet] = useState<{ kind: 'new' } | { kind: 'edit'; goal: SavingsGoal } | { kind: 'contribute'; goal: SavingsGoal } | { kind: 'year' } | null>(null);
+  const [sheet, setSheet] = useState<{ kind: 'new' } | { kind: 'edit'; goal: SavingsGoal } | { kind: 'contribute'; goal: SavingsGoal; saved: number } | { kind: 'year' } | null>(null);
   const saved = summarize(data.transactions, data.profile, { year }, now).saved;
   const yearGoal = data.profile.annualSavingsGoal;
-  const goals = sortGoals(data.goals);
+  // Para mostrar: con sus aportaciones. Para editar se usa el guardado (data.goals).
+  const goals = sortGoals(withContributions(data.goals, data.transactions));
+  const stored = (id: string) => data.goals.find((g) => g.id === id)!;
+  const [history, setHistory] = useState<SavingsGoal | null>(null);
+  const sav = savingsSummary(data.profile, data.transactions, data.goals);
   const yp = annualGoalProgress(saved, yearGoal);
 
   return (
@@ -50,7 +57,7 @@ export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
           </button>
         </Card>
 
-        {data.profile.savingsBalance !== null && <SavingsCard balance={data.profile.savingsBalance} date={data.profile.savingsBalanceDate} inGoals={data.goals.reduce((s, g) => s + g.saved, 0)} />}
+        {(sav.initial !== null || sav.sinceStart !== 0) && <SavingsCard s={sav} onProfile={onProfile} />}
 
         <div className="section-row">
           <h2 className="section-title">{t('goals.listTitle')}</h2>
@@ -77,7 +84,7 @@ export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
                   <b>{g.name}</b>
                   <span className={p.overdue ? 'neg' : 'muted'}>{g.targetDate ? (p.overdue ? t('goals.overdue') : t('goals.by', { date: i18n.fullDate(g.targetDate) })) : t('goals.noDate')}</span>
                 </span>
-                <button className="icon-btn icon-btn-sm" aria-label={t('goals.edit')} onClick={() => setSheet({ kind: 'edit', goal: g })}>
+                <button className="icon-btn icon-btn-sm" aria-label={t('goals.edit')} onClick={() => setSheet({ kind: 'edit', goal: stored(g.id) })}>
                   <Icon name="pencil" size={17} />
                 </button>
               </div>
@@ -94,9 +101,14 @@ export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
               </div>
               {pace && <PaceRow pace={pace} />}
               {p.perMonth !== null && !p.overdue && <p className="goal-hint num">{t('goals.perMonth', { amount: i18n.euros(p.perMonth) })}</p>}
-              <button className="btn btn-block" style={{ marginTop: 14 }} onClick={() => setSheet({ kind: 'contribute', goal: g })}>
-                <Icon name="plus" size={17} /> {t('goals.add')}
-              </button>
+              <div className="btn-row" style={{ marginTop: 14 }}>
+                <button className="btn" onClick={() => setHistory(g)}>
+                  <Icon name="sheet" size={17} /> {t('goals.history')}
+                </button>
+                <button className="btn" onClick={() => setSheet({ kind: 'contribute', goal: g, saved: g.saved })}>
+                  <Icon name="plus" size={17} /> {t('goals.contribute')}
+                </button>
+              </div>
             </Card>
           );
         })}
@@ -105,7 +117,20 @@ export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
 
       {sheet?.kind === 'new' && <GoalSheet onClose={() => setSheet(null)} />}
       {sheet?.kind === 'edit' && <GoalSheet goal={sheet.goal} onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'contribute' && <ContributeSheet goal={sheet.goal} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'contribute' && <ContributeSheet goal={sheet.goal} saved={sheet.saved} onClose={() => setSheet(null)} />}
+      {history && (
+        <SubPage title={t('goals.historyTitle', { name: history.name })} onClose={() => setHistory(null)}>
+          <div className="stack">
+            <Card>
+              <TransactionList items={goalMovements(history.id, data.transactions)} onSelect={onSelect} empty={t('goals.historyEmpty')} />
+              {(data.goals.find((g) => g.id === history.id)?.saved ?? 0) > 0 && (
+                <p className="card-sub num" style={{ marginTop: 12 }}>{t('goals.historyBase', { amount: i18n.euros(data.goals.find((g) => g.id === history.id)!.saved) })}</p>
+              )}
+            </Card>
+            <p className="note">{t('goals.historyNote')}</p>
+          </div>
+        </SubPage>
+      )}
       {sheet?.kind === 'year' && <YearGoalSheet current={yearGoal} onClose={() => setSheet(null)} />}
     </main>
   );
@@ -131,14 +156,29 @@ function PaceRow({ pace }: { pace: GoalPace }) {
   );
 }
 
-/** Ahorro total indicado en Perfil y qué parte está en los objetivos. Solo se ve si se ha indicado. */
-function SavingsCard({ balance, date, inGoals }: { balance: number; date: string | null; inGoals: number }) {
+/**
+ * Ahorros: iniciales (Perfil) + ahorrado desde el inicio (movimientos de Ahorro e Inversión)
+ * = total. Debajo, qué parte del total está en los objetivos y cuánto queda sin asignar.
+ */
+function SavingsCard({ s, onProfile }: { s: SavingsSummary; onProfile: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const s = savingsSplit(balance, inGoals);
   return (
-    <Card className="savings-card" title={t('goals.savingsTitle')} subtitle={date ? t('goals.savingsNote', { date: i18n.fullDate(date) }) : undefined}>
-      <p className="figure-xl num">{i18n.euros(balance)}</p>
+    <Card className="savings-card" title={t('goals.savingsTitle')} subtitle={t('savings.sub')}>
+      <dl className="savings-sum num">
+        <div>
+          <dt>{t('savings.initial')}</dt>
+          <dd>{s.initial !== null ? i18n.euros(s.initial) : <button className="link-btn" onClick={onProfile}>{t('savings.notSet')}</button>}</dd>
+        </div>
+        <div>
+          <dt>{t('savings.since')}</dt>
+          <dd>{s.sinceStart >= 0 ? `+${i18n.euros(s.sinceStart)}` : i18n.euros(s.sinceStart)}</dd>
+        </div>
+        <div className="savings-total">
+          <dt>{t('savings.total')}</dt>
+          <dd>{i18n.euros(s.total)}</dd>
+        </div>
+      </dl>
       <div className="summary-stats num">
         <div>
           <span className="label"><i className="dot" style={{ background: COLORS.brand }} />{t('goals.savingsInGoals')}</span>
@@ -149,6 +189,7 @@ function SavingsCard({ balance, date, inGoals }: { balance: number; date: string
           <p className="figure">{i18n.euros(s.free)}</p>
         </div>
       </div>
+      {s.initial === null && <p className="card-sub" style={{ marginTop: 12 }}>{t('savings.setInProfile')}</p>}
       {s.overAssigned && (
         <p className="plan-foot neg" style={{ marginTop: 12 }}>
           <Icon name="circle-alert" size={16} /> {t('goals.savingsOver')}

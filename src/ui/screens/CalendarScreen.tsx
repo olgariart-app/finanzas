@@ -1,6 +1,7 @@
 // Calendario: vista mensual (intensidad de gasto por día y movimientos del día elegido) y
-// vista anual (resumen compacto de los doce meses con datos reales).
-import { useState } from 'react';
+// vista anual (resumen compacto de los doce meses con datos reales). Desde un día ya pasado,
+// también de meses anteriores, se puede añadir un movimiento con esa fecha real.
+import { useEffect, useState } from 'react';
 import { daysInMonth, isoDate, nextMonth, previousMonth, toISODate, weekdayMondayFirst } from '../../core/dates';
 import { dayTotals, monthlyActivity, monthlySummaries, spendIntensity, summarize, sortRecentFirst } from '../../core/stats';
 import type { ISODate, Transaction } from '../../core/types';
@@ -9,11 +10,12 @@ import { COLORS, SPEND_SCALE } from '../../styles/palette';
 import { PeriodNav, Segmented } from '../components/Controls';
 import { Card, Kpi, ScreenHeader } from '../components/Display';
 import { TransactionList } from '../components/TransactionList';
+import { Icon } from '../components/Icon';
 import { useI18n } from '../i18n';
 
-type Props = { data: LiveState; now: Date; onSelect: (t: Transaction) => void };
+type Props = { data: LiveState; now: Date; onSelect: (t: Transaction) => void; onAdd: (date: ISODate) => void; onSeeMonth: (year: number, month: number) => void };
 
-export function CalendarScreen({ data, now, onSelect }: Props) {
+export function CalendarScreen({ data, now, onSelect, onAdd, onSeeMonth }: Props) {
   const { t } = useI18n();
   const [view, setView] = useState<'month' | 'year'>('month');
   const [year, setYear] = useState(now.getFullYear());
@@ -27,7 +29,7 @@ export function CalendarScreen({ data, now, onSelect }: Props) {
       <ScreenHeader kicker={t('cal.kicker')} title={t('cal.title')} />
       <Segmented label={t('cal.viewLabel')} value={view} onChange={setView} options={[{ value: 'month', label: t('cal.monthly') }, { value: 'year', label: t('cal.yearly') }]} />
       {view === 'month' ? (
-        <MonthView data={data} now={now} year={year} month={month} onMove={(p) => { setYear(p.year); setMonth(p.month); }} onSelect={onSelect} />
+        <MonthView data={data} now={now} year={year} month={month} onMove={(p) => { setYear(p.year); setMonth(p.month); }} onSelect={onSelect} onAdd={onAdd} onSeeMonth={onSeeMonth} />
       ) : (
         <YearView data={data} now={now} year={year} onYear={setYear} onOpenMonth={openMonth} />
       )}
@@ -35,11 +37,17 @@ export function CalendarScreen({ data, now, onSelect }: Props) {
   );
 }
 
-function MonthView({ data, now, year, month, onMove, onSelect }: { data: LiveState; now: Date; year: number; month: number; onMove: (p: { year: number; month: number }) => void; onSelect: (t: Transaction) => void }) {
+type MonthProps = { data: LiveState; now: Date; year: number; month: number; onMove: (p: { year: number; month: number }) => void } & Pick<Props, 'onSelect' | 'onAdd' | 'onSeeMonth'>;
+
+function MonthView({ data, now, year, month, onMove, onSelect, onAdd, onSeeMonth }: MonthProps) {
   const i18n = useI18n();
   const { t } = i18n;
   const today = toISODate(now);
   const [selected, setSelected] = useState<ISODate>(today);
+  // Al cambiar de mes se elige hoy (si es este mes) o el día 1.
+  useEffect(() => {
+    setSelected((cur) => (cur.startsWith(isoDate(year, month, 1).slice(0, 8)) ? cur : today.startsWith(isoDate(year, month, 1).slice(0, 8)) ? today : isoDate(year, month, 1)));
+  }, [year, month, today]);
   const s = summarize(data.transactions, data.profile, { year, month }, now);
   const totals = dayTotals(data.transactions, year, month);
   const maxSpent = Math.max(0, ...[...totals.values()].map((d) => d.spent));
@@ -105,7 +113,17 @@ function MonthView({ data, now, year, month, onMove, onSelect }: { data: LiveSta
         </Card>
         <Card title={selected === today ? t('cal.today') : i18n.longDate(selected)} subtitle={daySummary}>
           {dayList.length > 0 && <TransactionList items={dayList} onSelect={onSelect} empty="" />}
+          {selected <= today ? (
+            <button className="btn btn-block" style={{ marginTop: dayList.length ? 12 : 0 }} onClick={() => onAdd(selected)}>
+              <Icon name="plus" size={17} /> {t('cal.addHere')}
+            </button>
+          ) : (
+            <p className="card-sub">{t('cal.futureDay')}</p>
+          )}
         </Card>
+        <button className="link-btn link-center" onClick={() => onSeeMonth(year, month)}>
+          {t('cal.monthMovements')} <Icon name="chevron-right" size={16} />
+        </button>
       </div>
     </>
   );

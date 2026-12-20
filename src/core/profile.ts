@@ -63,7 +63,3 @@ export function savingsBalanceProblem(v: Cents | null): SavingsBalanceError | nu
   return null;
 }
 
-/** Reparto del ahorro total entre los objetivos y lo que queda sin asignar (si se ha indicado). */
-export function savingsSplit(balance: Cents, inGoals: Cents): { inGoals: Cents; free: Cents; overAssigned: boolean } {
-  return { inGoals, free: Math.max(0, balance - inGoals), overAssigned: inGoals > balance };
-}

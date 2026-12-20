@@ -1,6 +1,6 @@
 // Perfil: una lista de opciones; cada una abre su propia ventana (perfil, apariencia e
 // idioma, reparto del presupuesto, datos e instalación).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ALLOCATION_PRESETS, BUCKETS, allocationTotal } from '../../core/categories';
 import { transactionsToCsv } from '../../core/csv';
 import { MAX_NAME } from '../../core/profile';
@@ -35,8 +35,21 @@ export function ProfileScreen({ data }: { data: LiveState }) {
   const [page, setPage] = useState<string | null>(null);
   useEffect(() => setName(p.name), [p.name]);
 
-  const setPct = (id: BucketId, v: number) => void updateProfile({ allocation: { ...p.allocation, [id]: v } });
-  const total = allocationTotal(p.allocation);
+  // Reparto: la pantalla pinta el valor local al instante (control, barra, porcentaje y total a
+  // la vez) y lo guarda detrás. Mientras haya guardados en curso no se pisa con lo leído de la
+  // base de datos, que llegaría con un instante de retraso.
+  const [alloc, setAlloc] = useState(p.allocation);
+  const saving = useRef(0);
+  useEffect(() => {
+    if (saving.current === 0) setAlloc(p.allocation);
+  }, [p.allocation]);
+  const saveAlloc = (next: typeof alloc) => {
+    setAlloc(next);
+    saving.current++;
+    void updateProfile({ allocation: next }).finally(() => saving.current--);
+  };
+  const setPct = (id: BucketId, v: number) => saveAlloc({ ...alloc, [id]: v });
+  const total = allocationTotal(alloc);
 
   const exportFile = async () => {
     const b = await exportBackup();
@@ -128,11 +141,11 @@ export function ProfileScreen({ data }: { data: LiveState }) {
                   <b><i className="dot" style={{ background: CATEGORY_COLOR[b.id] }} />{i18n.category(b.id)}</b>
                 </div>
                 <div className="slider-control">
-                  <div className="bar"><i style={{ width: `${(p.allocation[b.id] / MAX_PCT) * 100}%`, background: CATEGORY_COLOR[b.id] }} /></div>
-                  <input type="range" id={`pct-${b.id}`} min={0} max={MAX_PCT} step={5} value={p.allocation[b.id]} aria-label={i18n.category(b.id)} onChange={(e) => setPct(b.id, Number(e.target.value))} />
+                  <div className="bar"><i style={{ width: `${(alloc[b.id] / MAX_PCT) * 100}%`, background: CATEGORY_COLOR[b.id] }} /></div>
+                  <input type="range" id={`pct-${b.id}`} min={0} max={MAX_PCT} step={5} value={alloc[b.id]} aria-label={i18n.category(b.id)} onChange={(e) => setPct(b.id, Number(e.target.value))} />
                 </div>
               </div>
-              <output className="num" htmlFor={`pct-${b.id}`}>{i18n.percent(p.allocation[b.id] / 100)}</output>
+              <output className="num" htmlFor={`pct-${b.id}`}>{i18n.percent(alloc[b.id] / 100)}</output>
             </div>
           ))}
           <div className="total-line num" style={total === 100 ? undefined : { color: 'var(--terracotta-text)' }}>
@@ -140,8 +153,8 @@ export function ProfileScreen({ data }: { data: LiveState }) {
             <span>{i18n.percent(total / 100)}{total === 100 ? '' : ` · ${t(total > 100 ? 'profile.over' : 'profile.under')}`}</span>
           </div>
           <div className="chips">
-            <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.excel })}>40 · 20 · 10 · 10 · 10 · 10</button>
-            <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.regla503020 })}>{t('profile.presetRule')}</button>
+            <button className="chip" onClick={() => saveAlloc(ALLOCATION_PRESETS.excel)}>40 · 20 · 10 · 10 · 10 · 10</button>
+            <button className="chip" onClick={() => saveAlloc(ALLOCATION_PRESETS.regla503020)}>{t('profile.presetRule')}</button>
           </div>
           </div>
         </SubPage>

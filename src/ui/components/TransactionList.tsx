@@ -19,7 +19,7 @@ export function TransactionList({ items, onSelect, empty }: { items: Transaction
               {i18n.sub(t.subcategory)} · {i18n.shortDate(t.date)}
             </span>
           </span>
-          <span className={`tx-amount num ${t.type === 'ingreso' ? 'pos' : ''}`}>{i18n.signedEuros(t.amount, t.type)}</span>
+          <span className={`tx-amount num ${t.type === 'ingreso' ? 'pos' : 'neg'}`}>{i18n.signedEuros(t.amount, t.type)}</span>
         </button>
       ))}
     </div>

@@ -1,11 +1,10 @@
 import { BUCKETS } from '../../../core/categories';
 import { monthsElapsed } from '../../../core/dates';
-import { budgetLines, change, cumulativeSavings, goalPath, monthlySummaries, realAllocation, savingsLevel, summarize, topSubcategories, transactionsInPeriod, yearRecords } from '../../../core/stats';
+import { budgetLines, change, monthlySummaries, realAllocation, savingsLevel, summarize, topSubcategories, transactionsInPeriod, yearRecords } from '../../../core/stats';
 import { ratio } from '../../../core/money';
 import type { LiveState } from '../../../data';
 import { CATEGORY_COLOR, COLORS, SAVINGS_LEVEL_COLOR } from '../../../styles/palette';
 import { BarChart } from '../../charts/BarChart';
-import { LineChart } from '../../charts/LineChart';
 import { StackBar } from '../../charts/StackBar';
 import { Card, Legend } from '../../components/Display';
 import { useI18n } from '../../i18n';
@@ -19,8 +18,6 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
   const ps = summarize(txs, profile, { year: year - 1 }, now);
   const months = monthlySummaries(txs, profile, year, now);
   const elapsed = monthsElapsed(year, now);
-  const cumulative = cumulativeSavings(months, elapsed);
-  const savedSoFar = [...cumulative].reverse().find((v) => v !== null) ?? 0;
   const goal = profile.annualSavingsGoal;
   const records = yearRecords(months, s, elapsed);
   const real = realAllocation(s);
@@ -39,20 +36,6 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
       <Card title={t('year.flowTitle')} subtitle={t('year.flowSub', { year })}>
         <BarChart label={t('year.flowAria')} groups={months.map((m) => [m.income, m.spent])} labels={i18n.monthInitials()} colors={[COLORS.sage, COLORS.terracotta]} />
         <Legend items={[{ color: COLORS.sage, label: t('year.legendIncome') }, { color: COLORS.terracotta, label: t('year.legendExpenses') }]} />
-      </Card>
-      <Card
-        title={t('year.savedTitle')}
-        subtitle={goal ? `${t('year.goal', { goal: i18n.euros(goal) })} ${savedSoFar >= goal ? t('year.goalDone') : t('year.goalLeft', { amount: i18n.euros(goal - savedSoFar) })}` : t('year.noGoal')}
-      >
-        <LineChart
-          label={t('year.savedAria')}
-          labels={monthLabels}
-          series={[
-            { values: goalPath(goal), color: COLORS.gray400, dashed: true },
-            { values: cumulative, color: COLORS.sage, area: true, marker: true },
-          ]}
-        />
-        <Legend items={[{ color: COLORS.sage, label: t('year.legendSaved') }, { color: COLORS.gray400, label: t('year.legendGoal'), dashed: true }]} />
       </Card>
       <Card title={t('year.rateTitle')} subtitle={t('year.rateSub')}>
         <div className="months num">

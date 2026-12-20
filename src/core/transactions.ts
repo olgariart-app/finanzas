@@ -1,5 +1,5 @@
 // Crear y validar movimientos.
-import { subcategoriesOf } from './categories';
+import { isGoalMovement, subcategoriesOf } from './categories';
 import { isValidISODate } from './dates';
 import type { CategoryId, Cents, ISODate, ISODateTime, Profile, Transaction, TransactionType } from './types';
 
@@ -13,14 +13,20 @@ export type TransactionInput = {
   amount: Cents | null;
   date: ISODate;
   description: string;
+  /** Objetivo de ahorro (solo en aportaciones y retiradas). */
+  goalId?: string | null;
 };
 
 /** Motivos de error (la interfaz los traduce). */
-export type ValidationCode = 'invalidType' | 'categoryMismatch' | 'invalidSubcategory' | 'amountRequired' | 'amountTooLarge' | 'invalidDate' | 'descriptionTooLong' | 'notFound';
+export type ValidationCode = 'invalidType' | 'categoryMismatch' | 'invalidSubcategory' | 'amountRequired' | 'amountTooLarge' | 'invalidDate' | 'futureDate' | 'descriptionTooLong' | 'notFound' | 'goalRequired' | 'goalNotFound' | 'goalNotAllowed' | 'withdrawTooLarge';
 
 export type ValidationErrors = Partial<Record<keyof TransactionInput, ValidationCode>>;
 
-export function validateTransaction(input: TransactionInput, custom?: Profile['customSubcategories']): ValidationErrors {
+/**
+ * `today`: si se indica, no se admiten fechas futuras (un movimiento es algo que ya ha pasado).
+ * `goalIds`: si se indica, el objetivo del movimiento tiene que existir.
+ */
+export function validateTransaction(input: TransactionInput, custom?: Profile['customSubcategories'], opts: { today?: ISODate; goalIds?: readonly string[] } = {}): ValidationErrors {
   const e: ValidationErrors = {};
   if (input.type !== 'gasto' && input.type !== 'ingreso') e.type = 'invalidType';
   if ((input.type === 'ingreso') !== (input.categoryId === 'ing')) e.categoryId = 'categoryMismatch';
@@ -28,6 +34,11 @@ export function validateTransaction(input: TransactionInput, custom?: Profile['c
   if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) e.amount = 'amountRequired';
   else if (input.amount > MAX_AMOUNT) e.amount = 'amountTooLarge';
   if (!isValidISODate(input.date)) e.date = 'invalidDate';
+  else if (opts.today && input.date > opts.today) e.date = 'futureDate';
+  if (input.goalId) {
+    if (!isGoalMovement(input.categoryId, input.subcategory)) e.goalId = 'goalNotAllowed';
+    else if (opts.goalIds && !opts.goalIds.includes(input.goalId)) e.goalId = 'goalNotFound';
+  }
   if (input.description.length > MAX_DESCRIPTION) e.description = 'descriptionTooLong';
   return e;
 }
@@ -45,5 +56,6 @@ export function createTransaction(input: TransactionInput, id: string, createdAt
     amount: input.amount ?? 0,
     description: input.description.trim(),
     createdAt,
+    ...(input.goalId && isGoalMovement(input.categoryId, input.subcategory) ? { goalId: input.goalId } : {}),
   };
 }
