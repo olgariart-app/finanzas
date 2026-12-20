@@ -7,12 +7,13 @@ export const COLORS = {
   gray700: '#555552',
   gray400: '#A5A5A2',
   gray100: '#F0F0EE',
-  divider: '#EBEAE6',
-  sage: '#9EAD9A',
-  blue: '#A5B5C5',
-  terracotta: '#CC8B72',
-  yellow: '#D8BC7B',
-  lavender: '#B9AFC4',
+  divider: '#ECEEF2',
+  brand: '#10A5A5',
+  sage: '#2FBF85',
+  blue: '#4F8DFD',
+  terracotta: '#FF7759',
+  yellow: '#FFB238',
+  lavender: '#9B7BFF',
 } as const;
 
 /** Color identificativo de cada categoría (solo en indicadores, iconos y gráficos). */
@@ -22,7 +23,7 @@ export const CATEGORY_COLOR: Record<CategoryId, string> = {
   for: COLORS.lavender,
   sal: COLORS.terracotta,
   aho: COLORS.sage,
-  inv: COLORS.gray700,
+  inv: COLORS.brand,
   ing: COLORS.sage,
 };
 
@@ -31,9 +32,9 @@ export const SAVINGS_LEVEL_COLOR: Record<SavingsLevel, string> = {
   'sin-datos': COLORS.gray100,
   negativo: COLORS.terracotta,
   bajo: COLORS.yellow,
-  medio: '#C9D2C6',
+  medio: '#9FE3C5',
   alto: COLORS.sage,
 };
 
 /** Tonos del calendario según la intensidad de gasto del día (0 a 3). */
-export const SPEND_SCALE = ['#F3E6E0', '#E9CDBF', '#DDAE98', COLORS.terracotta] as const;
+export const SPEND_SCALE = ['#FFE4DC', '#FFC4B4', '#FF9F87', COLORS.terracotta] as const;

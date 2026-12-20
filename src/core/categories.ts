@@ -32,8 +32,21 @@ export function categoryName(id: CategoryId): string {
   return id === 'ing' ? INCOME_CATEGORY.name : bucketById(id).name;
 }
 
-export function subcategoriesOf(id: CategoryId): string[] {
-  return id === 'ing' ? INCOME_CATEGORY.subcategories : bucketById(id).subcategories;
+/** Subcategorías de una categoría: las de siempre y, después, las añadidas por la persona. */
+export function subcategoriesOf(id: CategoryId, custom?: Partial<Record<CategoryId, string[]>>): string[] {
+  const base = id === 'ing' ? INCOME_CATEGORY.subcategories : bucketById(id).subcategories;
+  return [...base, ...(custom?.[id] ?? [])];
+}
+
+export const MAX_SUBCATEGORY = 24;
+
+/** Comprueba el nombre de una subcategoría nueva. Devuelve el motivo si no vale. */
+export function customSubcategoryProblem(id: CategoryId, name: string, custom?: Partial<Record<CategoryId, string[]>>): string | null {
+  const n = name.trim();
+  if (!n) return 'Escribe un nombre';
+  if (n.length > MAX_SUBCATEGORY) return `Máximo ${MAX_SUBCATEGORY} caracteres`;
+  if (subcategoriesOf(id, custom).some((s) => s.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return 'Ya existe';
+  return null;
 }
 
 export function isSavingCategory(id: CategoryId): boolean {

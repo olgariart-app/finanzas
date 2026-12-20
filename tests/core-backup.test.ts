@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBackup, checkBackup } from '../src/core/backup/format';
 import { DEFAULT_PROFILE } from '../src/core/profile';
 import { tx } from './helpers';
 
-const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
+const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, recurring: [], transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
 
 describe('copia de seguridad', () => {
   it('ida y vuelta sin perder nada', async () => {
@@ -51,5 +52,21 @@ describe('copias de la primera versión (un solo HTML)', () => {
     const t = r.data.transactions.find((x) => x.description === 'Test')!;
     expect(t).toMatchObject({ amount: 2350, categoryId: 'oci', subcategory: 'Restaurantes', type: 'gasto' });
     expect(t.isSample).toBeUndefined();
+  });
+});
+
+describe('copias de la estructura 1 (versiones 0.3 y 0.4)', () => {
+  it('se restauran: suma de control válida y migradas a la estructura actual', async () => {
+    const r = await checkBackup(readFileSync('tests/fixtures/copia-estructura-1.json', 'utf8'));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.transactions).toHaveLength(2);
+    expect(r.data.recurring).toEqual([]);
+    expect(r.data.profile).toMatchObject({ name: 'Olga', customSubcategories: {} });
+  });
+  it('una copia de estructura 1 modificada se rechaza', async () => {
+    const b = JSON.parse(readFileSync('tests/fixtures/copia-estructura-1.json', 'utf8'));
+    b.data.transactions[1].amount = 1;
+    expect((await checkBackup(JSON.stringify(b))).ok).toBe(false);
   });
 });

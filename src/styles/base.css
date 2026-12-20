@@ -30,24 +30,28 @@ p { margin: 0; }
   background-repeat: no-repeat;
   transition: background-image 0.6s ease;
 }
-.ambient[data-screen='add'] {
+.ambient[data-screen='home'] {
   background-image:
-    radial-gradient(60% 34% at 88% 2%, rgb(185 175 196 / 0.42), transparent 72%),
-    radial-gradient(50% 30% at 8% 10%, rgb(165 181 197 / 0.34), transparent 70%),
-    radial-gradient(40% 22% at 55% 24%, rgb(216 188 123 / 0.18), transparent 70%);
+    radial-gradient(70% 42% at 92% -4%, rgb(155 123 255 / 0.85), transparent 70%),
+    radial-gradient(62% 40% at -6% 6%, rgb(16 165 165 / 0.80), transparent 70%),
+    radial-gradient(52% 30% at 56% 30%, rgb(255 178 56 / 0.50), transparent 72%),
+    radial-gradient(60% 34% at 100% 62%, rgb(79 141 253 / 0.35), transparent 72%);
 }
 .ambient[data-screen='stats'] {
   background-image:
-    radial-gradient(60% 32% at 12% 0%, rgb(158 173 154 / 0.38), transparent 72%),
-    radial-gradient(50% 30% at 92% 12%, rgb(165 181 197 / 0.36), transparent 70%);
+    radial-gradient(70% 40% at 6% -4%, rgb(47 191 133 / 0.85), transparent 70%),
+    radial-gradient(62% 40% at 98% 8%, rgb(79 141 253 / 0.80), transparent 70%),
+    radial-gradient(52% 30% at 40% 34%, rgb(155 123 255 / 0.40), transparent 72%);
 }
 .ambient[data-screen='cal'] {
   background-image:
-    radial-gradient(58% 32% at 90% 0%, rgb(216 188 123 / 0.30), transparent 72%),
-    radial-gradient(46% 28% at 6% 14%, rgb(204 139 114 / 0.18), transparent 70%);
+    radial-gradient(70% 40% at 96% -4%, rgb(255 178 56 / 0.85), transparent 70%),
+    radial-gradient(60% 38% at -4% 10%, rgb(255 119 89 / 0.70), transparent 70%),
+    radial-gradient(52% 30% at 60% 36%, rgb(16 165 165 / 0.35), transparent 72%);
 }
 .ambient[data-screen='perfil'] {
   background-image:
-    radial-gradient(60% 32% at 10% 0%, rgb(185 175 196 / 0.36), transparent 72%),
-    radial-gradient(46% 28% at 94% 14%, rgb(158 173 154 / 0.28), transparent 70%);
+    radial-gradient(70% 40% at 4% -4%, rgb(155 123 255 / 0.80), transparent 70%),
+    radial-gradient(60% 38% at 100% 10%, rgb(16 165 165 / 0.75), transparent 70%),
+    radial-gradient(52% 30% at 50% 36%, rgb(255 119 89 / 0.35), transparent 72%);
 }

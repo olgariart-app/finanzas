@@ -129,3 +129,81 @@ describe('copias y deshacer', () => {
     expect(await db().snapshots.count()).toBe(MAX_SNAPSHOTS);
   });
 });
+
+import Dexie from 'dexie';
+import { addRecurring, catchUpRecurring, stopRecurring } from '../src/data/recurringRepo';
+import { addCustomSubcategory, removeCustomSubcategory } from '../src/data/settingsRepo';
+import { readAppData } from '../src/data/snapshots';
+
+describe('ingresos y gastos fijos', () => {
+  const salary = { type: 'ingreso' as const, categoryId: 'ing' as const, subcategory: 'Salario', amount: 165_000, date: '2026-10-28', description: 'Nómina' };
+  it('al crearlo registra los meses ya pasados', async () => {
+    const r = await addRecurring(salary, now); // hoy: 20 de diciembre
+    expect(r.ok && r.registered).toBe(2); // octubre y noviembre (el 28 de diciembre aún no ha llegado)
+    expect((await db().transactions.toArray()).map((t) => t.date).sort()).toEqual(['2026-10-28', '2026-11-28']);
+  });
+  it('al abrir otro día registra lo que falta, sin duplicar', async () => {
+    await addRecurring(salary, now);
+    expect(await catchUpRecurring(new Date(2026, 11, 28, 9))).toBe(1);
+    expect(await catchUpRecurring(new Date(2026, 11, 29, 9))).toBe(0);
+    expect(await db().transactions.count()).toBe(3);
+  });
+  it('un mes borrado no vuelve a aparecer', async () => {
+    await addRecurring(salary, now);
+    await deleteTransaction('fijo:' + (await db().recurring.toArray())[0].id + ':2026-11');
+    await catchUpRecurring(new Date(2026, 11, 21));
+    expect(await db().transactions.count()).toBe(1);
+  });
+  it('parar: no registra más, lo anterior se queda', async () => {
+    const r = await addRecurring(salary, now);
+    if (!r.ok) throw new Error();
+    await stopRecurring(r.rule.id);
+    await catchUpRecurring(new Date(2027, 2, 30));
+    expect(await db().transactions.count()).toBe(2);
+  });
+  it('las reglas van en la copia y vuelven al restaurar', async () => {
+    await addRecurring(salary, now);
+    const { text } = await exportBackup(now);
+    await deleteAllTransactions();
+    await db().recurring.clear();
+    const p = await previewImport(text);
+    if (!p.ok) throw new Error(p.error);
+    expect(p.summary.recurring).toBe(1);
+    await applyImport(p, now);
+    const d = await readAppData();
+    expect(d.recurring).toHaveLength(1);
+    expect(d.transactions).toHaveLength(2);
+  });
+});
+
+describe('subcategorías propias', () => {
+  it('se añaden, se usan y se quitan sin tocar los movimientos', async () => {
+    expect(await addCustomSubcategory('oci', ' Conciertos ')).toEqual({ ok: true, name: 'Conciertos' });
+    expect((await addCustomSubcategory('oci', 'conciertos')).ok).toBe(false);
+    const r = await addTransaction({ ...input, subcategory: 'Conciertos' }, now);
+    expect(r.ok).toBe(true);
+    await removeCustomSubcategory('oci', 'Conciertos');
+    expect((await getProfile()).customSubcategories.oci ?? []).toEqual([]);
+    expect(await db().transactions.count()).toBe(1);
+    // Se puede editar el movimiento aunque su subcategoría ya no esté en la lista.
+    if (r.ok) expect((await updateTransaction(r.transaction.id, { ...input, subcategory: 'Conciertos', amount: 999 })).ok).toBe(true);
+  });
+});
+
+describe('actualizar la base de datos de la versión 1 a la 2', () => {
+  it('conserva movimientos y perfil y añade lo nuevo', async () => {
+    db().close();
+    await AppDB.delete(name);
+    const old = new Dexie(name);
+    old.version(1).stores({ transactions: 'id, date, type, categoryId', settings: 'key', meta: 'key', snapshots: '++id, createdAt, reason' });
+    await old.table('transactions').add({ id: 'x', date: '2026-11-02', type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 40_000, description: '', createdAt: '2026-11-02T08:00:00.000Z' });
+    await old.table('settings').put({ key: 'profile', value: { name: 'Olga', monthlyIncome: 170_000, annualSavingsGoal: 500_000, allocation: { nec: 40, oci: 20, for: 10, sal: 10, aho: 10, inv: 10 } } });
+    old.close();
+    useDatabaseForTests(new AppDB(name));
+    const d = await readAppData();
+    expect(d.transactions).toHaveLength(1);
+    expect(d.recurring).toEqual([]);
+    expect(d.profile).toMatchObject({ name: 'Olga', monthlyIncome: 170_000 });
+    expect((await db().settings.get('profile'))!.value.customSubcategories).toEqual({});
+  });
+});

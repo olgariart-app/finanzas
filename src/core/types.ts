@@ -25,6 +25,30 @@ export type Transaction = {
   createdAt: ISODateTime;
   /** Movimiento de los datos de ejemplo (se pueden borrar todos de una vez). */
   isSample?: boolean;
+  /** Movimiento creado por un ingreso o gasto fijo (id de la regla). */
+  recurringId?: string;
+};
+
+/** Mes en formato AAAA-MM. */
+export type MonthKey = string;
+
+/**
+ * Ingreso o gasto fijo: se registra solo cada mes el mismo día (el último día del mes si
+ * ese mes es más corto). Cada mes genera un movimiento normal, que se puede editar o borrar.
+ */
+export type RecurringRule = {
+  id: string;
+  type: TransactionType;
+  categoryId: CategoryId;
+  subcategory: string;
+  amount: Cents;
+  description: string;
+  dayOfMonth: number; // 1 a 31
+  startMonth: MonthKey;
+  /** Último mes ya registrado (null si aún ninguno). Evita duplicados y que vuelva lo borrado. */
+  generatedThrough: MonthKey | null;
+  active: boolean;
+  createdAt: ISODateTime;
 };
 
 /** Porcentaje de los ingresos que se asigna a cada partida (suma 100). */
@@ -35,11 +59,14 @@ export type Profile = {
   monthlyIncome: Cents; // ingreso previsto, se usa si aún no hay ingresos registrados
   annualSavingsGoal: Cents;
   allocation: Allocation;
+  /** Subcategorías añadidas por la persona, por categoría. */
+  customSubcategories: Partial<Record<CategoryId, string[]>>;
 };
 
 /** Todo lo que guarda la app y lo que va en una copia de seguridad. */
 export type AppData = {
   transactions: Transaction[];
+  recurring: RecurringRule[];
   profile: Profile;
 };
 

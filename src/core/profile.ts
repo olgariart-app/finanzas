@@ -1,5 +1,5 @@
 // Perfil y ajustes del presupuesto.
-import { DEFAULT_ALLOCATION, allocationTotal } from './categories';
+import { DEFAULT_ALLOCATION, MAX_SUBCATEGORY, allocationTotal } from './categories';
 import type { Profile } from './types';
 
 export const DEFAULT_PROFILE: Profile = {
@@ -7,6 +7,7 @@ export const DEFAULT_PROFILE: Profile = {
   monthlyIncome: 165_000,
   annualSavingsGoal: 600_000,
   allocation: { ...DEFAULT_ALLOCATION },
+  customSubcategories: {},
 };
 
 export const MAX_NAME = 30;
@@ -22,5 +23,20 @@ export function normalizeProfile(p: Partial<Profile> | undefined): Profile {
     monthlyIncome: n(p?.monthlyIncome, base.monthlyIncome),
     annualSavingsGoal: n(p?.annualSavingsGoal, base.annualSavingsGoal),
     allocation: Object.fromEntries(Object.entries(base.allocation).map(([k, d]) => [k, n(p?.allocation?.[k as keyof Profile['allocation']], d)])) as Profile['allocation'],
+    customSubcategories: normalizeCustom(p?.customSubcategories),
   };
+}
+
+const CATEGORY_KEYS = ['nec', 'oci', 'for', 'sal', 'aho', 'inv', 'ing'] as const;
+
+function normalizeCustom(c: unknown): Profile['customSubcategories'] {
+  const out: Profile['customSubcategories'] = {};
+  if (!c || typeof c !== 'object') return out;
+  for (const k of CATEGORY_KEYS) {
+    const list = (c as Record<string, unknown>)[k];
+    if (!Array.isArray(list)) continue;
+    const clean = [...new Set(list.filter((x): x is string => typeof x === 'string').map((x) => x.trim().slice(0, MAX_SUBCATEGORY)).filter(Boolean))];
+    if (clean.length) out[k] = clean;
+  }
+  return out;
 }

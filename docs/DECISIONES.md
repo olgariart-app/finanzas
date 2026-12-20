@@ -64,3 +64,30 @@ no toca los movimientos propios y no vuelven a aparecer.
   botones, formularios y texto.
 - Navegación por #hash (`#anadir`, `#progreso`, `#calendario`, `#perfil`) para que funcione
   en GitHub Pages sin configuración de servidor.
+
+## 11. Ingresos y gastos fijos (0.5.0, estructura de datos 2)
+
+- Una regla por fijo (tabla `recurring`): día del mes, mes de inicio y último mes registrado.
+- Al abrir la app (y al volver a ella) se registran los meses que falten hasta hoy. Cada mes
+  tiene un id fijo (`fijo:<regla>:<AAAA-MM>`) y la regla guarda el último mes registrado: no se
+  duplica nada y un mes borrado no vuelve.
+- Si el día no existe en un mes (31 en febrero), se usa el último día del mes.
+- Cada mes genera un movimiento normal: se edita o borra solo ese mes. Parar una regla no borra
+  lo ya registrado.
+
+## 12. Subcategorías propias
+
+- Se guardan en el perfil por categoría. Al quitarlas, los movimientos conservan su texto y se
+  pueden seguir editando.
+
+## 13. Estructura 2 y compatibilidad
+
+- Dexie versión 2 (tabla nueva y perfil completado) y copias con estructura 2 y migración 1 → 2.
+- La suma de control de una copia antigua se comprueba con su contenido original; un test usa
+  una copia real generada con la 0.4.0 (`tests/fixtures/copia-estructura-1.json`).
+
+## 14. Identidad más viva (0.5.0, a petición de Olga)
+
+Sustituye en parte a la decisión 10: acentos saturados, color de marca azul verdoso (#10A5A5)
+para el logotipo, el botón + y la pestaña activa, fondos ambientales intensos y tarjetas con
+volumen (luz arriba, canto abajo y sombra en capas, sin gradientes en los componentes).

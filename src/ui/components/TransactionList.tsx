@@ -10,7 +10,10 @@ export function TransactionList({ items, onSelect, empty }: { items: Transaction
         <button key={t.id} className="tx" onClick={() => onSelect(t)}>
           <CategoryIcon id={t.categoryId} />
           <span className="tx-text">
-            <b>{t.description || t.subcategory}</b>
+            <b>
+              {t.description || t.subcategory}
+              {t.recurringId && <span className="badge-fixed">fijo</span>}
+            </b>
             <span>
               {t.subcategory} · {shortDate(t.date)}
             </span>

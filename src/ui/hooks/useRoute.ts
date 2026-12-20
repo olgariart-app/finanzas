@@ -1,12 +1,12 @@
 // Navegación entre pestañas con el #hash de la dirección (funciona en GitHub Pages).
 import { useEffect, useState } from 'react';
 
-export type Screen = 'add' | 'stats' | 'cal' | 'perfil';
+export type Screen = 'home' | 'stats' | 'cal' | 'perfil';
 
-export const ROUTES: Record<Screen, string> = { add: 'anadir', stats: 'progreso', cal: 'calendario', perfil: 'perfil' };
-const byHash = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k])) as Record<string, Screen>;
+export const ROUTES: Record<Screen, string> = { home: 'inicio', stats: 'progreso', cal: 'calendario', perfil: 'perfil' };
+const byHash: Record<string, Screen> = { ...Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k])), anadir: 'home' }; // #anadir: dirección antigua
 
-const current = (): Screen => byHash[location.hash.slice(1)] ?? 'add';
+const current = (): Screen => byHash[location.hash.slice(1)] ?? 'home';
 
 export function useRoute(): [Screen, (s: Screen) => void] {
   const [screen, setScreen] = useState<Screen>(current);

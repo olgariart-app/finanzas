@@ -1,6 +1,6 @@
 {
   "name": "finanzas",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "App personal de control de gastos, ingresos y ahorro (PWA)",
   "private": true,
   "type": "module",

@@ -1,11 +1,12 @@
 // Perfil: nombre, ingreso previsto, objetivo, reparto del presupuesto, copias e instalación.
 import { useEffect, useState } from 'react';
-import { ALLOCATION_PRESETS, BUCKETS, allocationTotal } from '../../core/categories';
+import { ALLOCATION_PRESETS, BUCKETS, INCOME_CATEGORY, allocationTotal } from '../../core/categories';
 import { transactionsToCsv } from '../../core/csv';
 import { parseAmount } from '../../core/money';
 import { MAX_NAME } from '../../core/profile';
-import type { BucketId } from '../../core/types';
-import { deleteAllTransactions, exportBackup, undoLastChange, updateProfile, type LiveState } from '../../data';
+import type { BucketId, CategoryId } from '../../core/types';
+import { deleteAllTransactions, exportBackup, removeCustomSubcategory, resumeRecurring, stopRecurring, undoLastChange, updateProfile, addCustomSubcategory, type LiveState } from '../../data';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { shareOrDownload } from '../../platform/files';
 import { CATEGORY_COLOR } from '../../styles/palette';
 import { Avatar } from '../components/Brand';
@@ -13,7 +14,7 @@ import { Card, ScreenHeader } from '../components/Display';
 import { Icon } from '../components/Icon';
 import { ConfirmSheet } from '../components/Sheet';
 import { useToast } from '../components/Feedback';
-import { centsToInput, longDate } from '../format';
+import { centsToInput, euros, longDate } from '../format';
 import { ImportSheet } from './ImportSheet';
 
 const MAX_PCT = 80;
@@ -45,6 +46,17 @@ export function ProfileScreen({ data }: { data: LiveState }) {
     const r = await shareOrDownload('finanzas-movimientos.csv', transactionsToCsv(data.transactions), 'text/csv');
     if (r !== 'cancelado') toast('CSV listo para tu Excel');
   };
+  const rules = data.recurring.filter((r) => r.active);
+  const stop = async (id: string) => {
+    await stopRecurring(id);
+    toast('Ya no se repetirá', { label: 'Deshacer', run: () => void resumeRecurring(id) });
+  };
+  const customGroups = [...BUCKETS, INCOME_CATEGORY].map((g) => ({ id: g.id as CategoryId, name: g.name, items: p.customSubcategories[g.id as CategoryId] ?? [] })).filter((g) => g.items.length);
+  const removeSub = async (id: CategoryId, name: string) => {
+    await removeCustomSubcategory(id, name);
+    toast(`«${name}» quitada`, { label: 'Deshacer', run: () => void addCustomSubcategory(id, name) });
+  };
+
   const reset = async () => {
     await deleteAllTransactions();
     toast('Todo borrado', { label: 'Deshacer', run: () => void undoLastChange() });
@@ -98,6 +110,44 @@ export function ProfileScreen({ data }: { data: LiveState }) {
             <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.regla503020 })}>Regla 50 · 30 · 20</button>
           </div>
         </Card>
+
+        <Card title="Ingresos y gastos fijos" subtitle={rules.length ? 'Se apuntan solos cada mes.' : 'Marca «Fijo cada mes» al añadir un movimiento (por ejemplo, el salario o el alquiler).'}>
+          {rules.length > 0 && (
+            <div className="tx-list">
+              {rules.map((r) => (
+                <div className="rule" key={r.id}>
+                  <CategoryIcon id={r.categoryId} />
+                  <span className="rule-text">
+                    <b>{r.description || r.subcategory}</b>
+                    <span className="num">
+                      {r.type === 'ingreso' ? '+' : '−'}
+                      {euros(r.amount, true)} · cada mes, día {r.dayOfMonth}
+                    </span>
+                  </span>
+                  <button className="btn" onClick={() => void stop(r.id)}>Parar</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {customGroups.length > 0 && (
+          <Card title="Tus subcategorías" subtitle="Las que has añadido. Quitarlas no cambia los movimientos que ya las usan.">
+            {customGroups.map((g) => (
+              <div key={g.id} style={{ marginBottom: 12 }}>
+                <p className="label" style={{ marginBottom: 6 }}>{g.name}</p>
+                <div className="chips">
+                  {g.items.map((n) => (
+                    <span key={n} className="chip chip-removable">
+                      {n}
+                      <button aria-label={`Quitar ${n}`} onClick={() => void removeSub(g.id, n)}><Icon name="x" size={14} /></button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </Card>
+        )}
 
         <Card title="Tus datos" subtitle={`Se guardan solo en este iPhone. ${data.lastBackupAt ? `Última copia: ${longDate(data.lastBackupAt.slice(0, 10))}.` : 'Aún no has hecho ninguna copia.'}`}>
           <div className="btn-grid">
