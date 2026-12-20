@@ -48,8 +48,8 @@ describe('subcategorías propias', () => {
   });
   it('sin nombres vacíos ni repetidos (sin distinguir mayúsculas)', () => {
     expect(customSubcategoryProblem('oci', '  ', custom)).toBeTruthy();
-    expect(customSubcategoryProblem('oci', 'viajes', custom)).toBe('Ya existe');
-    expect(customSubcategoryProblem('oci', 'conciertos', custom)).toBe('Ya existe');
+    expect(customSubcategoryProblem('oci', 'viajes', custom)).toBe('nameExists');
+    expect(customSubcategoryProblem('oci', 'conciertos', custom)).toBe('nameExists');
     expect(customSubcategoryProblem('oci', 'Teatro', custom)).toBeNull();
   });
 });

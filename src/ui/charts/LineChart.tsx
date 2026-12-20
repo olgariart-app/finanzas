@@ -16,7 +16,7 @@ export function LineChart({ series, labels, label }: { series: Series[]; labels:
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="chart" role="img" aria-label={label}>
       {[0, 0.5, 1].map((f) => (
-        <line key={f} x1="0" x2={W} y1={Y(min + (max - min) * f)} y2={Y(min + (max - min) * f)} stroke={COLORS.divider} strokeDasharray="2 4" />
+        <line key={f} x1="0" x2={W} y1={Y(min + (max - min) * f)} y2={Y(min + (max - min) * f)} style={{ stroke: COLORS.divider }} strokeDasharray="2 4" />
       ))}
       {series.map((s, k) => {
         const pts = s.values.map((v, i) => (v === null ? null : ([X(i), Y(v)] as const))).filter((p): p is readonly [number, number] => p !== null);
@@ -26,15 +26,15 @@ export function LineChart({ series, labels, label }: { series: Series[]; labels:
         const last = pts[pts.length - 1];
         return (
           <g key={k}>
-            {s.area && <path d={`${d}L${last[0]} ${base}L${pts[0][0]} ${base}Z`} fill={s.color} opacity="0.14" />}
-            <path d={d} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1.5 : 2.5} strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap="round" strokeLinejoin="round" />
-            {s.marker && <circle cx={last[0]} cy={last[1]} r="4.5" fill={s.color} stroke="#fff" strokeWidth="2" />}
+            {s.area && <path d={`${d}L${last[0]} ${base}L${pts[0][0]} ${base}Z`} style={{ fill: s.color }} opacity="0.16" />}
+            <path d={d} fill="none" style={{ stroke: s.color }} strokeWidth={s.dashed ? 1.5 : 2.5} strokeDasharray={s.dashed ? '4 5' : undefined} strokeLinecap="round" strokeLinejoin="round" />
+            {s.marker && <circle cx={last[0]} cy={last[1]} r="4.5" style={{ fill: s.color, stroke: COLORS.surface }} strokeWidth="2" />}
           </g>
         );
       })}
       {labels.map((l, i) =>
         i % step === 0 || i === n - 1 ? (
-          <text key={i} x={X(i)} y={H - 4} fontSize="10" fill={COLORS.gray400} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>
+          <text key={i} x={X(i)} y={H - 4} fontSize="10" style={{ fill: COLORS.gray400 }} textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}>
             {l}
           </text>
         ) : null,

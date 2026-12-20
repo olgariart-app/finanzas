@@ -28,7 +28,7 @@ export async function updateTransaction(id: string, input: TransactionInput): Pr
   if (!isValid(errors)) return { ok: false, errors };
   return db().transaction('rw', db().transactions, async () => {
     const prev = await db().transactions.get(id);
-    if (!prev) return { ok: false as const, errors: { type: 'El movimiento ya no existe' } };
+    if (!prev) return { ok: false as const, errors: { type: 'notFound' } };
     const next: Transaction = { ...createTransaction(input, id, prev.createdAt), ...(prev.isSample ? { isSample: true } : {}), ...(prev.recurringId ? { recurringId: prev.recurringId } : {}) };
     await db().transactions.put(next);
     return { ok: true as const, transaction: next };

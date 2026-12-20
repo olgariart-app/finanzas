@@ -1,9 +1,10 @@
 // Panel desplegable del botón +: gasto o ingreso, categoría, subcategoría (con «Añadir»),
-// descripción, fecha y opción de repetirlo cada mes.
+// descripción, fecha y opción de repetirlo cada mes. Cerrar (X, fondo o Esc) descarta lo escrito.
 import { useEffect, useRef, useState } from 'react';
-import { BUCKETS, isSavingCategory, subcategoriesOf } from '../../core/categories';
+import { BUCKETS, subcategoriesOf } from '../../core/categories';
 import { parseAmount } from '../../core/money';
-import type { BucketId, CategoryId, ISODate, Profile, TransactionType } from '../../core/types';
+import type { CategoryId, ISODate, Profile, TransactionType } from '../../core/types';
+import type { MessageKey } from '../../i18n';
 import { addCustomSubcategory, addRecurring, addTransaction } from '../../data';
 import { CATEGORY_COLOR } from '../../styles/palette';
 import { CATEGORY_ICON } from '../components/CategoryIcon';
@@ -11,11 +12,20 @@ import { Segmented } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
-import { euros, signedEuros } from '../format';
+import { useI18n } from '../i18n';
 
 type Props = { profile: Profile; initialDate: ISODate; onClose: () => void };
 
+function saveLabel(type: TransactionType, categoryId: CategoryId, fixed: boolean): MessageKey {
+  if (type === 'ingreso') return fixed ? 'add.addIncomeFixed' : 'add.addIncome';
+  if (categoryId === 'aho') return fixed ? 'add.saveToSavingsFixed' : 'add.saveToSavings';
+  if (categoryId === 'inv') return fixed ? 'add.saveToInvestmentFixed' : 'add.saveToInvestment';
+  return fixed ? 'add.addExpenseFixed' : 'add.addExpense';
+}
+
 export function AddSheet({ profile, initialDate, onClose }: Props) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const toast = useToast();
   const custom = profile.customSubcategories;
   const [type, setType] = useState<TransactionType>('gasto');
@@ -26,7 +36,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
   const [date, setDate] = useState(initialDate);
   const [fixed, setFixed] = useState(false);
   const [newSub, setNewSub] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<MessageKey | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => amountRef.current?.focus(), []);
 
@@ -35,14 +45,14 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
     setSubcategory(subcategoriesOf(c, custom)[0]);
     setNewSub(null);
   };
-  const chooseType = (t: TransactionType) => {
-    setType(t);
-    chooseCategory(t === 'ingreso' ? 'ing' : 'nec');
+  const chooseType = (x: TransactionType) => {
+    setType(x);
+    chooseCategory(x === 'ingreso' ? 'ing' : 'nec');
   };
   const saveSubcategory = async () => {
     const r = await addCustomSubcategory(categoryId, newSub ?? '');
-    if (!r.ok) return setError(r.error);
-    setError('');
+    if (!r.ok) return setError(`error.${r.error}`);
+    setError(null);
     setSubcategory(r.name);
     setNewSub(null);
   };
@@ -51,26 +61,23 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
     const input = { type, categoryId, subcategory, amount: parseAmount(amountText), date, description };
     if (fixed) {
       const r = await addRecurring(input);
-      if (!r.ok) return setError(Object.values(r.errors)[0] ?? 'Revisa los datos');
+      if (!r.ok) return setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
       onClose();
-      toast(`Fijo cada mes · ${euros(r.rule.amount)} · ${r.rule.subcategory}`);
+      toast(t('add.fixedToast', { amount: i18n.euros(r.rule.amount), sub: i18n.sub(r.rule.subcategory) }));
       return;
     }
     const r = await addTransaction(input);
     if (!r.ok) {
-      setError(Object.values(r.errors)[0] ?? 'Revisa los datos');
+      setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
       return amountRef.current?.focus();
     }
     onClose();
-    toast(`${signedEuros(r.transaction.amount, r.transaction.type)} · ${r.transaction.subcategory}`);
+    toast(`${i18n.signedEuros(r.transaction.amount, r.transaction.type)} · ${i18n.sub(r.transaction.subcategory)}`);
   };
 
-  const options = subcategoriesOf(categoryId, custom);
-  const label = type === 'ingreso' ? 'Añadir ingreso' : isSavingCategory(categoryId) ? `Guardar en ${categoryId === 'aho' ? 'ahorro' : 'inversión'}` : 'Añadir gasto';
-
   return (
-    <Sheet title="Nuevo movimiento" onClose={onClose}>
-      <Segmented label="Tipo de movimiento" value={type} onChange={chooseType} options={[{ value: 'gasto', label: 'Gasto' }, { value: 'ingreso', label: 'Ingreso' }]} />
+    <Sheet title={t('add.title')} onClose={onClose}>
+      <Segmented label={t('add.typeLabel')} value={type} onChange={chooseType} options={[{ value: 'gasto', label: t('type.gasto') }, { value: 'ingreso', label: t('type.ingreso') }]} />
       <label className="amount">
         <input
           ref={amountRef}
@@ -78,7 +85,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"
-          aria-label="Cantidad en euros"
+          aria-label={t('add.amountAria')}
           value={amountText}
           style={{ width: `${Math.max(1, amountText.length) * 0.62 + 0.3}em` }}
           onChange={(e) => setAmountText(e.target.value)}
@@ -87,48 +94,48 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
         <span>€</span>
       </label>
       {type === 'gasto' && (
-        <div className="categories" role="group" aria-label="Categoría">
+        <div className="categories" role="group" aria-label={t('add.categoryLabel')}>
           {BUCKETS.map((b) => (
-            <button key={b.id} className="category" aria-pressed={categoryId === b.id} onClick={() => chooseCategory(b.id as BucketId)}>
+            <button key={b.id} className="category" aria-pressed={categoryId === b.id} onClick={() => chooseCategory(b.id)}>
               <span className="category-icon" style={{ background: CATEGORY_COLOR[b.id], color: '#fff' }}>
                 <Icon name={CATEGORY_ICON[b.id]} size={16} />
               </span>
-              {b.name}
+              <span className="category-name">{i18n.category(b.id)}</span>
             </button>
           ))}
         </div>
       )}
-      <div className="subcategories chips" role="group" aria-label="Subcategoría">
-        {options.map((o) => (
+      <div className="subcategories chips" role="group" aria-label={t('add.subcategoryLabel')}>
+        {subcategoriesOf(categoryId, custom).map((o) => (
           <button key={o} className="chip" aria-pressed={o === subcategory} onClick={() => setSubcategory(o)}>
-            {o}
+            {i18n.sub(o)}
           </button>
         ))}
         {newSub === null ? (
           <button className="chip-add" onClick={() => setNewSub('')}>
-            <Icon name="plus" size={15} /> Añadir
+            <Icon name="plus" size={15} /> {t('add.newSub')}
           </button>
         ) : (
           <div className="chip-input">
-            <input className="field" id="new-subcategory" autoFocus maxLength={24} placeholder="Nueva subcategoría" value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveSubcategory()} />
-            <button className="btn btn-brand" onClick={() => void saveSubcategory()}>Crear</button>
+            <input className="field" id="new-subcategory" autoFocus maxLength={24} placeholder={t('add.newSubPlaceholder')} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveSubcategory()} />
+            <button className="btn btn-brand" onClick={() => void saveSubcategory()}>{t('add.create')}</button>
           </div>
         )}
       </div>
-      <input className="field" id="description" placeholder="Descripción (opcional)" maxLength={60} autoComplete="off" value={description} onChange={(e) => setDescription(e.target.value)} />
-      <label className="field-label" htmlFor="date">{fixed ? 'Primera vez' : 'Fecha'}</label>
+      <input className="field" id="description" placeholder={t('add.description')} maxLength={60} autoComplete="off" value={description} onChange={(e) => setDescription(e.target.value)} />
+      <label className="field-label" htmlFor="date">{fixed ? t('add.firstTime') : t('add.date')}</label>
       <input className="field" id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
       <button className="switch-row" role="switch" aria-checked={fixed} onClick={() => setFixed((f) => !f)}>
         <Icon name="repeat" size={20} />
         <span>
-          <b>Fijo cada mes</b>
-          <small>{type === 'ingreso' ? 'Como el salario: se apunta solo cada mes.' : 'Como el alquiler: se apunta solo cada mes.'}</small>
+          <b>{t('add.fixed')}</b>
+          <small>{type === 'ingreso' ? t('add.fixedHintIncome') : t('add.fixedHintExpense')}</small>
         </span>
         <i className="switch" data-on={fixed} />
       </button>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error">{t(error)}</p>}
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>
-        {fixed ? `${label} fijo` : label}
+        {t(saveLabel(type, categoryId, fixed))}
       </button>
     </Sheet>
   );

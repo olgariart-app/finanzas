@@ -1,4 +1,4 @@
-// Anillo de reparto. Colores sólidos por segmento.
+// Anillo de reparto. Colores sólidos por segmento; textos con los colores del tema.
 import { COLORS } from '../../styles/palette';
 
 export type Slice = { label: string; value: number; color: string };
@@ -12,7 +12,7 @@ export function DonutChart({ slices, center, caption }: { slices: Slice[]; cente
   return (
     <svg viewBox="0 0 140 140" className="chart" role="img" aria-label={`${caption}: ${center}`}>
       {total <= 0 ? (
-        <circle cx={C} cy={C} r={(R + r) / 2} fill="none" stroke={COLORS.gray100} strokeWidth={R - r} />
+        <circle cx={C} cy={C} r={(R + r) / 2} fill="none" style={{ stroke: COLORS.gray100 }} strokeWidth={R - r} />
       ) : (
         slices
           .filter((s) => s.value > 0)
@@ -22,13 +22,13 @@ export function DonutChart({ slices, center, caption }: { slices: Slice[]; cente
             const large = a1 - a0 > Math.PI ? 1 : 0;
             const d = `M${P(R, a0)}A${R} ${R} 0 ${large} 1 ${P(R, a1)}L${P(r, a1)}A${r} ${r} 0 ${large} 0 ${P(r, a0)}Z`;
             a0 += sweep;
-            return <path key={s.label} d={d} fill={s.color} />;
+            return <path key={s.label} d={d} style={{ fill: s.color }} />;
           })
       )}
-      <text x={C} y={C + 2} textAnchor="middle" fontSize="16" fontWeight="600" fill={COLORS.ink}>
+      <text x={C} y={C + 2} textAnchor="middle" fontSize="16" fontWeight="600" style={{ fill: COLORS.ink }}>
         {center}
       </text>
-      <text x={C} y={C + 17} textAnchor="middle" fontSize="9" fill={COLORS.gray400}>
+      <text x={C} y={C + 17} textAnchor="middle" fontSize="9" style={{ fill: COLORS.gray400 }}>
         {caption}
       </text>
     </svg>

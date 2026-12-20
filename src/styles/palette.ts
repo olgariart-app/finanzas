@@ -3,11 +3,14 @@ import type { CategoryId } from '../core/types';
 import type { SavingsLevel } from '../core/stats';
 
 export const COLORS = {
-  ink: '#252523',
-  gray700: '#555552',
-  gray400: '#A5A5A2',
-  gray100: '#F0F0EE',
-  divider: '#ECEEF2',
+  // Neutros: variables del tema (cambian entre claro y oscuro). En SVG se usan en style.
+  ink: 'var(--text)',
+  gray700: 'var(--text-secondary)',
+  gray400: 'var(--text-muted)',
+  gray100: 'var(--field)',
+  divider: 'var(--divider)',
+  surface: 'var(--surface)',
+  // Acentos semánticos: los mismos en los dos temas.
   brand: '#10A5A5',
   sage: '#2FBF85',
   blue: '#4F8DFD',
@@ -37,4 +40,4 @@ export const SAVINGS_LEVEL_COLOR: Record<SavingsLevel, string> = {
 };
 
 /** Tonos del calendario según la intensidad de gasto del día (0 a 3). */
-export const SPEND_SCALE = ['#FFE4DC', '#FFC4B4', '#FF9F87', COLORS.terracotta] as const;
+export const SPEND_SCALE = ['var(--spend-0)', 'var(--spend-1)', 'var(--spend-2)', 'var(--spend-3)'] as const;

@@ -61,7 +61,8 @@ describe('datos de ejemplo', () => {
 
 describe('CSV', () => {
   it('cabecera, coma decimal y comillas cuando hace falta', () => {
-    const csv = transactionsToCsv([tx('2026-03-01', 'gasto', 'oci', 'Restaurantes', 12.5, { description: 'Cena; amigos' })]);
+    const labels = { headers: ['fecha', 'tipo', 'categoria', 'subcategoria', 'descripcion', 'cantidad'] as [string, string, string, string, string, string], type: (t: string) => t, category: () => 'Ocio y extras', subcategory: (s: string) => s, decimalSeparator: ',' as const };
+    const csv = transactionsToCsv([tx('2026-03-01', 'gasto', 'oci', 'Restaurantes', 12.5, { description: 'Cena; amigos' })], labels);
     expect(csv).toBe('fecha;tipo;categoria;subcategoria;descripcion;cantidad\n2026-03-01;gasto;Ocio y extras;Restaurantes;"Cena; amigos";12,50');
   });
 });

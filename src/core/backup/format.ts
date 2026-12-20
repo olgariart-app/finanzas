@@ -34,7 +34,10 @@ export type BackupSummary = {
   fromLegacy: boolean;
 };
 
-export type BackupCheck = { ok: true; data: AppData; summary: BackupSummary } | { ok: false; error: string };
+/** Motivos por los que se rechaza una copia (la interfaz los traduce). */
+export type BackupError = 'notJson' | 'notBackup' | 'newerVersion' | 'incomplete' | 'corrupted' | 'invalidMovement' | 'duplicates' | 'invalidRule';
+
+export type BackupCheck = { ok: true; data: AppData; summary: BackupSummary } | { ok: false; error: BackupError; detail?: string };
 
 /** JSON con las claves ordenadas: el mismo contenido produce siempre el mismo texto. */
 export function canonicalStringify(value: unknown): string {
@@ -127,7 +130,7 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: 'El archivo no es una copia válida (no es JSON).' };
+    return { ok: false, error: 'notJson' };
   }
   let data: AppData;
   let exportedAt: string | null = null;
@@ -137,25 +140,25 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
     fromLegacy = true;
   } else {
     const b = raw as Partial<Backup>;
-    if (b?.format !== BACKUP_FORMAT) return { ok: false, error: 'El archivo no es una copia de esta app.' };
+    if (b?.format !== BACKUP_FORMAT) return { ok: false, error: 'notBackup' };
     if (typeof b.schemaVersion !== 'number' || b.schemaVersion > SCHEMA_VERSION)
-      return { ok: false, error: 'La copia es de una versión más nueva de la app. Actualiza la app primero.' };
-    if (!b.data || !Array.isArray(b.data.transactions)) return { ok: false, error: 'La copia está incompleta.' };
+      return { ok: false, error: 'newerVersion' };
+    if (!b.data || !Array.isArray(b.data.transactions)) return { ok: false, error: 'incomplete' };
     const expected = await checksumOf(b.schemaVersion, b.data);
-    if (b.checksum !== expected) return { ok: false, error: 'La copia está dañada (la suma de control no coincide).' };
+    if (b.checksum !== expected) return { ok: false, error: 'corrupted' };
     data = normalizeData(migrate(b.data, b.schemaVersion));
     exportedAt = b.exportedAt ?? null;
   }
   const ids = new Set<string>();
   for (const t of data.transactions) {
     const p = transactionProblem(t);
-    if (p) return { ok: false, error: `Hay un movimiento con ${p}.` };
-    if (ids.has(t.id)) return { ok: false, error: 'Hay movimientos repetidos.' };
+    if (p) return { ok: false, error: 'invalidMovement', detail: p };
+    if (ids.has(t.id)) return { ok: false, error: 'duplicates' };
     ids.add(t.id);
   }
   for (const r of data.recurring) {
     const p = ruleProblem(r);
-    if (p) return { ok: false, error: `Hay una ${p}.` };
+    if (p) return { ok: false, error: 'invalidRule', detail: p };
   }
   const dates = data.transactions.map((t) => t.date).sort();
   return {

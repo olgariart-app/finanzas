@@ -1,64 +1,57 @@
-import { previousMonth, WEEKDAY_INITIALS, WEEKDAY_NAMES } from '../../../core/dates';
+import { previousMonth } from '../../../core/dates';
 import { budgetLines, change, consumptionBudget, realAllocation, spendingPace, summarize, topSubcategories, transactionsInPeriod, weekdaySpending } from '../../../core/stats';
 import type { LiveState } from '../../../data';
 import { COLORS } from '../../../styles/palette';
 import { BarChart } from '../../charts/BarChart';
 import { LineChart } from '../../charts/LineChart';
 import { Card, Legend } from '../../components/Display';
-import { euros, monthName, percent } from '../../format';
+import { useI18n } from '../../i18n';
 import { BudgetCard, SpendingDonut, SummaryKpis, TopSubcategories } from './shared';
 
 export function MonthStats({ data, year, month, now }: { data: LiveState; year: number; month: number; now: Date }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const { transactions: txs, profile } = data;
   const s = summarize(txs, profile, { year, month }, now);
-  const prev = previousMonth(year, month);
-  const ps = summarize(txs, profile, prev, now);
+  const ps = summarize(txs, profile, previousMonth(year, month), now);
   const lines = budgetLines(s, profile.allocation);
   const pace = spendingPace(txs, year, month, consumptionBudget(lines), now);
   const list = transactionsInPeriod(txs, { year, month });
   const week = weekdaySpending(list);
 
-  const finding = !s.income ? (
-    <>Sin ingresos registrados en {monthName(month)}</>
-  ) : s.saved >= 0 ? (
-    <>
-      Este mes has ahorrado el <em>{percent(s.savingsRate)}</em> de lo que has ingresado
-    </>
-  ) : (
-    <>
-      Este mes has gastado <em>{euros(-s.saved)}</em> más de lo que entró
-    </>
-  );
+  const finding = !s.income
+    ? t('finding.noIncome', { month: i18n.monthName(month) })
+    : s.saved >= 0
+      ? i18n.rich('finding.saved', { pct: i18n.percent(s.savingsRate) })
+      : i18n.rich('finding.overspent', { amount: i18n.euros(-s.saved) });
 
   return (
     <div className="stack">
       <p className="finding">{finding}</p>
-      <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote={ps.income ? `Mes anterior: ${percent(ps.savingsRate)}` : ''} />
+      <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote={ps.income ? t('kpi.prevMonth', { pct: i18n.percent(ps.savingsRate) }) : ''} />
       <Card
-        title="Ritmo de gasto"
+        title={t('pace.title')}
         subtitle={
-          pace.isCurrentMonth ? (
-            <>A este ritmo cerrarás el mes en <b>{euros(pace.projection)}</b> de {euros(pace.budget)} de presupuesto.</>
-          ) : (
-            <>Gastaste {euros(pace.spentSoFar)} de {euros(pace.budget)} de presupuesto.</>
-          )
+          pace.isCurrentMonth
+            ? i18n.rich('pace.projection', { projection: i18n.euros(pace.projection), budget: i18n.euros(pace.budget) })
+            : t('pace.past', { spent: i18n.euros(pace.spentSoFar), budget: i18n.euros(pace.budget) })
         }
       >
         <LineChart
-          label="Gasto acumulado del mes frente al ritmo ideal"
+          label={t('pace.aria')}
           labels={pace.ideal.map((_, i) => String(i + 1))}
           series={[
             { values: pace.ideal, color: COLORS.gray400, dashed: true },
             { values: pace.cumulative, color: COLORS.terracotta, area: true, marker: true },
           ]}
         />
-        <Legend items={[{ color: COLORS.terracotta, label: 'Gasto acumulado' }, { color: COLORS.gray400, label: 'Ritmo ideal', dashed: true }]} />
+        <Legend items={[{ color: COLORS.terracotta, label: t('pace.cumulative') }, { color: COLORS.gray400, label: t('pace.ideal'), dashed: true }]} />
       </Card>
-      <BudgetCard title="Presupuesto por categoría" subtitle={`Gastado frente a tu reparto de ${euros(s.budgetBase)}.`} lines={lines} />
-      <SpendingDonut title="¿En qué se va el dinero?" s={s} share={realAllocation(s)} />
-      <TopSubcategories title="Dónde más gastas" subtitle="Subcategorías con más peso este mes." items={topSubcategories(list)} />
-      <Card title="Por día de la semana" subtitle={week.maxIndex === null ? 'Sin datos' : `El ${WEEKDAY_NAMES[week.maxIndex]} es tu día más caro.`}>
-        <BarChart label="Gasto por día de la semana" groups={week.totals.map((v) => [v])} labels={WEEKDAY_INITIALS} colors={[COLORS.yellow]} highlight={week.maxIndex} />
+      <BudgetCard title={t('budget.title')} subtitle={t('budget.sub', { amount: i18n.euros(s.budgetBase) })} lines={lines} />
+      <SpendingDonut title={t('donut.monthTitle')} s={s} share={realAllocation(s)} />
+      <TopSubcategories title={t('top.monthTitle')} subtitle={t('top.monthSub')} items={topSubcategories(list)} />
+      <Card title={t('week.title')} subtitle={week.maxIndex === null ? t('week.none') : t('week.max', { day: i18n.weekdayName(week.maxIndex) })}>
+        <BarChart label={t('week.aria')} groups={week.totals.map((v) => [v])} labels={i18n.weekdayInitials()} colors={[COLORS.yellow]} highlight={week.maxIndex} />
       </Card>
     </div>
   );

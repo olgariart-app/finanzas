@@ -69,14 +69,75 @@
 
   /* Volumen: borde de luz arriba, canto inferior y sombra en capas (aspecto 3D suave) */
   --shadow-card:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 -2px 0 rgb(24 32 56 / 0.05),
-    0 1px 2px rgb(24 32 56 / 0.06),
-    0 6px 14px -6px rgb(24 32 56 / 0.12),
-    0 22px 40px -18px rgb(24 32 56 / 0.28);
-  --shadow-pressed: inset 0 2px 4px rgb(24 32 56 / 0.10), inset 0 -1px 0 rgb(255 255 255 / 0.9);
-  --shadow-float: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(24 32 56 / 0.08), 0 18px 40px -12px rgb(24 32 56 / 0.35);
+    inset 0 1px 0 var(--edge-light),
+    inset 0 -2px 0 rgb(var(--shadow-rgb) / 0.05),
+    0 1px 2px rgb(var(--shadow-rgb) / 0.06),
+    0 6px 14px -6px rgb(var(--shadow-rgb) / 0.12),
+    0 22px 40px -18px rgb(var(--shadow-rgb) / 0.28);
+  --shadow-pressed: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.10), inset 0 -1px 0 var(--edge-light);
+  --shadow-float: inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--shadow-rgb) / 0.08), 0 18px 40px -12px rgb(var(--shadow-rgb) / 0.35);
   --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.12), 0 10px 24px -6px rgb(16 165 165 / 0.6);
 
   --tabbar-h: 72px;
+
+  /* Roles que cambian con el tema */
+  --edge-light: #ffffff; /* canto de luz de las superficies con volumen */
+  --shadow-rgb: 24 32 56; /* color base de las sombras */
+  --primary-bg: var(--ink);
+  --primary-fg: #ffffff;
+  --strong-bg: var(--ink); /* día elegido, avisos */
+  --strong-fg: #ffffff;
+  --on-brand: #ffffff;
+  --tag-pos-bg: #e3f6ec;
+  --tag-neg-bg: #ffe9e3;
+  --spend-0: #ffe4dc;
+  --spend-1: #ffc4b4;
+  --spend-2: #ff9f87;
+  --spend-3: var(--terracotta);
+  --backdrop: rgb(24 32 56 / 0.38);
+
+  /* Halos del fondo ambiental */
+  --halo-teal: rgb(45 205 196 / 0.55);
+  --halo-lavender: rgb(158 132 250 / 0.50);
+  --halo-cream: rgb(255 222 160 / 0.55);
+  --halo-blue: rgb(96 160 255 / 0.30);
+}
+
+/* Modo oscuro: fondos antracita, tarjetas gris carbón, textos claros y acentos turquesa.
+   Los colores semánticos (ingresos, gastos, ahorro) son los mismos; solo se aclaran los
+   textos pequeños para mantener el contraste. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131519;
+  --surface: #1e2127;
+  --surface-muted: #23272e;
+  --field: #2a2f37;
+  --text: #f2f3f5;
+  --text-secondary: #bcc1ca;
+  --text-muted: #8a909b;
+  --divider: #2f343c;
+  --brand: #2cc7c2;
+  --brand-strong: #63dbd6;
+  --brand-soft: #163b3c;
+  --sage-text: #63d9a7;
+  --terracotta-text: #ff9c85;
+  --yellow-text: #ffc866;
+  --edge-light: rgb(255 255 255 / 0.06);
+  --shadow-rgb: 0 0 0;
+  --primary-bg: var(--brand);
+  --primary-fg: #08201f;
+  --strong-bg: #f2f3f5;
+  --strong-fg: #131519;
+  --on-brand: #08201f;
+  --tag-pos-bg: #173528;
+  --tag-neg-bg: #3c231d;
+  --spend-0: #3a2621;
+  --spend-1: #5c3226;
+  --spend-2: #8c4631;
+  --backdrop: rgb(0 0 0 / 0.55);
+  --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -3px 0 rgb(0 0 0 / 0.2), 0 10px 24px -6px rgb(44 199 194 / 0.45);
+  --halo-teal: rgb(20 165 165 / 0.42);
+  --halo-lavender: rgb(112 80 230 / 0.40);
+  --halo-cream: rgb(230 150 80 / 0.16);
+  --halo-blue: rgb(50 100 220 / 0.22);
 }
