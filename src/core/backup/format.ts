@@ -1,0 +1,151 @@
+// Formato del archivo de copia de seguridad: crear, comprobar y migrar.
+// Lógica pura: no lee ni escribe en la base de datos.
+import { isValidISODate } from '../dates';
+import { normalizeProfile } from '../profile';
+import { BUCKET_IDS, INCOME_CATEGORY } from '../categories';
+import type { AppData, ISODateTime, Transaction } from '../types';
+import { isLegacyBackup, fromLegacyBackup } from './legacy';
+
+export const BACKUP_FORMAT = 'finanzas-backup';
+export const BACKUP_FORMAT_VERSION = 1;
+/** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
+export const SCHEMA_VERSION = 1;
+
+export type Backup = {
+  format: typeof BACKUP_FORMAT;
+  formatVersion: number;
+  schemaVersion: number;
+  appVersion: string;
+  exportedAt: ISODateTime;
+  counts: { transactions: number };
+  checksum: string; // 'sha256:<hex>'
+  data: AppData;
+};
+
+export type BackupSummary = {
+  exportedAt: ISODateTime | null;
+  transactions: number;
+  sampleTransactions: number;
+  firstDate: string | null;
+  lastDate: string | null;
+  /** La copia viene de la primera versión de la app (un solo archivo HTML). */
+  fromLegacy: boolean;
+};
+
+export type BackupCheck = { ok: true; data: AppData; summary: BackupSummary } | { ok: false; error: string };
+
+/** JSON con las claves ordenadas: el mismo contenido produce siempre el mismo texto. */
+export function canonicalStringify(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null';
+  if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`).join(',')}}`;
+}
+
+/** Ordena los movimientos por id para que el orden no cambie la suma de control. */
+export const normalizeData = (d: AppData): AppData => ({
+  profile: normalizeProfile(d.profile),
+  transactions: [...d.transactions].sort((a, b) => a.id.localeCompare(b.id)),
+});
+
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const checksumOf = async (schemaVersion: number, data: AppData) => `sha256:${await sha256Hex(canonicalStringify({ schemaVersion, data }))}`;
+
+export async function buildBackup(data: AppData, appVersion: string, exportedAt: ISODateTime): Promise<Backup> {
+  const normalized = normalizeData(data);
+  return {
+    format: BACKUP_FORMAT,
+    formatVersion: BACKUP_FORMAT_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+    appVersion,
+    exportedAt,
+    counts: { transactions: normalized.transactions.length },
+    checksum: await checksumOf(SCHEMA_VERSION, normalized),
+    data: normalized,
+  };
+}
+
+export function backupFileName(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `finanzas-copia-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+}
+
+/** migrations[n] convierte datos de la versión n a la n + 1. Aún no hay ninguna. */
+const migrations: Record<number, (d: AppData) => AppData> = {};
+
+export function migrate(data: AppData, fromVersion: number): AppData {
+  let d = data;
+  for (let v = fromVersion; v < SCHEMA_VERSION; v++) {
+    const step = migrations[v];
+    if (!step) throw new Error(`Falta la migración de la versión ${v}`);
+    d = step(d);
+  }
+  return d;
+}
+
+/** Comprueba que un movimiento es válido. Devuelve el motivo si no lo es. */
+export function transactionProblem(t: Transaction): string | null {
+  if (!t || typeof t !== 'object') return 'no es un movimiento';
+  if (typeof t.id !== 'string' || !t.id) return 'sin identificador';
+  if (!isValidISODate(t.date)) return `fecha no válida (${String(t.date)})`;
+  if (t.type !== 'gasto' && t.type !== 'ingreso') return 'tipo no válido';
+  const cats = t.type === 'ingreso' ? [INCOME_CATEGORY.id] : BUCKET_IDS;
+  if (!(cats as readonly string[]).includes(t.categoryId)) return 'categoría no válida';
+  if (typeof t.subcategory !== 'string' || !t.subcategory) return 'sin subcategoría';
+  if (!Number.isInteger(t.amount) || t.amount <= 0) return 'importe no válido';
+  if (typeof t.description !== 'string') return 'descripción no válida';
+  return null;
+}
+
+/** Comprueba toda la copia antes de tocar nada. Admite copias de la primera versión. */
+export async function checkBackup(text: string): Promise<BackupCheck> {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'El archivo no es una copia válida (no es JSON).' };
+  }
+  let data: AppData;
+  let exportedAt: string | null = null;
+  let fromLegacy = false;
+  if (isLegacyBackup(raw)) {
+    data = fromLegacyBackup(raw);
+    fromLegacy = true;
+  } else {
+    const b = raw as Partial<Backup>;
+    if (b?.format !== BACKUP_FORMAT) return { ok: false, error: 'El archivo no es una copia de esta app.' };
+    if (typeof b.schemaVersion !== 'number' || b.schemaVersion > SCHEMA_VERSION)
+      return { ok: false, error: 'La copia es de una versión más nueva de la app. Actualiza la app primero.' };
+    if (!b.data || !Array.isArray(b.data.transactions)) return { ok: false, error: 'La copia está incompleta.' };
+    const expected = await checksumOf(b.schemaVersion, normalizeData(b.data));
+    if (b.checksum !== expected) return { ok: false, error: 'La copia está dañada (la suma de control no coincide).' };
+    data = migrate(normalizeData(b.data), b.schemaVersion);
+    exportedAt = b.exportedAt ?? null;
+  }
+  const ids = new Set<string>();
+  for (const t of data.transactions) {
+    const p = transactionProblem(t);
+    if (p) return { ok: false, error: `Hay un movimiento con ${p}.` };
+    if (ids.has(t.id)) return { ok: false, error: 'Hay movimientos repetidos.' };
+    ids.add(t.id);
+  }
+  const dates = data.transactions.map((t) => t.date).sort();
+  return {
+    ok: true,
+    data: normalizeData(data),
+    summary: {
+      exportedAt,
+      transactions: data.transactions.length,
+      sampleTransactions: data.transactions.filter((t) => t.isSample).length,
+      firstDate: dates[0] ?? null,
+      lastDate: dates.at(-1) ?? null,
+      fromLegacy,
+    },
+  };
+}
+
