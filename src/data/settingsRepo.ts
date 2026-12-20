@@ -1,5 +1,5 @@
 // Perfil y ajustes del presupuesto.
-import { customSubcategoryProblem } from '../core/categories';
+import { customSubcategoryProblem, type SubcategoryProblem } from '../core/categories';
 import { DEFAULT_PROFILE, normalizeProfile } from '../core/profile';
 import type { CategoryId, Profile } from '../core/types';
 import { db } from './db';
@@ -18,7 +18,7 @@ export async function updateProfile(patch: Partial<Profile>): Promise<Profile> {
 }
 
 /** Añade una subcategoría propia. Devuelve el motivo si no se puede. */
-export async function addCustomSubcategory(categoryId: CategoryId, name: string): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+export async function addCustomSubcategory(categoryId: CategoryId, name: string): Promise<{ ok: true; name: string } | { ok: false; error: SubcategoryProblem }> {
   return db().transaction('rw', db().settings, async () => {
     const p = await getProfile();
     const problem = customSubcategoryProblem(categoryId, name, p.customSubcategories);

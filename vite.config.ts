@@ -15,7 +15,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // se registra en src/platform/updates.ts
-      includeAssets: ['icons/apple-touch-icon.png'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/logo.svg'],
       manifest: {
         name: 'Finanzas',
         short_name: 'Finanzas',

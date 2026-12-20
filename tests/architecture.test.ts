@@ -14,10 +14,10 @@ function files(dir: string): string[] {
 const importsOf = (f: string) => [...readFileSync(f, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
 
 describe('arquitectura', () => {
-  it('src/core no importa de data, ui, platform, styles, react ni dexie', () => {
+  it('src/core no importa de data, ui, platform, styles, i18n, react ni dexie', () => {
     const offenders = files('src/core').flatMap((f) => {
       const bad = importsOf(f)
-        .filter((s) => /(^|\/)(data|ui|platform|styles)(\/|$)/.test(s) || /^(react|react-dom|dexie)/.test(s))
+        .filter((s) => /(^|\/)(data|ui|platform|styles|i18n)(\/|$)/.test(s) || /^(react|react-dom|dexie)/.test(s))
         .map((s) => `${f} → ${s}`);
       if (/\b(window|document|localStorage|indexedDB)\./.test(readFileSync(f, 'utf8'))) bad.push(`${f} usa APIs del navegador`);
       return bad;

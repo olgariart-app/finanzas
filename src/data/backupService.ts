@@ -1,5 +1,5 @@
 // Copias de seguridad: exportar, comprobar, importar y deshacer la última importación.
-import { backupFileName, buildBackup, checkBackup, type BackupSummary } from '../core/backup/format';
+import { backupFileName, buildBackup, checkBackup, type BackupError, type BackupSummary } from '../core/backup/format';
 import type { AppData } from '../core/types';
 import { latestSnapshot, readAppData, replaceAppData, takeSnapshot } from './snapshots';
 import { setMeta } from './meta';
@@ -13,7 +13,7 @@ export async function exportBackup(now = new Date()): Promise<{ fileName: string
   return { fileName: backupFileName(now), text: JSON.stringify(backup, null, 1), transactions: backup.counts.transactions };
 }
 
-export type ImportPreview = { ok: true; summary: BackupSummary; data: AppData } | { ok: false; error: string };
+export type ImportPreview = { ok: true; summary: BackupSummary; data: AppData } | { ok: false; error: BackupError; detail?: string };
 
 /** Comprueba la copia sin tocar nada. */
 export const previewImport = (text: string): Promise<ImportPreview> => checkBackup(text);

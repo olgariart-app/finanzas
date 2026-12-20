@@ -14,44 +14,59 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 h1, h2, h3 { margin: 0; font-family: var(--font-serif); font-weight: 400; line-height: 1.05; letter-spacing: -0.005em; }
 p { margin: 0; }
 .num { font-variant-numeric: tabular-nums; }
-:focus-visible { outline: 2px solid var(--gray-700); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--text-secondary); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* Fondo ambiental: halos de color muy difuminados, solo en el fondo de las pantallas.
-   Los componentes no llevan gradientes. Cada pantalla tiene su composición. */
+/* Fondo ambiental: halos de color muy difuminados repartidos por toda la pantalla (arriba,
+   laterales y abajo), con un desplazamiento muy lento. Solo en el fondo: los componentes
+   no llevan gradientes. Se anima solo transform/opacity (no recalcula la página) y no
+   recibe toques. Cada pantalla cambia ligeramente la composición. */
 .ambient {
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  background-color: var(--bg);
-  background-repeat: no-repeat;
-  transition: background-image 0.6s ease;
+  background: var(--bg);
+  transition: background-color 0.4s ease;
 }
-.ambient[data-screen='home'] {
-  background-image:
-    radial-gradient(70% 42% at 92% -4%, rgb(155 123 255 / 0.85), transparent 70%),
-    radial-gradient(62% 40% at -6% 6%, rgb(16 165 165 / 0.80), transparent 70%),
-    radial-gradient(52% 30% at 56% 30%, rgb(255 178 56 / 0.50), transparent 72%),
-    radial-gradient(60% 34% at 100% 62%, rgb(79 141 253 / 0.35), transparent 72%);
+.halo {
+  position: absolute;
+  width: var(--size, 80vmax);
+  height: var(--size, 80vmax);
+  left: var(--x);
+  top: var(--y);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color), transparent);
+  opacity: var(--o, 1);
+  will-change: transform;
+  animation: drift var(--t, 60s) ease-in-out var(--delay, 0s) infinite alternate;
+  transition: left 1.6s ease, top 1.6s ease, opacity 1.6s ease;
 }
-.ambient[data-screen='stats'] {
-  background-image:
-    radial-gradient(70% 40% at 6% -4%, rgb(47 191 133 / 0.85), transparent 70%),
-    radial-gradient(62% 40% at 98% 8%, rgb(79 141 253 / 0.80), transparent 70%),
-    radial-gradient(52% 30% at 40% 34%, rgb(155 123 255 / 0.40), transparent 72%);
+@keyframes drift {
+  0% { transform: translate3d(-50%, -50%, 0) scale(1); }
+  33% { transform: translate3d(calc(-50% + 6vw), calc(-50% - 4vh), 0) scale(1.08); }
+  66% { transform: translate3d(calc(-50% - 5vw), calc(-50% + 5vh), 0) scale(0.94); }
+  100% { transform: translate3d(calc(-50% + 3vw), calc(-50% + 2vh), 0) scale(1.04); }
 }
-.ambient[data-screen='cal'] {
-  background-image:
-    radial-gradient(70% 40% at 96% -4%, rgb(255 178 56 / 0.85), transparent 70%),
-    radial-gradient(60% 38% at -4% 10%, rgb(255 119 89 / 0.70), transparent 70%),
-    radial-gradient(52% 30% at 60% 36%, rgb(16 165 165 / 0.35), transparent 72%);
-}
-.ambient[data-screen='perfil'] {
-  background-image:
-    radial-gradient(70% 40% at 4% -4%, rgb(155 123 255 / 0.80), transparent 70%),
-    radial-gradient(60% 38% at 100% 10%, rgb(16 165 165 / 0.75), transparent 70%),
-    radial-gradient(52% 30% at 50% 36%, rgb(255 119 89 / 0.35), transparent 72%);
+.halo-a { --color: var(--halo-teal); --x: 0%; --y: 2%; --size: 78vmax; --t: 58s; }
+.halo-b { --color: var(--halo-lavender); --x: 100%; --y: 10%; --size: 74vmax; --t: 66s; --delay: -20s; }
+.halo-c { --color: var(--halo-cream); --x: 55%; --y: 34%; --size: 52vmax; --t: 72s; --delay: -35s; --o: 0.8; }
+.halo-d { --color: var(--halo-lavender); --x: -6%; --y: 62%; --size: 64vmax; --t: 80s; --delay: -10s; --o: 0.7; }
+.halo-e { --color: var(--halo-teal); --x: 104%; --y: 74%; --size: 66vmax; --t: 70s; --delay: -45s; --o: 0.75; }
+.halo-f { --color: var(--halo-cream); --x: 40%; --y: 104%; --size: 60vmax; --t: 76s; --delay: -28s; --o: 0.7; }
+/* Variaciones por pantalla: mismos colores, otra composición */
+.ambient[data-screen='stats'] .halo-a { --x: 92%; --y: 0%; }
+.ambient[data-screen='stats'] .halo-b { --x: 4%; --y: 16%; }
+.ambient[data-screen='stats'] .halo-c { --color: var(--halo-blue); }
+.ambient[data-screen='cal'] .halo-a { --x: 20%; --y: -4%; }
+.ambient[data-screen='cal'] .halo-c { --x: 84%; --y: 28%; --o: 1; }
+.ambient[data-screen='cal'] .halo-e { --color: var(--halo-lavender); }
+.ambient[data-screen='perfil'] .halo-a { --color: var(--halo-lavender); }
+.ambient[data-screen='perfil'] .halo-b { --color: var(--halo-teal); }
+.ambient[data-screen='perfil'] .halo-d { --color: var(--halo-cream); }
+@media (prefers-reduced-motion: reduce) {
+  .halo { animation: none; transform: translate3d(-50%, -50%, 0); }
 }

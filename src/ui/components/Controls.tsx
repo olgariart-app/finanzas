@@ -1,4 +1,5 @@
 // Controles básicos: selector segmentado, chips y botón de flecha.
+import { useI18n } from '../i18n';
 import { Icon } from './Icon';
 
 type Option<T extends string> = { value: T; label: string };
@@ -28,13 +29,14 @@ export function Chips({ options, value, onChange, label }: { options: string[]; 
 }
 
 export function PeriodNav({ label, onPrev, onNext }: { label: string; onPrev: () => void; onNext: () => void }) {
+  const { t } = useI18n();
   return (
     <div className="period">
-      <button className="icon-btn" onClick={onPrev} aria-label="Anterior">
+      <button className="icon-btn" onClick={onPrev} aria-label={t('common.previous')}>
         <Icon name="chevron-left" />
       </button>
       <b>{label}</b>
-      <button className="icon-btn" onClick={onNext} aria-label="Siguiente">
+      <button className="icon-btn" onClick={onNext} aria-label={t('common.next')}>
         <Icon name="chevron-right" />
       </button>
     </div>

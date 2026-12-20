@@ -1,21 +1,24 @@
+import type { MessageKey } from '../../i18n';
 import { ROUTES, type Screen } from '../hooks/useRoute';
+import { useI18n } from '../i18n';
 import { Icon } from './Icon';
 import type { IconName } from './iconPaths';
 
-const TABS: { screen: Screen; label: string; icon: IconName }[] = [
-  { screen: 'home', label: 'Inicio', icon: 'house' },
-  { screen: 'stats', label: 'Progreso', icon: 'chart-pie' },
-  { screen: 'cal', label: 'Calendario', icon: 'calendar-days' },
-  { screen: 'perfil', label: 'Perfil', icon: 'user-round' },
+const TABS: { screen: Screen; label: MessageKey; icon: IconName }[] = [
+  { screen: 'home', label: 'tab.home', icon: 'house' },
+  { screen: 'stats', label: 'tab.stats', icon: 'chart-pie' },
+  { screen: 'cal', label: 'tab.calendar', icon: 'calendar-days' },
+  { screen: 'perfil', label: 'tab.profile', icon: 'user-round' },
 ];
 
 export function TabBar({ current }: { current: Screen }) {
+  const { t } = useI18n();
   return (
-    <nav className="tabbar" aria-label="Secciones">
-      {TABS.map((t) => (
-        <a key={t.screen} href={`#${ROUTES[t.screen]}`} aria-current={t.screen === current ? 'page' : undefined}>
-          <Icon name={t.icon} size={23} />
-          {t.label}
+    <nav className="tabbar" aria-label={t('nav.sections')}>
+      {TABS.map((tab) => (
+        <a key={tab.screen} href={`#${ROUTES[tab.screen]}`} aria-current={tab.screen === current ? 'page' : undefined}>
+          <Icon name={tab.icon} size={23} />
+          <span className="tab-label">{t(tab.label)}</span>
         </a>
       ))}
     </nav>

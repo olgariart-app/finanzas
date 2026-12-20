@@ -3,6 +3,7 @@ import type { Allocation, BucketId, CategoryId } from './types';
 
 export type Bucket = {
   id: BucketId;
+  /** Nombre interno en español (para documentación y CSV de depuración); la interfaz usa la traducción por id. */
   name: string;
   subcategories: string[];
   /** Ahorro e inversión: dinero que se aparta, no que se consume. */
@@ -40,12 +41,14 @@ export function subcategoriesOf(id: CategoryId, custom?: Partial<Record<Category
 
 export const MAX_SUBCATEGORY = 24;
 
-/** Comprueba el nombre de una subcategoría nueva. Devuelve el motivo si no vale. */
-export function customSubcategoryProblem(id: CategoryId, name: string, custom?: Partial<Record<CategoryId, string[]>>): string | null {
+export type SubcategoryProblem = 'nameRequired' | 'nameTooLong' | 'nameExists';
+
+/** Comprueba el nombre de una subcategoría nueva. Devuelve el motivo (código) si no vale. */
+export function customSubcategoryProblem(id: CategoryId, name: string, custom?: Partial<Record<CategoryId, string[]>>): SubcategoryProblem | null {
   const n = name.trim();
-  if (!n) return 'Escribe un nombre';
-  if (n.length > MAX_SUBCATEGORY) return `Máximo ${MAX_SUBCATEGORY} caracteres`;
-  if (subcategoriesOf(id, custom).some((s) => s.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return 'Ya existe';
+  if (!n) return 'nameRequired';
+  if (n.length > MAX_SUBCATEGORY) return 'nameTooLong';
+  if (subcategoriesOf(id, custom).some((s) => s.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return 'nameExists';
   return null;
 }
 

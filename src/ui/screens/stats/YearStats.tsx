@@ -1,5 +1,5 @@
 import { BUCKETS } from '../../../core/categories';
-import { MONTH_SHORT, monthsElapsed } from '../../../core/dates';
+import { monthsElapsed } from '../../../core/dates';
 import { budgetLines, change, cumulativeSavings, goalPath, monthlySummaries, realAllocation, savingsLevel, summarize, topSubcategories, transactionsInPeriod, yearRecords } from '../../../core/stats';
 import { ratio } from '../../../core/money';
 import type { LiveState } from '../../../data';
@@ -8,10 +8,12 @@ import { BarChart } from '../../charts/BarChart';
 import { LineChart } from '../../charts/LineChart';
 import { StackBar } from '../../charts/StackBar';
 import { Card, Legend } from '../../components/Display';
-import { euros, monthName, percent } from '../../format';
+import { useI18n } from '../../i18n';
 import { BudgetCard, SpendingDonut, SummaryKpis, TopSubcategories } from './shared';
 
 export function YearStats({ data, year, now }: { data: LiveState; year: number; now: Date }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const { transactions: txs, profile } = data;
   const s = summarize(txs, profile, { year }, now);
   const ps = summarize(txs, profile, { year: year - 1 }, now);
@@ -22,93 +24,95 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
   const goal = profile.annualSavingsGoal;
   const records = yearRecords(months, s, elapsed);
   const real = realAllocation(s);
+  const monthLabels = Array.from({ length: 12 }, (_, i) => i18n.monthShort(i));
 
   return (
     <div className="stack">
       <p className="finding">
-        {s.income ? (
-          <>
-            En {year} llevas <em>{euros(s.saved)}</em> ahorrados{goal ? `, el ${percent(ratio(s.saved, goal))} de tu objetivo` : ''}
-          </>
-        ) : (
-          <>Sin datos en {year}</>
-        )}
+        {!s.income
+          ? t('finding.yearNoData', { year })
+          : goal
+            ? i18n.rich('finding.yearSavedGoal', { year, amount: i18n.euros(s.saved), pct: i18n.percent(ratio(s.saved, goal)) })
+            : i18n.rich('finding.yearSaved', { year, amount: i18n.euros(s.saved) })}
       </p>
-      <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote="del año" />
-      <Card title="Ingresos vs gastos" subtitle={`Mes a mes durante ${year}.`}>
-        <BarChart label="Ingresos y gastos por mes" groups={months.map((m) => [m.income, m.spent])} labels={MONTH_SHORT.map((m) => m[0])} colors={[COLORS.sage, COLORS.terracotta]} />
-        <Legend items={[{ color: COLORS.sage, label: 'Ingresos' }, { color: COLORS.terracotta, label: 'Gastos' }]} />
+      <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote={t('kpi.ofYear')} />
+      <Card title={t('year.flowTitle')} subtitle={t('year.flowSub', { year })}>
+        <BarChart label={t('year.flowAria')} groups={months.map((m) => [m.income, m.spent])} labels={i18n.monthInitials()} colors={[COLORS.sage, COLORS.terracotta]} />
+        <Legend items={[{ color: COLORS.sage, label: t('year.legendIncome') }, { color: COLORS.terracotta, label: t('year.legendExpenses') }]} />
       </Card>
-      <Card title="Ahorro acumulado" subtitle={goal ? `Objetivo: ${euros(goal)}. ${savedSoFar >= goal ? '¡Conseguido!' : `Te faltan ${euros(goal - savedSoFar)}.`}` : 'Fija un objetivo en Perfil.'}>
+      <Card
+        title={t('year.savedTitle')}
+        subtitle={goal ? `${t('year.goal', { goal: i18n.euros(goal) })} ${savedSoFar >= goal ? t('year.goalDone') : t('year.goalLeft', { amount: i18n.euros(goal - savedSoFar) })}` : t('year.noGoal')}
+      >
         <LineChart
-          label="Ahorro acumulado frente al objetivo"
-          labels={MONTH_SHORT}
+          label={t('year.savedAria')}
+          labels={monthLabels}
           series={[
             { values: goalPath(goal), color: COLORS.gray400, dashed: true },
             { values: cumulative, color: COLORS.sage, area: true, marker: true },
           ]}
         />
-        <Legend items={[{ color: COLORS.sage, label: 'Ahorro real' }, { color: COLORS.gray400, label: 'Camino al objetivo', dashed: true }]} />
+        <Legend items={[{ color: COLORS.sage, label: t('year.legendSaved') }, { color: COLORS.gray400, label: t('year.legendGoal'), dashed: true }]} />
       </Card>
-      <Card title="Tasa de ahorro mensual" subtitle="Cuanto más verde, más ahorraste ese mes.">
+      <Card title={t('year.rateTitle')} subtitle={t('year.rateSub')}>
         <div className="months num">
           {months.map((m, i) => {
             const level = savingsLevel(m);
             return (
-              <div key={i} className="month-cell" style={{ background: SAVINGS_LEVEL_COLOR[level] }}>
-                {MONTH_SHORT[i]}
-                <b>{level === 'sin-datos' ? '–' : percent(m.savingsRate)}</b>
+              <div key={i} className={`month-cell level-${level}`} style={{ background: SAVINGS_LEVEL_COLOR[level] }}>
+                {monthLabels[i]}
+                <b>{level === 'sin-datos' ? '–' : i18n.percent(m.savingsRate)}</b>
               </div>
             );
           })}
         </div>
       </Card>
-      <Card title="Tu reparto real vs el plan" subtitle="Cómo se han repartido tus salidas comparado con tus porcentajes.">
-        <div className="stack-label"><span>Plan</span></div>
-        <StackBar label="Plan" parts={BUCKETS.map((b) => ({ name: b.name, color: CATEGORY_COLOR[b.id], value: profile.allocation[b.id] }))} />
-        <div className="stack-label"><span>Real</span></div>
-        <StackBar label="Real" parts={BUCKETS.map((b) => ({ name: b.name, color: CATEGORY_COLOR[b.id], value: real[b.id] }))} />
+      <Card title={t('year.allocTitle')} subtitle={t('year.allocSub')}>
+        <div className="stack-label"><span>{t('year.allocPlan')}</span></div>
+        <StackBar label={t('year.allocPlan')} parts={BUCKETS.map((b) => ({ name: i18n.category(b.id), color: CATEGORY_COLOR[b.id], value: profile.allocation[b.id] }))} />
+        <div className="stack-label"><span>{t('year.allocReal')}</span></div>
+        <StackBar label={t('year.allocReal')} parts={BUCKETS.map((b) => ({ name: i18n.category(b.id), color: CATEGORY_COLOR[b.id], value: real[b.id] }))} />
         <div className="donut-legend">
           {BUCKETS.map((b) => (
             <div key={b.id}>
               <i className="dot" style={{ background: CATEGORY_COLOR[b.id] }} />
-              {b.name}
+              <span>{i18n.category(b.id)}</span>
               <b className="num">
-                {profile.allocation[b.id]} % → {Math.round(real[b.id])} %
+                {i18n.percent(profile.allocation[b.id] / 100)} → {i18n.percent(real[b.id] / 100)}
               </b>
             </div>
           ))}
         </div>
       </Card>
-      <BudgetCard title="Presupuesto anual" subtitle={`Sobre ${euros(s.budgetBase)} de ingresos.`} lines={budgetLines(s, profile.allocation)} />
-      <SpendingDonut title={`Gastos de ${year}`} s={s} share={real} />
+      <BudgetCard title={t('budget.yearTitle')} subtitle={t('budget.yearSub', { amount: i18n.euros(s.budgetBase) })} lines={budgetLines(s, profile.allocation)} />
+      <SpendingDonut title={t('donut.yearTitle', { year })} s={s} share={real} />
       {records && (
-        <Card title="Récords del año">
+        <Card title={t('records.title')}>
           <div className="records num">
             <div className="record">
-              <span className="label">Mejor mes</span>
-              <b>{monthName(records.bestMonth.month)}</b>
-              <span className="pos">+{euros(records.bestMonth.saved)} ahorrados</span>
+              <span className="label">{t('records.best')}</span>
+              <b>{i18n.capitalize(i18n.monthName(records.bestMonth.month))}</b>
+              <span className="pos">{t('records.bestValue', { amount: i18n.euros(records.bestMonth.saved) })}</span>
             </div>
             <div className="record">
-              <span className="label">Mes más caro</span>
-              <b>{monthName(records.priciestMonth.month)}</b>
-              <span className="neg">{euros(records.priciestMonth.spent)} gastados</span>
+              <span className="label">{t('records.priciest')}</span>
+              <b>{i18n.capitalize(i18n.monthName(records.priciestMonth.month))}</b>
+              <span className="neg">{t('records.priciestValue', { amount: i18n.euros(records.priciestMonth.spent) })}</span>
             </div>
             <div className="record">
-              <span className="label">Gasto medio</span>
-              <b>{euros(records.averageSpent)}</b>
-              <span className="muted">al mes</span>
+              <span className="label">{t('records.avgSpent')}</span>
+              <b>{i18n.euros(records.averageSpent)}</b>
+              <span className="muted">{t('common.perMonth')}</span>
             </div>
             <div className="record">
-              <span className="label">Ingreso medio</span>
-              <b>{euros(records.averageIncome)}</b>
-              <span className="muted">al mes</span>
+              <span className="label">{t('records.avgIncome')}</span>
+              <b>{i18n.euros(records.averageIncome)}</b>
+              <span className="muted">{t('common.perMonth')}</span>
             </div>
           </div>
         </Card>
       )}
-      <TopSubcategories title={`Dónde más gastas en ${year}`} items={topSubcategories(transactionsInPeriod(txs, { year }))} />
+      <TopSubcategories title={t('top.yearTitle', { year })} items={topSubcategories(transactionsInPeriod(txs, { year }))} />
     </div>
   );
 }

@@ -4,11 +4,13 @@ import { nextMonth, previousMonth } from '../../core/dates';
 import type { LiveState } from '../../data';
 import { PeriodNav, Segmented } from '../components/Controls';
 import { ScreenHeader } from '../components/Display';
-import { monthName } from '../format';
+import { useI18n } from '../i18n';
 import { MonthStats } from './stats/MonthStats';
 import { YearStats } from './stats/YearStats';
 
 export function ProgressScreen({ data, now }: { data: LiveState; now: Date }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const [scope, setScope] = useState<'m' | 'y'>('m');
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -20,17 +22,17 @@ export function ProgressScreen({ data, now }: { data: LiveState; now: Date }) {
   };
   return (
     <main className="screen">
-      <ScreenHeader kicker="Tu balance" title="Progreso" />
+      <ScreenHeader kicker={t('stats.kicker')} title={t('stats.title')} />
       <Segmented
-        label="Periodo"
+        label={t('stats.period')}
         value={scope}
         onChange={setScope}
         options={[
-          { value: 'm', label: 'Este mes' },
-          { value: 'y', label: 'Este año' },
+          { value: 'm', label: t('stats.thisMonth') },
+          { value: 'y', label: t('stats.thisYear') },
         ]}
       />
-      <PeriodNav label={scope === 'y' ? String(year) : `${monthName(month)} ${year}`} onPrev={() => move(-1)} onNext={() => move(1)} />
+      <PeriodNav label={scope === 'y' ? String(year) : i18n.monthYear(year, month)} onPrev={() => move(-1)} onNext={() => move(1)} />
       {scope === 'm' ? <MonthStats data={data} year={year} month={month} now={now} /> : <YearStats data={data} year={year} now={now} />}
     </main>
   );

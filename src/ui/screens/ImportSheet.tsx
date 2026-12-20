@@ -5,14 +5,16 @@ import { pickTextFile } from '../../platform/files';
 import { Sheet } from '../components/Sheet';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Feedback';
-import { longDate } from '../format';
+import { useI18n } from '../i18n';
 
 export function ImportSheet({ onClose }: { onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const toast = useToast();
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
 
-  const check = async (t: string) => setPreview(await previewImport(t));
+  const check = async (x: string) => setPreview(await previewImport(x));
   const pick = async () => {
     const f = await pickTextFile();
     if (f) await check(f.text);
@@ -21,37 +23,40 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
     if (!preview?.ok) return;
     await applyImport(preview);
     onClose();
-    toast(`${preview.summary.transactions} movimientos restaurados`, { label: 'Deshacer', run: () => void undoLastChange() });
+    toast(t('import.restored', { n: preview.summary.transactions }), { label: t('common.undo'), run: () => void undoLastChange() });
   };
 
   if (preview?.ok) {
     const s = preview.summary;
     return (
-      <Sheet title="¿Restaurar esta copia?" subtitle="Sustituirá los datos actuales. Antes se guarda un punto de restauración para poder deshacerlo." onClose={onClose}>
+      <Sheet title={t('import.confirmTitle')} subtitle={t('import.confirmSub')} onClose={onClose}>
         <ul className="steps">
-          <li><b>{s.transactions}</b> movimientos{s.sampleTransactions ? ` (${s.sampleTransactions} de ejemplo)` : ''}</li>
-          {s.firstDate && s.lastDate && <li>Del {longDate(s.firstDate)} de {s.firstDate.slice(0, 4)} al {longDate(s.lastDate)} de {s.lastDate.slice(0, 4)}</li>}
-          {s.fromLegacy && <li>Copia de la primera versión de la app</li>}
+          <li>
+            {i18n.rich('import.count', { n: s.transactions })} {s.sampleTransactions ? t('import.samples', { n: s.sampleTransactions }) : ''}
+          </li>
+          {s.recurring > 0 && <li>{t('import.fixed', { n: s.recurring })}</li>}
+          {s.firstDate && s.lastDate && <li>{t('import.range', { from: i18n.fullDate(s.firstDate), to: i18n.fullDate(s.lastDate) })}</li>}
+          {s.fromLegacy && <li>{t('import.legacy')}</li>}
         </ul>
         <div className="sheet-actions">
-          <button className="btn" onClick={onClose}>Cancelar</button>
-          <button className="btn btn-primary" onClick={() => void apply()}>Restaurar</button>
+          <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+          <button className="btn btn-primary" onClick={() => void apply()}>{t('common.restore')}</button>
         </div>
       </Sheet>
     );
   }
 
   return (
-    <Sheet title="Restaurar copia" subtitle="Elige el archivo de la copia o pega su texto (también el de «Copiar copia» de la primera versión)." onClose={onClose}>
+    <Sheet title={t('import.title')} subtitle={t('import.sub')} onClose={onClose}>
       <button className="btn btn-block" onClick={() => void pick()}>
-        <Icon name="upload" size={18} /> Elegir archivo
+        <Icon name="upload" size={18} /> {t('import.pick')}
       </button>
-      <label className="field-label" htmlFor="import-text">O pega el texto</label>
-      <textarea className="field" id="import-text" placeholder='{"format":"finanzas-backup", …}' value={text} onChange={(e) => setText(e.target.value)} />
-      {preview && !preview.ok && <p className="error">{preview.error}</p>}
+      <label className="field-label" htmlFor="import-text">{t('import.paste')}</label>
+      <textarea className="field" id="import-text" placeholder="{ … }" value={text} onChange={(e) => setText(e.target.value)} />
+      {preview && !preview.ok && <p className="error">{t(`backupError.${preview.error}`)}</p>}
       <div className="sheet-actions">
-        <button className="btn" onClick={onClose}>Cancelar</button>
-        <button className="btn btn-primary" disabled={!text.trim()} onClick={() => void check(text)}>Comprobar</button>
+        <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn btn-primary" disabled={!text.trim()} onClick={() => void check(text)}>{t('common.check')}</button>
       </div>
     </Sheet>
   );

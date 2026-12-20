@@ -15,17 +15,20 @@ export type TransactionInput = {
   description: string;
 };
 
-export type ValidationErrors = Partial<Record<keyof TransactionInput, string>>;
+/** Motivos de error (la interfaz los traduce). */
+export type ValidationCode = 'invalidType' | 'categoryMismatch' | 'invalidSubcategory' | 'amountRequired' | 'amountTooLarge' | 'invalidDate' | 'descriptionTooLong' | 'notFound';
+
+export type ValidationErrors = Partial<Record<keyof TransactionInput, ValidationCode>>;
 
 export function validateTransaction(input: TransactionInput, custom?: Profile['customSubcategories']): ValidationErrors {
   const e: ValidationErrors = {};
-  if (input.type !== 'gasto' && input.type !== 'ingreso') e.type = 'Tipo no válido';
-  if ((input.type === 'ingreso') !== (input.categoryId === 'ing')) e.categoryId = 'La categoría no corresponde al tipo';
-  else if (!subcategoriesOf(input.categoryId, custom).includes(input.subcategory)) e.subcategory = 'Subcategoría no válida';
-  if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) e.amount = 'Escribe una cantidad';
-  else if (input.amount > MAX_AMOUNT) e.amount = 'Cantidad demasiado grande';
-  if (!isValidISODate(input.date)) e.date = 'Fecha no válida';
-  if (input.description.length > MAX_DESCRIPTION) e.description = `Máximo ${MAX_DESCRIPTION} caracteres`;
+  if (input.type !== 'gasto' && input.type !== 'ingreso') e.type = 'invalidType';
+  if ((input.type === 'ingreso') !== (input.categoryId === 'ing')) e.categoryId = 'categoryMismatch';
+  else if (!subcategoriesOf(input.categoryId, custom).includes(input.subcategory)) e.subcategory = 'invalidSubcategory';
+  if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) e.amount = 'amountRequired';
+  else if (input.amount > MAX_AMOUNT) e.amount = 'amountTooLarge';
+  if (!isValidISODate(input.date)) e.date = 'invalidDate';
+  if (input.description.length > MAX_DESCRIPTION) e.description = 'descriptionTooLong';
   return e;
 }
 

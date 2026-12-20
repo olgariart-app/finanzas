@@ -10,22 +10,23 @@ import { Card } from '../components/Display';
 import { ConfirmSheet } from '../components/Sheet';
 import { TransactionList } from '../components/TransactionList';
 import { useToast } from '../components/Feedback';
-import { capitalize, euros, monthName } from '../format';
+import { useI18n } from '../i18n';
 
 type Props = { data: LiveState; now: Date; onSelect: (t: Transaction) => void; onProfile: () => void };
 
 export function HomeScreen({ data, now, onSelect, onProfile }: Props) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const s = summarize(data.transactions, data.profile, { year: now.getFullYear(), month: now.getMonth() }, now);
-  const used = s.incomeUsed;
-  const hasSamples = !data.sampleDismissed && data.transactions.some((t) => t.isSample);
+  const hasSamples = !data.sampleDismissed && data.transactions.some((x) => x.isSample);
   const name = data.profile.name.trim();
 
   const clearSamples = async () => {
     await deleteSampleTransactions();
     await setMeta('sampleDismissed', true);
-    toast('Ejemplos borrados', { label: 'Deshacer', run: () => void undoLastChange().then(() => setMeta('sampleDismissed', false)) });
+    toast(t('home.samplesDeleted'), { label: t('common.undo'), run: () => void undoLastChange().then(() => setMeta('sampleDismissed', false)) });
   };
 
   return (
@@ -33,58 +34,58 @@ export function HomeScreen({ data, now, onSelect, onProfile }: Props) {
       <header className="welcome">
         <div className="welcome-bar">
           <span className="brand">
-            <BrandMark /> Finanzas
+            <BrandMark /> {t('app.name')}
           </span>
-          <button onClick={onProfile} aria-label="Perfil">
+          <button onClick={onProfile} aria-label={t('tab.profile')}>
             <Avatar name={name} />
           </button>
         </div>
-        <h1>{name ? `Hola, ${name}` : 'Hola'}</h1>
-        <p>¿Cómo va tu semana?</p>
+        <h1 className="fit-title">{name ? t('home.helloName', { name }) : t('home.hello')}</h1>
+        <p>{t('home.subtitle')}</p>
       </header>
 
       {hasSamples && (
         <div className="notice">
           <i className="dot" />
-          <span>Estás viendo datos de ejemplo.</span>
-          <button onClick={() => setConfirm(true)}>Empezar de cero</button>
+          <span>{t('home.sampleNotice')}</span>
+          <button onClick={() => setConfirm(true)}>{t('home.startFresh')}</button>
         </div>
       )}
 
       <div className="stack">
         <Card className="summary">
-          <span className="label">{capitalize(monthName(now.getMonth()))} · te queda</span>
-          <p className="figure-xl num">{euros(s.left)}</p>
-          <div className="bar" aria-label={`Has usado el ${Math.round(used * 100)} % de tus ingresos`}>
-            <i style={{ width: `${used * 100}%`, background: COLORS.brand }} />
+          <span className="label">{t('home.left', { month: i18n.capitalize(i18n.monthName(now.getMonth())) })}</span>
+          <p className="figure-xl num">{i18n.euros(s.left)}</p>
+          <div className="bar" role="img" aria-label={t('home.usedAria', { pct: i18n.percent(s.incomeUsed) })}>
+            <i style={{ width: `${s.incomeUsed * 100}%`, background: COLORS.brand }} />
           </div>
           <div className="summary-stats num">
             <div>
-              <span className="label"><i className="dot" style={{ background: COLORS.sage }} />Ingresos</span>
-              <p className="figure">{euros(s.income)}</p>
+              <span className="label"><i className="dot" style={{ background: COLORS.sage }} />{t('kpi.income')}</span>
+              <p className="figure">{i18n.euros(s.income)}</p>
             </div>
             <div>
-              <span className="label"><i className="dot" style={{ background: COLORS.terracotta }} />Gastado</span>
-              <p className="figure">{euros(s.spent)}</p>
+              <span className="label"><i className="dot" style={{ background: COLORS.terracotta }} />{t('kpi.spent')}</span>
+              <p className="figure">{i18n.euros(s.spent)}</p>
             </div>
             <div>
-              <span className="label"><i className="dot" style={{ background: COLORS.blue }} />Ahorrado</span>
-              <p className="figure">{euros(s.setAside)}</p>
+              <span className="label"><i className="dot" style={{ background: COLORS.blue }} />{t('kpi.setAside')}</span>
+              <p className="figure">{i18n.euros(s.setAside)}</p>
             </div>
           </div>
         </Card>
 
-        <h2 className="section-title">Últimos movimientos</h2>
+        <h2 className="section-title">{t('home.recent')}</h2>
         <Card>
-          <TransactionList items={sortRecentFirst(data.transactions).slice(0, 8)} onSelect={onSelect} empty="Aún no hay movimientos. Pulsa + para añadir el primero." />
+          <TransactionList items={sortRecentFirst(data.transactions).slice(0, 8)} onSelect={onSelect} empty={t('home.empty')} />
         </Card>
       </div>
 
       {confirm && (
         <ConfirmSheet
-          title="¿Empezar de cero?"
-          text="Se borrarán los datos de ejemplo. Tus propios movimientos se mantienen."
-          confirmLabel="Borrar ejemplos"
+          title={t('home.confirmTitle')}
+          text={t('home.confirmText')}
+          confirmLabel={t('home.confirmButton')}
           onConfirm={() => void clearSamples()}
           onClose={() => setConfirm(false)}
         />
