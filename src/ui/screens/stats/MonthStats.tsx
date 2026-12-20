@@ -1,10 +1,9 @@
 import { previousMonth } from '../../../core/dates';
-import { budgetLines, change, consumptionBudget, realAllocation, spendingPace, summarize, topSubcategories, transactionsInPeriod, weekdaySpending } from '../../../core/stats';
+import { budgetLines, change, realAllocation, summarize, topSubcategories, transactionsInPeriod, weekdaySpending } from '../../../core/stats';
 import type { LiveState } from '../../../data';
 import { COLORS } from '../../../styles/palette';
 import { BarChart } from '../../charts/BarChart';
-import { LineChart } from '../../charts/LineChart';
-import { Card, Legend } from '../../components/Display';
+import { Card } from '../../components/Display';
 import { useI18n } from '../../i18n';
 import { BudgetCard, SpendingDonut, SummaryKpis, TopSubcategories } from './shared';
 
@@ -15,7 +14,6 @@ export function MonthStats({ data, year, month, now }: { data: LiveState; year: 
   const s = summarize(txs, profile, { year, month }, now);
   const ps = summarize(txs, profile, previousMonth(year, month), now);
   const lines = budgetLines(s, profile.allocation);
-  const pace = spendingPace(txs, year, month, consumptionBudget(lines), now);
   const list = transactionsInPeriod(txs, { year, month });
   const week = weekdaySpending(list);
 
@@ -29,24 +27,6 @@ export function MonthStats({ data, year, month, now }: { data: LiveState; year: 
     <div className="stack">
       <p className="finding">{finding}</p>
       <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote={ps.income ? t('kpi.prevMonth', { pct: i18n.percent(ps.savingsRate) }) : ''} />
-      <Card
-        title={t('pace.title')}
-        subtitle={
-          pace.isCurrentMonth
-            ? i18n.rich('pace.projection', { projection: i18n.euros(pace.projection), budget: i18n.euros(pace.budget) })
-            : t('pace.past', { spent: i18n.euros(pace.spentSoFar), budget: i18n.euros(pace.budget) })
-        }
-      >
-        <LineChart
-          label={t('pace.aria')}
-          labels={pace.ideal.map((_, i) => String(i + 1))}
-          series={[
-            { values: pace.ideal, color: COLORS.gray400, dashed: true },
-            { values: pace.cumulative, color: COLORS.terracotta, area: true, marker: true },
-          ]}
-        />
-        <Legend items={[{ color: COLORS.terracotta, label: t('pace.cumulative') }, { color: COLORS.gray400, label: t('pace.ideal'), dashed: true }]} />
-      </Card>
       <BudgetCard title={t('budget.title')} subtitle={t('budget.sub', { amount: i18n.euros(s.budgetBase) })} lines={lines} />
       <SpendingDonut title={t('donut.monthTitle')} s={s} share={realAllocation(s)} />
       <TopSubcategories title={t('top.monthTitle')} subtitle={t('top.monthSub')} items={topSubcategories(list)} />

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { CategoryId, Cents, ISODate, Transaction } from '../core/types';
 import { parseISODate } from '../core/dates';
 import { detectLanguage, isLanguage, LANGUAGES, translate, TRANSLATIONS, type Language, type MessageKey, type Params } from '../i18n';
-import { deviceLanguages, readLanguage, readTheme, saveLanguage, saveTheme, type Theme } from '../platform/preferences';
+import { deviceLanguages, readAmbient, readLanguage, readTheme, saveAmbient, saveLanguage, saveTheme, type AmbientPreset, type Theme } from '../platform/preferences';
 
 function makeI18n(lang: Language) {
   const locale = LANGUAGES.find((l) => l.code === lang)!.locale;
@@ -67,20 +67,21 @@ function makeI18n(lang: Language) {
 
 export type I18n = ReturnType<typeof makeI18n>;
 
-type Preferences = { theme: Theme; setTheme: (t: Theme) => void; language: Language; setLanguage: (l: Language) => void };
+type Preferences = { theme: Theme; setTheme: (t: Theme) => void; language: Language; setLanguage: (l: Language) => void; ambient: AmbientPreset; setAmbient: (a: AmbientPreset) => void };
 
 const I18nContext = createContext<I18n>(makeI18n('es'));
-const PreferencesContext = createContext<Preferences>({ theme: 'light', setTheme: () => {}, language: 'es', setLanguage: () => {} });
+const PreferencesContext = createContext<Preferences>({ theme: 'light', setTheme: () => {}, language: 'es', setLanguage: () => {}, ambient: 'turquesa', setAmbient: () => {} });
 
 export const useI18n = () => useContext(I18nContext);
 export const usePreferences = () => useContext(PreferencesContext);
 
-const THEME_COLOR: Record<Theme, string> = { light: '#F3F4F7', dark: '#131519' };
+const THEME_COLOR: Record<Theme, string> = { light: '#FAFAF8', dark: '#171D1F' };
 
 /** Aplica el tema y el idioma al documento (colores, fechas nativas, guiones al cortar palabras). */
-function applyToDocument(theme: Theme, lang: Language) {
+function applyToDocument(theme: Theme, lang: Language, ambient: AmbientPreset) {
   const root = document.documentElement;
   root.dataset.theme = theme;
+  root.dataset.ambient = ambient;
   root.lang = lang;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
 }
@@ -91,7 +92,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const saved = readLanguage();
     return isLanguage(saved) ? saved : detectLanguage(deviceLanguages());
   });
-  useEffect(() => applyToDocument(theme, language), [theme, language]);
+  const [ambient, setAmbientState] = useState<AmbientPreset>(readAmbient);
+  useEffect(() => applyToDocument(theme, language, ambient), [theme, language, ambient]);
   const prefs = useMemo<Preferences>(
     () => ({
       theme,
@@ -104,8 +106,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         saveLanguage(l);
         setLanguageState(l);
       },
+      ambient,
+      setAmbient: (a) => {
+        saveAmbient(a);
+        setAmbientState(a);
+      },
     }),
-    [theme, language],
+    [theme, language, ambient],
   );
   const i18n = useMemo(() => makeI18n(language), [language]);
   return (

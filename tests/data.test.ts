@@ -207,3 +207,61 @@ describe('actualizar la base de datos de la versión 1 a la 2', () => {
     expect((await db().settings.get('profile'))!.value.customSubcategories).toEqual({});
   });
 });
+
+import { addGoal, contributeToGoal, deleteGoal, restoreGoal, updateGoal } from '../src/data/goalsRepo';
+
+describe('objetivos de ahorro (datos)', () => {
+  const g = { name: 'Viaje', icon: 'plane' as const, target: 150_000, saved: 0, targetDate: null };
+  it('se guardan, se editan, se aporta y no tocan los movimientos', async () => {
+    await addTransaction(input, now);
+    const r = await addGoal(g, now);
+    if (!r.ok) throw new Error();
+    await contributeToGoal(r.goal.id, 20_000, now);
+    await updateGoal(r.goal.id, { ...g, name: 'Viaje a Japón', saved: 25_000 }, now);
+    db().close();
+    useDatabaseForTests(new AppDB(name));
+    const d = await readAppData();
+    expect(d.goals).toMatchObject([{ name: 'Viaje a Japón', saved: 25_000, target: 150_000 }]);
+    expect(d.transactions).toHaveLength(1);
+  });
+  it('borrar y deshacer', async () => {
+    const r = await addGoal(g, now);
+    if (!r.ok) throw new Error();
+    const removed = await deleteGoal(r.goal.id);
+    expect(await db().goals.count()).toBe(0);
+    await restoreGoal(removed!);
+    expect(await db().goals.get(r.goal.id)).toEqual(r.goal);
+  });
+  it('inválido no se guarda', async () => {
+    expect((await addGoal({ ...g, target: null }, now)).ok).toBe(false);
+    expect(await db().goals.count()).toBe(0);
+  });
+  it('van en la copia de seguridad', async () => {
+    await addGoal(g, now);
+    const { text } = await exportBackup(now);
+    await db().goals.clear();
+    const p = await previewImport(text);
+    if (!p.ok) throw new Error(p.error);
+    await applyImport(p, now);
+    expect(await db().goals.count()).toBe(1);
+  });
+});
+
+describe('actualizar la base de datos de la versión 2 a la 3', () => {
+  it('conserva movimientos, fijos y perfil y añade la tabla de objetivos', async () => {
+    db().close();
+    await AppDB.delete(name);
+    const old = new Dexie(name);
+    old.version(2).stores({ transactions: 'id, date, type, categoryId', settings: 'key', meta: 'key', snapshots: '++id, createdAt, reason', recurring: 'id' });
+    await old.table('transactions').add({ id: 'x', date: '2026-11-02', type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 40_000, description: '', createdAt: '2026-11-02T08:00:00.000Z' });
+    await old.table('recurring').add({ id: 'r', type: 'ingreso', categoryId: 'ing', subcategory: 'Salario', amount: 1, description: '', dayOfMonth: 1, startMonth: '2026-11', generatedThrough: '2026-11', active: true, createdAt: 'x' });
+    await old.table('settings').put({ key: 'profile', value: { name: 'Olga', monthlyIncome: 170_000, annualSavingsGoal: 500_000, allocation: { nec: 40, oci: 20, for: 10, sal: 10, aho: 10, inv: 10 }, customSubcategories: { oci: ['Teatro'] } } });
+    old.close();
+    useDatabaseForTests(new AppDB(name));
+    const d = await readAppData();
+    expect(d.transactions).toHaveLength(1);
+    expect(d.recurring).toHaveLength(1);
+    expect(d.goals).toEqual([]);
+    expect(d.profile.customSubcategories).toEqual({ oci: ['Teatro'] });
+  });
+});

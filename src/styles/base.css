@@ -20,9 +20,9 @@ p { margin: 0; }
 }
 
 /* Fondo ambiental: halos de color muy difuminados repartidos por toda la pantalla (arriba,
-   laterales y abajo), con un desplazamiento muy lento. Solo en el fondo: los componentes
-   no llevan gradientes. Se anima solo transform/opacity (no recalcula la página) y no
-   recibe toques. Cada pantalla cambia ligeramente la composición. */
+   laterales y abajo), separados entre sí para dejar zonas blancas, con un desplazamiento muy
+   lento. Solo en el fondo: los componentes no llevan gradientes. Se anima solo transform
+   (no recalcula la página) y no recibe toques. Colores: combinación elegida en Perfil. */
 .ambient {
   position: fixed;
   inset: 0;
@@ -34,8 +34,8 @@ p { margin: 0; }
 }
 .halo {
   position: absolute;
-  width: var(--size, 80vmax);
-  height: var(--size, 80vmax);
+  width: var(--size, 60vmax);
+  height: var(--size, 60vmax);
   left: var(--x);
   top: var(--y);
   border-radius: 50%;
@@ -47,26 +47,53 @@ p { margin: 0; }
 }
 @keyframes drift {
   0% { transform: translate3d(-50%, -50%, 0) scale(1); }
-  33% { transform: translate3d(calc(-50% + 6vw), calc(-50% - 4vh), 0) scale(1.08); }
-  66% { transform: translate3d(calc(-50% - 5vw), calc(-50% + 5vh), 0) scale(0.94); }
-  100% { transform: translate3d(calc(-50% + 3vw), calc(-50% + 2vh), 0) scale(1.04); }
+  33% { transform: translate3d(calc(-50% + 5vw), calc(-50% - 3vh), 0) scale(1.06); }
+  66% { transform: translate3d(calc(-50% - 4vw), calc(-50% + 4vh), 0) scale(0.95); }
+  100% { transform: translate3d(calc(-50% + 2vw), calc(-50% + 2vh), 0) scale(1.03); }
 }
-.halo-a { --color: var(--halo-teal); --x: 0%; --y: 2%; --size: 78vmax; --t: 58s; }
-.halo-b { --color: var(--halo-lavender); --x: 100%; --y: 10%; --size: 74vmax; --t: 66s; --delay: -20s; }
-.halo-c { --color: var(--halo-cream); --x: 55%; --y: 34%; --size: 52vmax; --t: 72s; --delay: -35s; --o: 0.8; }
-.halo-d { --color: var(--halo-lavender); --x: -6%; --y: 62%; --size: 64vmax; --t: 80s; --delay: -10s; --o: 0.7; }
-.halo-e { --color: var(--halo-teal); --x: 104%; --y: 74%; --size: 66vmax; --t: 70s; --delay: -45s; --o: 0.75; }
-.halo-f { --color: var(--halo-cream); --x: 40%; --y: 104%; --size: 60vmax; --t: 76s; --delay: -28s; --o: 0.7; }
-/* Variaciones por pantalla: mismos colores, otra composición */
-.ambient[data-screen='stats'] .halo-a { --x: 92%; --y: 0%; }
-.ambient[data-screen='stats'] .halo-b { --x: 4%; --y: 16%; }
-.ambient[data-screen='stats'] .halo-c { --color: var(--halo-blue); }
-.ambient[data-screen='cal'] .halo-a { --x: 20%; --y: -4%; }
-.ambient[data-screen='cal'] .halo-c { --x: 84%; --y: 28%; --o: 1; }
-.ambient[data-screen='cal'] .halo-e { --color: var(--halo-lavender); }
-.ambient[data-screen='perfil'] .halo-a { --color: var(--halo-lavender); }
-.ambient[data-screen='perfil'] .halo-b { --color: var(--halo-teal); }
-.ambient[data-screen='perfil'] .halo-d { --color: var(--halo-cream); }
+/* Colores separados: cada color en su zona, con luz blanca entre medias. */
+.halo-a { --color: var(--amb-1); --x: -2%; --y: -2%; --size: 52vmax; --t: 58s; }
+.halo-b { --color: var(--amb-2); --x: 104%; --y: 22%; --size: 48vmax; --t: 66s; --delay: -20s; }
+.halo-c { --color: var(--amb-3); --x: 56%; --y: 14%; --size: 50vmax; --t: 72s; --delay: -35s; }
+.halo-d { --color: var(--amb-2); --x: -4%; --y: 66%; --size: 50vmax; --t: 80s; --delay: -10s; --o: 0.8; }
+.halo-e { --color: var(--amb-1); --x: 104%; --y: 86%; --size: 54vmax; --t: 70s; --delay: -45s; --o: 0.85; }
+.halo-f { --color: var(--amb-3); --x: 50%; --y: 78%; --size: 52vmax; --t: 76s; --delay: -28s; }
+/* Variaciones por pestaña: mismos colores, otra composición */
+.ambient[data-screen='stats'] .halo-a { --x: 96%; --y: -2%; }
+.ambient[data-screen='stats'] .halo-b { --x: 0%; --y: 22%; }
+.ambient[data-screen='ahorro'] .halo-a { --x: 30%; --y: -6%; }
+.ambient[data-screen='ahorro'] .halo-b { --x: 104%; --y: 40%; }
+.ambient[data-screen='cal'] .halo-a { --x: 70%; --y: -4%; }
+.ambient[data-screen='cal'] .halo-d { --x: 0%; --y: 40%; }
+.ambient[data-screen='perfil'] .halo-a { --color: var(--amb-2); }
+.ambient[data-screen='perfil'] .halo-b { --color: var(--amb-1); }
 @media (prefers-reduced-motion: reduce) {
   .halo { animation: none; transform: translate3d(-50%, -50%, 0); }
+}
+
+/* ---------- Pestañas con desplazamiento lateral ---------- */
+/* La página no se desplaza: cada pestaña es un panel con su propio desplazamiento vertical,
+   y el contenedor de los paneles se desplaza en horizontal y encaja en cada pestaña. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.pager {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: none; /* el gesto en los bordes no navega «atrás» en el historial */
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.pager::-webkit-scrollbar { display: none; }
+.panel {
+  flex: 0 0 100%;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain; /* en horizontal, el gesto pasa al contenedor de pestañas */
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  -webkit-overflow-scrolling: touch;
 }

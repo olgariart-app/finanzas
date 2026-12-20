@@ -28,6 +28,7 @@ export function fromLegacyBackup(raw: LegacyBackup): AppData {
   return {
     transactions,
     recurring: [],
+    goals: [],
     profile: normalizeProfile({
       name: p.name ?? '',
       monthlyIncome: typeof p.income === 'number' ? toCents(p.income) : undefined,

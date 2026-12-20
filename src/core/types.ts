@@ -63,10 +63,30 @@ export type Profile = {
   customSubcategories: Partial<Record<CategoryId, string[]>>;
 };
 
+/** Icono de un objetivo de ahorro (nombre de un icono lineal de la interfaz). */
+export type GoalIcon = 'piggy-bank' | 'plane' | 'house' | 'car' | 'graduation-cap' | 'heart-pulse' | 'gift' | 'laptop' | 'umbrella' | 'sparkles';
+
+/**
+ * Objetivo de ahorro. Va aparte de los movimientos: la cantidad ahorrada se actualiza a mano
+ * y no crea ni modifica movimientos, así el mismo dinero nunca se cuenta dos veces.
+ */
+export type SavingsGoal = {
+  id: string;
+  name: string;
+  icon: GoalIcon;
+  target: Cents;
+  saved: Cents;
+  /** Fecha límite opcional. */
+  targetDate: ISODate | null;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
+};
+
 /** Todo lo que guarda la app y lo que va en una copia de seguridad. */
 export type AppData = {
   transactions: Transaction[];
   recurring: RecurringRule[];
+  goals: SavingsGoal[];
   profile: Profile;
 };
 

@@ -1,8 +1,11 @@
 // Preferencias del dispositivo (tema e idioma). Se guardan aparte de los datos financieros:
 // no van en la base de datos ni en las copias, y cada una por separado.
 export type Theme = 'light' | 'dark';
+/** Combinación de colores del fondo ambiental. */
+export type AmbientPreset = 'turquesa' | 'salvia' | 'lavanda';
+export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'lavanda'];
 
-const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma' } as const;
+const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo' } as const;
 
 function read(key: string): string | null {
   try {
@@ -24,4 +27,9 @@ export const readTheme = (): Theme => (read(KEYS.theme) === 'dark' ? 'dark' : 'l
 export const saveTheme = (t: Theme) => write(KEYS.theme, t);
 export const readLanguage = (): string | null => read(KEYS.language);
 export const saveLanguage = (l: string) => write(KEYS.language, l);
+export const readAmbient = (): AmbientPreset => {
+  const v = read(KEYS.ambient);
+  return (AMBIENT_PRESETS as readonly string[]).includes(v ?? '') ? (v as AmbientPreset) : 'turquesa';
+};
+export const saveAmbient = (a: AmbientPreset) => write(KEYS.ambient, a);
 export const deviceLanguages = (): readonly string[] => (typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []);

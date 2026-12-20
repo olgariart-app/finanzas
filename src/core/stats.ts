@@ -221,3 +221,19 @@ export function spendIntensity(spent: Cents, maxSpent: Cents): -1 | 0 | 1 | 2 | 
 /** Movimientos más recientes primero (por fecha y, dentro del día, por hora de creación). */
 export const sortRecentFirst = (txs: readonly Transaction[]): Transaction[] =>
   [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+/** Número de movimientos de cada mes del año (12 elementos). */
+export function monthlyActivity(txs: readonly Transaction[], year: number): number[] {
+  const counts = new Array<number>(12).fill(0);
+  for (const t of transactionsInPeriod(txs, { year })) counts[parseISODate(t.date).month]++;
+  return counts;
+}
+
+/** Meses con más movimientos (los `n` primeros, solo si tienen alguno), de más a menos. */
+export const mostActiveMonths = (counts: number[], n = 3): number[] =>
+  counts
+    .map((c, m) => ({ c, m }))
+    .filter((x) => x.c > 0)
+    .sort((a, b) => b.c - a.c || a.m - b.m)
+    .slice(0, n)
+    .map((x) => x.m);

@@ -26,8 +26,10 @@ describe('diccionarios', () => {
     });
   }
   it('todas las subcategorías de serie y descripciones de ejemplo tienen traducción', () => {
+    // Todas las que se ofrecen tienen traducción; la lista puede tener además antiguas
+    // (como «Freelance») para seguir traduciendo movimientos ya guardados.
     const all = [...BUCKETS.flatMap((b) => b.subcategories), ...INCOME_CATEGORY.subcategories];
-    expect([...new Set(all)].sort()).toEqual([...new Set([...DEFAULT_SUBCATEGORIES, 'Otros'])].sort());
+    for (const s of all) expect(DEFAULT_SUBCATEGORIES as readonly string[]).toContain(s);
     const used = new Set(sampleTransactions(new Date(2026, 11, 31)).map((t) => t.description));
     for (const d of used) expect(SAMPLE_DESCRIPTIONS as readonly string[]).toContain(d);
   });

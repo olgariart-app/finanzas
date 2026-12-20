@@ -122,3 +122,32 @@ datos financieros.
 Seis halos con `radial-gradient` repartidos (arriba, laterales y abajo) que se mueven con
 `transform` en ciclos de 58 a 80 s. Sin `filter: blur` (caro en iPhone), sin recibir toques y
 quietos con `prefers-reduced-motion`.
+
+## 19. Objetivos de ahorro separados de los movimientos (0.7.0, estructura 3)
+
+Tabla propia (`goals`). La cantidad ahorrada se actualiza a mano (aportar o retirar) y no crea
+movimientos: así el mismo dinero nunca cuenta dos veces en el balance. Si en el futuro se
+vinculan aportaciones a movimientos, deberá ser con un enlace explícito (id del movimiento) y
+sin duplicar importes. Dexie versión 3 y copias con migración 2 → 3 (test con una copia real
+de la 0.6.0).
+
+## 20. Navegación lateral con desplazamiento nativo
+
+Las pestañas son paneles de un contenedor con `scroll-snap` horizontal: el navegador hace que
+la pantalla siga al dedo, encaje al soltar (o vuelva si no se llega a la mitad) y separe el
+gesto vertical (cada panel tiene su propio desplazamiento) del horizontal. Todas las pestañas
+están montadas: no pierden estado ni posición. Las no visibles son `inert`. Los paneles
+emergentes se pintan en `<body>` (portal) para quedar por encima de la barra de pestañas.
+Cambiar de pestaña sustituye la entrada del historial (no la añade).
+
+## 21. Dark Soft y combinaciones de fondo
+
+Paleta oscura de Olga (fondo #171D1F, tarjetas #293538, anidados #303D40, bordes #3B4A4D,
+turquesa #65C9BE). Tarjetas con borde y sombra en los dos temas, y `card-primary` con algo más
+de presencia para balances, ingresos y gastos. El fondo se elige entre tres combinaciones
+(`data-ambient`), guardadas aparte de los datos; solo cambian los halos del fondo.
+
+## 22. Logotipo a partir de la imagen aprobada
+
+`tools/make-icons.py` usa la imagen original (`design/logo-referencia.png`): recorta en cuadrado
+y rellena las esquinas con el turquesa porque iOS y Android redondean por su cuenta.
