@@ -52,6 +52,20 @@ export class AppDB extends Dexie {
       );
     // Versión 3: objetivos de ahorro (tabla nueva y vacía). Nada más cambia.
     this.version(3).stores({ goals: 'id' });
+    // Versión 4: ahorro total opcional en el perfil. Las tablas no cambian; el perfil guardado
+    // se completa con «no indicado» (null). Nada más se toca.
+    this.version(4)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('settings')
+          .toCollection()
+          .modify((row: SettingRow) => {
+            if (row.key !== 'profile') return;
+            if (row.value.savingsBalance === undefined) row.value.savingsBalance = null;
+            if (row.value.savingsBalanceDate === undefined) row.value.savingsBalanceDate = null;
+          }),
+      );
   }
 }
 

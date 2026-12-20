@@ -4,9 +4,10 @@ import { useEffect, useState } from 'react';
 import { ALLOCATION_PRESETS, BUCKETS, allocationTotal } from '../../core/categories';
 import { transactionsToCsv } from '../../core/csv';
 import { MAX_NAME } from '../../core/profile';
+import { parseAmount } from '../../core/money';
 import type { BucketId } from '../../core/types';
 import { LANGUAGES } from '../../i18n';
-import { deleteAllTransactions, exportBackup, undoLastChange, updateProfile, type LiveState } from '../../data';
+import { deleteAllTransactions, exportBackup, setSavingsBalance, undoLastChange, updateProfile, type LiveState } from '../../data';
 import { shareOrDownload } from '../../platform/files';
 import { AMBIENT_PRESETS } from '../../platform/preferences';
 import { CATEGORY_COLOR } from '../../styles/palette';
@@ -64,6 +65,7 @@ export function ProfileScreen({ data }: { data: LiveState }) {
         onOpen={setPage}
         items={[
           { id: 'profile', icon: 'user-round', title: t('profile.sectionProfile'), summary: name.trim() || t('profile.sectionProfileSub') },
+          { id: 'savings', icon: 'piggy-bank', title: t('profile.savingsTitle'), summary: p.savingsBalance !== null ? i18n.euros(p.savingsBalance) : t('profile.savingsSub') },
           { id: 'look', icon: 'palette', title: t('profile.sectionLook'), summary: t('profile.sectionLookSub') },
           { id: 'budget', icon: 'chart-pie', title: t('profile.allocTitle'), summary: t('profile.sectionBudgetSub') },
           { id: 'data', icon: 'database', title: t('profile.dataTitle'), summary: t('profile.sectionDataSub') },
@@ -85,6 +87,7 @@ export function ProfileScreen({ data }: { data: LiveState }) {
           </div>
         </SubPage>
       )}
+      {page === 'savings' && <SavingsPage current={p.savingsBalance} date={p.savingsBalanceDate} onClose={() => setPage(null)} />}
       {page === 'look' && (
         <SubPage title={t('profile.sectionLook')} onClose={() => setPage(null)}>
           <div className="card">
@@ -172,5 +175,50 @@ export function ProfileScreen({ data }: { data: LiveState }) {
         <ConfirmSheet title={t('profile.resetTitle')} text={t('profile.resetText')} confirmLabel={t('profile.deleteAll')} onConfirm={() => void reset()} onClose={() => setSheet(null)} />
       )}
     </main>
+  );
+}
+
+/** Ahorro total opcional: se escribe a mano y solo es informativo. */
+function SavingsPage({ current, date, onClose }: { current: number | null; date: string | null; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const toast = useToast();
+  const toText = (c: number | null) => (c === null ? '' : String(c / 100).replace('.', i18n.decimalSeparator));
+  const [text, setText] = useState(toText(current));
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    const value = text.trim() ? parseAmount(text) : null;
+    if (text.trim() && value === null) return setError(t('error.savingsInvalid'));
+    const r = await setSavingsBalance(value);
+    if (!r.ok) return setError(t(`error.${r.error}`));
+    setError(null);
+    toast(value === null ? t('profile.savingsRemoved') : t('common.saved'));
+  };
+  const remove = async () => {
+    const previous = current;
+    await setSavingsBalance(null);
+    setText('');
+    toast(t('profile.savingsRemoved'), { label: t('common.undo'), run: () => void setSavingsBalance(previous).then(() => setText(toText(previous))) });
+  };
+  return (
+    <SubPage title={t('profile.savingsTitle')} onClose={onClose}>
+      <div className="card">
+        <label className="field-label" htmlFor="savings-balance" style={{ marginTop: 0 }}>{t('profile.savingsLabel')}</label>
+        <input className="field num" id="savings-balance" inputMode="decimal" autoComplete="off" placeholder="0" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+        {error && <p className="error">{error}</p>}
+        {date && current !== null && <p className="card-sub">{t('profile.savingsUpdated', { date: i18n.fullDate(date) })}</p>}
+        <p className="card-sub">{t('profile.savingsHint')}</p>
+        <div className="btn-row" style={{ marginTop: 16 }}>
+          {current !== null && (
+            <button className="btn" onClick={() => void remove()}>
+              {t('profile.savingsRemove')}
+            </button>
+          )}
+          <button className="btn btn-primary" onClick={() => void save()}>
+            {t('common.save')}
+          </button>
+        </div>
+      </div>
+    </SubPage>
   );
 }

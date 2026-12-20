@@ -285,3 +285,35 @@ describe('marcar un fijo como pagado', () => {
     expect((await db().recurring.get(r.rule.id))?.generatedThrough).toBe('2026-11');
   });
 });
+
+describe('ahorro total y migración de la base de datos', () => {
+  it('una base de datos de la versión 3 pasa a la 4 sin perder nada y con el ahorro sin indicar', async () => {
+    const Dexie = (await import('dexie')).default;
+    const old = new Dexie(name);
+    old.version(1).stores({ transactions: 'id, date, type, categoryId', settings: 'key', meta: 'key', snapshots: '++id, createdAt, reason' });
+    old.version(2).stores({ recurring: 'id' });
+    old.version(3).stores({ goals: 'id' });
+    await old.open();
+    const profile = { name: 'Olga', monthlyIncome: 1, annualSavingsGoal: 2, allocation: { nec: 50, oci: 15, for: 5, sal: 5, aho: 15, inv: 10 }, customSubcategories: { oci: ['Conciertos'] } };
+    await old.table('settings').put({ key: 'profile', value: profile });
+    await old.table('transactions').put({ id: 'x', date: '2026-12-01', type: 'gasto', categoryId: 'oci', subcategory: 'Conciertos', amount: 100, description: '', createdAt: '2026-12-01T00:00:00Z' });
+    await old.table('goals').put({ id: 'g', name: 'Viaje', icon: 'plane', target: 100, saved: 5, targetDate: null, createdAt: '', updatedAt: '' });
+    old.close();
+    useDatabaseForTests(new AppDB(name));
+    await db().open();
+    expect(db().verno).toBe(4);
+    const row = await db().settings.get('profile');
+    expect(row?.value).toEqual({ ...profile, savingsBalance: null, savingsBalanceDate: null });
+    expect(await db().transactions.count()).toBe(1);
+    expect(await db().goals.count()).toBe(1);
+  });
+  it('guardar, validar y quitar el ahorro total', async () => {
+    const { setSavingsBalance } = await import('../src/data/settingsRepo');
+    expect(await setSavingsBalance(1_250_000, now)).toEqual({ ok: true });
+    expect(await getProfile()).toMatchObject({ savingsBalance: 1_250_000, savingsBalanceDate: '2026-12-20' });
+    expect(await setSavingsBalance(-3, now)).toEqual({ ok: false, error: 'savingsInvalid' });
+    expect((await getProfile()).savingsBalance).toBe(1_250_000);
+    await setSavingsBalance(null, now);
+    expect(await getProfile()).toMatchObject({ savingsBalance: null, savingsBalanceDate: null });
+  });
+});

@@ -1,0 +1,93 @@
+{
+  "format": "finanzas-backup",
+  "formatVersion": 1,
+  "schemaVersion": 3,
+  "appVersion": "0.9.0",
+  "exportedAt": "2026-12-20T19:00:00.000Z",
+  "counts": {
+    "transactions": 3,
+    "recurring": 1,
+    "goals": 1
+  },
+  "checksum": "sha256:11029277ddf07ab18d9e198c5e1ee99e858d804368cc9599f11db247e89d7b11",
+  "data": {
+    "profile": {
+      "name": "Olga",
+      "monthlyIncome": 180000,
+      "annualSavingsGoal": 600000,
+      "allocation": {
+        "nec": 50,
+        "oci": 15,
+        "for": 5,
+        "sal": 5,
+        "aho": 15,
+        "inv": 10
+      },
+      "customSubcategories": {
+        "oci": [
+          "Conciertos"
+        ]
+      }
+    },
+    "transactions": [
+      {
+        "id": "a1",
+        "date": "2026-12-01",
+        "type": "ingreso",
+        "categoryId": "ing",
+        "subcategory": "Salario",
+        "amount": 180000,
+        "description": "Nómina",
+        "createdAt": "2026-12-01T08:00:00.000Z"
+      },
+      {
+        "id": "a2",
+        "date": "2026-12-05",
+        "type": "gasto",
+        "categoryId": "oci",
+        "subcategory": "Conciertos",
+        "amount": 3550,
+        "description": "Entradas",
+        "createdAt": "2026-12-05T18:00:00.000Z"
+      },
+      {
+        "id": "fijo:r1:2026-12",
+        "date": "2026-12-02",
+        "type": "gasto",
+        "categoryId": "sal",
+        "subcategory": "Deporte",
+        "amount": 3990,
+        "description": "Gimnasio",
+        "createdAt": "2026-12-02T08:00:00.000Z",
+        "recurringId": "r1"
+      }
+    ],
+    "recurring": [
+      {
+        "id": "r1",
+        "type": "gasto",
+        "categoryId": "sal",
+        "subcategory": "Deporte",
+        "amount": 3990,
+        "description": "Gimnasio",
+        "dayOfMonth": 2,
+        "startMonth": "2026-12",
+        "generatedThrough": "2026-12",
+        "active": true,
+        "createdAt": "2026-12-01T10:00:00.000Z"
+      }
+    ],
+    "goals": [
+      {
+        "id": "g1",
+        "name": "Viaje",
+        "icon": "plane",
+        "target": 120000,
+        "saved": 30000,
+        "targetDate": "2027-08-01",
+        "createdAt": "2026-11-01T10:00:00.000Z",
+        "updatedAt": "2026-12-01T10:00:00.000Z"
+      }
+    ]
+  }
+}

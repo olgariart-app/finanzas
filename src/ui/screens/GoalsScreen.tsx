@@ -1,6 +1,7 @@
 // Ahorro: meta anual y objetivos de ahorro. Los objetivos van aparte de los movimientos.
 import { useState } from 'react';
 import { annualGoalProgress, goalPace, goalProgress, sortGoals, type GoalPace } from '../../core/goals';
+import { savingsSplit } from '../../core/profile';
 import { summarize } from '../../core/stats';
 import { toISODate } from '../../core/dates';
 import type { SavingsGoal } from '../../core/types';
@@ -48,6 +49,8 @@ export function GoalsScreen({ data, now }: { data: LiveState; now: Date }) {
             <Icon name="pencil" size={17} /> {t('goals.yearEdit')}
           </button>
         </Card>
+
+        {data.profile.savingsBalance !== null && <SavingsCard balance={data.profile.savingsBalance} date={data.profile.savingsBalanceDate} inGoals={data.goals.reduce((s, g) => s + g.saved, 0)} />}
 
         <div className="section-row">
           <h2 className="section-title">{t('goals.listTitle')}</h2>
@@ -125,5 +128,32 @@ function PaceRow({ pace }: { pace: GoalPace }) {
       </span>
       {pace.status !== 'conseguido' && pace.expected !== null && pace.expected < 1 && <span className="muted num">{t('goals.expected', { pct: i18n.percent(pace.expected) })}</span>}
     </div>
+  );
+}
+
+/** Ahorro total indicado en Perfil y qué parte está en los objetivos. Solo se ve si se ha indicado. */
+function SavingsCard({ balance, date, inGoals }: { balance: number; date: string | null; inGoals: number }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const s = savingsSplit(balance, inGoals);
+  return (
+    <Card className="savings-card" title={t('goals.savingsTitle')} subtitle={date ? t('goals.savingsNote', { date: i18n.fullDate(date) }) : undefined}>
+      <p className="figure-xl num">{i18n.euros(balance)}</p>
+      <div className="summary-stats num">
+        <div>
+          <span className="label"><i className="dot" style={{ background: COLORS.brand }} />{t('goals.savingsInGoals')}</span>
+          <p className="figure">{i18n.euros(s.inGoals)}</p>
+        </div>
+        <div>
+          <span className="label"><i className="dot" style={{ background: COLORS.blue }} />{t('goals.savingsFree')}</span>
+          <p className="figure">{i18n.euros(s.free)}</p>
+        </div>
+      </div>
+      {s.overAssigned && (
+        <p className="plan-foot neg" style={{ marginTop: 12 }}>
+          <Icon name="circle-alert" size={16} /> {t('goals.savingsOver')}
+        </p>
+      )}
+    </Card>
   );
 }

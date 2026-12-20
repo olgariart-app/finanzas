@@ -11,6 +11,7 @@
 | — | Pestaña Ahorro, navegación lateral, perfil desplegable, Dark Soft, fondos | 0.7.0 | Hecho |
 | — | Perfil con ventanas, calendario y progreso simplificados, vidrio mate, colores | 0.8.0 | Hecho |
 | — | Disponible hasta fin de mes, próximos pagos, búsqueda, ritmo de objetivos, observaciones | 0.9.0 | Hecho |
+| — | Ahorro total opcional en Perfil | 0.10.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -117,3 +118,15 @@
   «fijo» más blanca en oscuro.
 - Datos: **sin cambios de estructura** (Dexie sigue en la versión 3 y la copia en el formato 3).
   Todo lo nuevo se calcula a partir de los movimientos y las reglas fijas.
+
+## Cambios de la 0.10.0
+
+- **Perfil · Tus ahorros** (opcional): ventana para escribir todo el dinero ahorrado (cuentas,
+  hucha, inversiones). Guarda también el día en que se indicó; se puede quitar (con deshacer).
+- **Objetivos**: si se ha indicado, tarjeta «Tus ahorros» con el total, lo que hay en los
+  objetivos y lo que queda sin asignar; aviso si los objetivos suman más que el total.
+- Es solo informativo: no crea movimientos ni cuenta en «Libre para gastar».
+- Datos: **estructura 4**. Dexie versión 4 con migración (el perfil guardado se completa con
+  «no indicado») y migración 3 → 4 del formato de copia. Las copias antiguas (estructuras 1 a 3 y
+  la del primer HTML) se restauran con el ahorro total sin indicar. Comprobado con una
+  actualización real de la 0.9 a la 0.10 sin pérdida de datos.

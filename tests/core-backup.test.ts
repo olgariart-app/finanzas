@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBackup, checkBackup } from '../src/core/backup/format';
-import { DEFAULT_PROFILE } from '../src/core/profile';
+import { DEFAULT_PROFILE, MAX_SAVINGS_BALANCE, normalizeProfile, savingsBalanceProblem, savingsSplit } from '../src/core/profile';
 import { tx } from './helpers';
 
 const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, recurring: [], goals: [], transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
@@ -93,5 +93,48 @@ describe('objetivos en la copia', () => {
     expect(r.ok && r.summary.goals).toBe(1);
     const bad = await buildBackup({ ...data, goals: [{ ...goal, target: -5 }] }, '0.7.0', '2026-12-20T10:00:00.000Z');
     expect(await checkBackup(JSON.stringify(bad))).toMatchObject({ ok: false, error: 'invalidGoal' });
+  });
+});
+
+describe('copias de la estructura 3 (versiones 0.7 a 0.9)', () => {
+  it('se restauran sin el ahorro total, que queda «no indicado»', async () => {
+    const r = await checkBackup(readFileSync('tests/fixtures/copia-estructura-3.json', 'utf8'));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.transactions).toHaveLength(3);
+    expect(r.data.recurring[0].generatedThrough).toBe('2026-12');
+    expect(r.data.goals[0]).toMatchObject({ id: 'g1', saved: 30_000 });
+    expect(r.data.profile).toMatchObject({ name: 'Olga', customSubcategories: { oci: ['Conciertos'] }, savingsBalance: null, savingsBalanceDate: null });
+  });
+  it('las de estructura 1 y 2 también llegan con el ahorro total sin indicar', async () => {
+    for (const f of ['copia-estructura-1.json', 'copia-estructura-2.json']) {
+      const r = await checkBackup(readFileSync(`tests/fixtures/${f}`, 'utf8'));
+      expect(r.ok && r.data.profile.savingsBalance).toBeNull();
+    }
+  });
+});
+
+describe('ahorro total en la copia', () => {
+  it('ida y vuelta con el valor y su fecha', async () => {
+    const profile = { ...data.profile, savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' };
+    const b = await buildBackup({ ...data, profile }, '0.10.0', '2026-12-20T10:00:00.000Z');
+    expect(b.schemaVersion).toBe(4);
+    const r = await checkBackup(JSON.stringify(b));
+    expect(r.ok && r.data.profile).toMatchObject({ savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' });
+  });
+  it('un valor no válido en la copia se descarta (queda sin indicar), no se inventa', () => {
+    expect(normalizeProfile({ savingsBalance: -5 } as never).savingsBalance).toBeNull();
+    expect(normalizeProfile({ savingsBalance: 10.5 } as never).savingsBalance).toBeNull();
+    expect(normalizeProfile({ savingsBalance: 500, savingsBalanceDate: 'ayer' } as never)).toMatchObject({ savingsBalance: 500, savingsBalanceDate: null });
+  });
+});
+
+describe('reparto del ahorro total', () => {
+  it('asignado a objetivos y sin asignar', () => {
+    expect(savingsSplit(1_000_000, 300_000)).toEqual({ inGoals: 300_000, free: 700_000, overAssigned: false });
+    expect(savingsSplit(100_000, 300_000)).toEqual({ inGoals: 300_000, free: 0, overAssigned: true });
+    expect(savingsBalanceProblem(null)).toBeNull();
+    expect(savingsBalanceProblem(-1)).toBe('savingsInvalid');
+    expect(savingsBalanceProblem(MAX_SAVINGS_BALANCE + 1)).toBe('amountTooLarge');
   });
 });

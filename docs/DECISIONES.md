@@ -202,3 +202,11 @@ primera semana no se muestra estado de ritmo (no hay datos suficientes).
 El gasto se compara con el mismo tramo del mes anterior (del día 1 a hoy si el mes está en
 curso). El ahorro solo se compara entre meses terminados; a mitad de mes se da el porcentaje
 «de momento». Bajar el gasto y ahorrar más son observaciones distintas.
+
+## 31. Ahorro total opcional (0.10.0)
+
+Se guarda en el perfil (`savingsBalance`, en céntimos, y `savingsBalanceDate`), con null para «no
+indicado». Es una cifra escrita a mano, no un saldo calculado: no hay movimientos que la
+justifiquen y la app no la mezcla con ellos. Por eso no entra en «Libre para gastar» ni en el
+ahorro del año. En Objetivos solo se compara con lo guardado en los objetivos. Un valor no válido
+en una copia se descarta (queda sin indicar) en lugar de inventar una cifra.
