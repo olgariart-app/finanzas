@@ -261,6 +261,7 @@ export const english: Translations = {
     'backupError.invalidMovement': 'The backup has an invalid entry.',
     'backupError.duplicates': 'The backup has duplicate entries.',
     'backupError.invalidRule': 'The backup has an invalid monthly entry.',
+    'backupError.invalidGoal': "The backup has an invalid savings goal.",
   },
   subcategories: {
     Alquiler: 'Rent', 'Súper': 'Groceries', Suministros: 'Utilities', 'Internet y móvil': 'Internet & phone', Transporte: 'Transport', Seguros: 'Insurance', Hogar: 'Home', Otros: 'Other',

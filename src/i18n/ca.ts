@@ -261,6 +261,7 @@ export const catalan: Translations = {
     'backupError.invalidMovement': 'La còpia té un moviment no vàlid.',
     'backupError.duplicates': 'La còpia té moviments repetits.',
     'backupError.invalidRule': 'La còpia té un ingrés o una despesa fixa no vàlids.',
+    'backupError.invalidGoal': "La còpia té un objectiu d'estalvi no vàlid.",
   },
   subcategories: {
     Alquiler: 'Lloguer', 'Súper': 'Súper', Suministros: 'Subministraments', 'Internet y móvil': 'Internet i mòbil', Transporte: 'Transport', Seguros: 'Assegurances', Hogar: 'Llar', Otros: 'Altres',

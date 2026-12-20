@@ -6,3 +6,4 @@ export { updateProfile, addCustomSubcategory, removeCustomSubcategory } from './
 export { addRecurring, stopRecurring, resumeRecurring, catchUpRecurring, type RecurringResult } from './recurringRepo';
 export { exportBackup, previewImport, applyImport, undoLastChange, type ImportPreview } from './backupService';
 export { setMeta } from './meta';
+export { addGoal, updateGoal, contributeToGoal, deleteGoal, restoreGoal, type GoalResult } from './goalsRepo';

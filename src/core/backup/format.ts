@@ -4,13 +4,14 @@ import { isValidISODate } from '../dates';
 import { normalizeProfile } from '../profile';
 import { BUCKET_IDS, INCOME_CATEGORY } from '../categories';
 import { ruleProblem } from '../recurring';
+import { goalProblem } from '../goals';
 import type { AppData, ISODateTime, Transaction } from '../types';
 import { isLegacyBackup, fromLegacyBackup } from './legacy';
 
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 2; // 2: ingresos y gastos fijos, subcategorías propias
+export const SCHEMA_VERSION = 3; // 2: fijos y subcategorías propias · 3: objetivos de ahorro
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -18,7 +19,7 @@ export type Backup = {
   schemaVersion: number;
   appVersion: string;
   exportedAt: ISODateTime;
-  counts: { transactions: number; recurring?: number };
+  counts: { transactions: number; recurring?: number; goals?: number };
   checksum: string; // 'sha256:<hex>'
   data: AppData;
 };
@@ -28,6 +29,7 @@ export type BackupSummary = {
   transactions: number;
   sampleTransactions: number;
   recurring: number;
+  goals: number;
   firstDate: string | null;
   lastDate: string | null;
   /** La copia viene de la primera versión de la app (un solo archivo HTML). */
@@ -35,7 +37,7 @@ export type BackupSummary = {
 };
 
 /** Motivos por los que se rechaza una copia (la interfaz los traduce). */
-export type BackupError = 'notJson' | 'notBackup' | 'newerVersion' | 'incomplete' | 'corrupted' | 'invalidMovement' | 'duplicates' | 'invalidRule';
+export type BackupError = 'notJson' | 'notBackup' | 'newerVersion' | 'incomplete' | 'corrupted' | 'invalidMovement' | 'duplicates' | 'invalidRule' | 'invalidGoal';
 
 export type BackupCheck = { ok: true; data: AppData; summary: BackupSummary } | { ok: false; error: BackupError; detail?: string };
 
@@ -58,6 +60,7 @@ function sortRows(d: Partial<AppData>): Partial<AppData> {
   const out: Partial<AppData> = { ...d };
   if (d.transactions) out.transactions = byId(d.transactions);
   if (d.recurring) out.recurring = byId(d.recurring);
+  if (d.goals) out.goals = byId(d.goals);
   return out;
 }
 
@@ -66,6 +69,7 @@ export const normalizeData = (d: Partial<AppData>): AppData => ({
   profile: normalizeProfile(d.profile),
   transactions: byId(d.transactions ?? []),
   recurring: byId(d.recurring ?? []),
+  goals: byId(d.goals ?? []),
 });
 
 async function sha256Hex(text: string): Promise<string> {
@@ -83,7 +87,7 @@ export async function buildBackup(data: AppData, appVersion: string, exportedAt:
     schemaVersion: SCHEMA_VERSION,
     appVersion,
     exportedAt,
-    counts: { transactions: normalized.transactions.length, recurring: normalized.recurring.length },
+    counts: { transactions: normalized.transactions.length, recurring: normalized.recurring.length, goals: normalized.goals.length },
     checksum: await checksumOf(SCHEMA_VERSION, normalized),
     data: normalized,
   };
@@ -98,6 +102,8 @@ export function backupFileName(d: Date): string {
 const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
   // 1 → 2: ingresos y gastos fijos (ninguno) y subcategorías propias (ninguna).
   1: (d) => ({ ...d, recurring: d.recurring ?? [], profile: { ...d.profile!, customSubcategories: d.profile?.customSubcategories ?? {} } }),
+  // 2 → 3: objetivos de ahorro (ninguno).
+  2: (d) => ({ ...d, goals: d.goals ?? [] }),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {
@@ -160,6 +166,13 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
     const p = ruleProblem(r);
     if (p) return { ok: false, error: 'invalidRule', detail: p };
   }
+  const goalIds = new Set<string>();
+  for (const g of data.goals) {
+    const p = goalProblem(g);
+    if (p) return { ok: false, error: 'invalidGoal', detail: p };
+    if (goalIds.has(g.id)) return { ok: false, error: 'duplicates' };
+    goalIds.add(g.id);
+  }
   const dates = data.transactions.map((t) => t.date).sort();
   return {
     ok: true,
@@ -169,6 +182,7 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
       transactions: data.transactions.length,
       sampleTransactions: data.transactions.filter((t) => t.isSample).length,
       recurring: data.recurring.filter((r) => r.active).length,
+      goals: data.goals.length,
       firstDate: dates[0] ?? null,
       lastDate: dates.at(-1) ?? null,
       fromLegacy,

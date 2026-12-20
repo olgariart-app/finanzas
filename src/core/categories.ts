@@ -19,7 +19,7 @@ export const BUCKETS: readonly Bucket[] = [
   { id: 'inv', name: 'Inversión', isSaving: true, subcategories: ['Fondos', 'Acciones', 'Plan pensiones', 'Cripto'] },
 ];
 
-export const INCOME_CATEGORY = { id: 'ing' as const, name: 'Ingreso', subcategories: ['Salario', 'Extra', 'Freelance', 'Otros'] };
+export const INCOME_CATEGORY = { id: 'ing' as const, name: 'Ingreso', subcategories: ['Salario', 'Extra'] };
 
 export const BUCKET_IDS: readonly BucketId[] = BUCKETS.map((b) => b.id);
 

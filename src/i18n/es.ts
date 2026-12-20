@@ -260,13 +260,15 @@ export const es = {
   'backupError.invalidMovement': 'La copia tiene un movimiento no válido.',
   'backupError.duplicates': 'La copia tiene movimientos repetidos.',
   'backupError.invalidRule': 'La copia tiene un ingreso o gasto fijo no válido.',
+  'backupError.invalidGoal': "La copia tiene un objetivo de ahorro no válido.",
 } as const;
 
 export type MessageKey = keyof typeof es;
 export type Dictionary = Record<MessageKey, string>;
 
 /**
- * Subcategorías por defecto. Se guardan en los movimientos con su nombre en español (que hace
+ * Subcategorías por defecto (y antiguas que ya no se ofrecen, como «Freelance», para seguir
+ * traduciendo los movimientos guardados). Se guardan en los movimientos con su nombre en español (que hace
  * de identificador), así que en español no se traducen; las propias se muestran tal cual.
  */
 export const DEFAULT_SUBCATEGORIES = [

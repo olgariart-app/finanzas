@@ -4,7 +4,7 @@ import { buildBackup, checkBackup } from '../src/core/backup/format';
 import { DEFAULT_PROFILE } from '../src/core/profile';
 import { tx } from './helpers';
 
-const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, recurring: [], transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
+const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, recurring: [], goals: [], transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
 
 describe('copia de seguridad', () => {
   it('ida y vuelta sin perder nada', async () => {
@@ -68,5 +68,30 @@ describe('copias de la estructura 1 (versiones 0.3 y 0.4)', () => {
     const b = JSON.parse(readFileSync('tests/fixtures/copia-estructura-1.json', 'utf8'));
     b.data.transactions[1].amount = 1;
     expect((await checkBackup(JSON.stringify(b))).ok).toBe(false);
+  });
+});
+
+describe('copias de la estructura 2 (versiones 0.5 y 0.6)', () => {
+  it('se restauran con fijos, subcategorías propias y un ingreso «Freelance» antiguo', async () => {
+    const r = await checkBackup(readFileSync('tests/fixtures/copia-estructura-2.json', 'utf8'));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.transactions).toHaveLength(3);
+    expect(r.data.recurring).toHaveLength(1);
+    expect(r.data.goals).toEqual([]);
+    expect(r.data.profile.customSubcategories).toEqual({ oci: ['Conciertos'] });
+    expect(r.data.transactions.find((t) => t.id === 'c')?.subcategory).toBe('Freelance');
+  });
+});
+
+describe('objetivos en la copia', () => {
+  it('ida y vuelta y rechazo de un objetivo inválido', async () => {
+    const goal = { id: 'g1', name: 'Viaje', icon: 'plane' as const, target: 150_000, saved: 30_000, targetDate: '2027-06-30', createdAt: '2026-12-20T10:00:00Z', updatedAt: '2026-12-20T10:00:00Z' };
+    const b = await buildBackup({ ...data, goals: [goal] }, '0.7.0', '2026-12-20T10:00:00.000Z');
+    const r = await checkBackup(JSON.stringify(b));
+    expect(r.ok && r.data.goals).toEqual([goal]);
+    expect(r.ok && r.summary.goals).toBe(1);
+    const bad = await buildBackup({ ...data, goals: [{ ...goal, target: -5 }] }, '0.7.0', '2026-12-20T10:00:00.000Z');
+    expect(await checkBackup(JSON.stringify(bad))).toMatchObject({ ok: false, error: 'invalidGoal' });
   });
 });

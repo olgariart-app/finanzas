@@ -18,7 +18,7 @@ export function sampleTransactions(now: Date, year = now.getFullYear()): Transac
     const D = (d: number) => isoDate(year, m, Math.min(Math.max(1, d), last));
     const any = () => 1 + Math.floor(r() * last);
     add(D(1), 'ingreso', 'ing', 'Salario', 1650, 'Nómina');
-    if (r() < 0.45) add(D(12 + Math.floor(r() * 10)), 'ingreso', 'ing', 'Freelance', 90 + Math.floor(r() * 8) * 45, 'Horas Lightroom');
+    if (r() < 0.45) add(D(12 + Math.floor(r() * 10)), 'ingreso', 'ing', 'Extra', 90 + Math.floor(r() * 8) * 45, 'Horas Lightroom');
     if (m === 5 || m === 11) add(D(20), 'ingreso', 'ing', 'Extra', 820, 'Paga extra');
     add(D(2), 'gasto', 'nec', 'Alquiler', 400, 'Alquiler piso');
     add(D(5), 'gasto', 'nec', 'Suministros', 38 + r() * 20, 'Luz y gas');
