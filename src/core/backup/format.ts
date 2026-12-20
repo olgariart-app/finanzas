@@ -3,13 +3,14 @@
 import { isValidISODate } from '../dates';
 import { normalizeProfile } from '../profile';
 import { BUCKET_IDS, INCOME_CATEGORY } from '../categories';
+import { ruleProblem } from '../recurring';
 import type { AppData, ISODateTime, Transaction } from '../types';
 import { isLegacyBackup, fromLegacyBackup } from './legacy';
 
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2; // 2: ingresos y gastos fijos, subcategorías propias
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -17,7 +18,7 @@ export type Backup = {
   schemaVersion: number;
   appVersion: string;
   exportedAt: ISODateTime;
-  counts: { transactions: number };
+  counts: { transactions: number; recurring?: number };
   checksum: string; // 'sha256:<hex>'
   data: AppData;
 };
@@ -26,6 +27,7 @@ export type BackupSummary = {
   exportedAt: ISODateTime | null;
   transactions: number;
   sampleTransactions: number;
+  recurring: number;
   firstDate: string | null;
   lastDate: string | null;
   /** La copia viene de la primera versión de la app (un solo archivo HTML). */
@@ -43,10 +45,24 @@ export function canonicalStringify(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(obj[k])}`).join(',')}}`;
 }
 
-/** Ordena los movimientos por id para que el orden no cambie la suma de control. */
-export const normalizeData = (d: AppData): AppData => ({
+const byId = <T extends { id: string }>(rows: T[]) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
+
+/**
+ * Ordena las filas por id para que el orden no cambie la suma de control. No completa nada:
+ * la suma de control de una copia antigua se calcula con lo que llevaba el archivo.
+ */
+function sortRows(d: Partial<AppData>): Partial<AppData> {
+  const out: Partial<AppData> = { ...d };
+  if (d.transactions) out.transactions = byId(d.transactions);
+  if (d.recurring) out.recurring = byId(d.recurring);
+  return out;
+}
+
+/** Datos completos y ordenados en la estructura actual. */
+export const normalizeData = (d: Partial<AppData>): AppData => ({
   profile: normalizeProfile(d.profile),
-  transactions: [...d.transactions].sort((a, b) => a.id.localeCompare(b.id)),
+  transactions: byId(d.transactions ?? []),
+  recurring: byId(d.recurring ?? []),
 });
 
 async function sha256Hex(text: string): Promise<string> {
@@ -54,7 +70,7 @@ async function sha256Hex(text: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const checksumOf = async (schemaVersion: number, data: AppData) => `sha256:${await sha256Hex(canonicalStringify({ schemaVersion, data }))}`;
+const checksumOf = async (schemaVersion: number, data: Partial<AppData>) => `sha256:${await sha256Hex(canonicalStringify({ schemaVersion, data: sortRows(data) }))}`;
 
 export async function buildBackup(data: AppData, appVersion: string, exportedAt: ISODateTime): Promise<Backup> {
   const normalized = normalizeData(data);
@@ -64,7 +80,7 @@ export async function buildBackup(data: AppData, appVersion: string, exportedAt:
     schemaVersion: SCHEMA_VERSION,
     appVersion,
     exportedAt,
-    counts: { transactions: normalized.transactions.length },
+    counts: { transactions: normalized.transactions.length, recurring: normalized.recurring.length },
     checksum: await checksumOf(SCHEMA_VERSION, normalized),
     data: normalized,
   };
@@ -75,10 +91,13 @@ export function backupFileName(d: Date): string {
   return `finanzas-copia-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
 }
 
-/** migrations[n] convierte datos de la versión n a la n + 1. Aún no hay ninguna. */
-const migrations: Record<number, (d: AppData) => AppData> = {};
+/** migrations[n] convierte datos de la versión n a la n + 1. */
+const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
+  // 1 → 2: ingresos y gastos fijos (ninguno) y subcategorías propias (ninguna).
+  1: (d) => ({ ...d, recurring: d.recurring ?? [], profile: { ...d.profile!, customSubcategories: d.profile?.customSubcategories ?? {} } }),
+};
 
-export function migrate(data: AppData, fromVersion: number): AppData {
+export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {
   let d = data;
   for (let v = fromVersion; v < SCHEMA_VERSION; v++) {
     const step = migrations[v];
@@ -122,9 +141,9 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
     if (typeof b.schemaVersion !== 'number' || b.schemaVersion > SCHEMA_VERSION)
       return { ok: false, error: 'La copia es de una versión más nueva de la app. Actualiza la app primero.' };
     if (!b.data || !Array.isArray(b.data.transactions)) return { ok: false, error: 'La copia está incompleta.' };
-    const expected = await checksumOf(b.schemaVersion, normalizeData(b.data));
+    const expected = await checksumOf(b.schemaVersion, b.data);
     if (b.checksum !== expected) return { ok: false, error: 'La copia está dañada (la suma de control no coincide).' };
-    data = migrate(normalizeData(b.data), b.schemaVersion);
+    data = normalizeData(migrate(b.data, b.schemaVersion));
     exportedAt = b.exportedAt ?? null;
   }
   const ids = new Set<string>();
@@ -134,6 +153,10 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
     if (ids.has(t.id)) return { ok: false, error: 'Hay movimientos repetidos.' };
     ids.add(t.id);
   }
+  for (const r of data.recurring) {
+    const p = ruleProblem(r);
+    if (p) return { ok: false, error: `Hay una ${p}.` };
+  }
   const dates = data.transactions.map((t) => t.date).sort();
   return {
     ok: true,
@@ -142,6 +165,7 @@ export async function checkBackup(text: string): Promise<BackupCheck> {
       exportedAt,
       transactions: data.transactions.length,
       sampleTransactions: data.transactions.filter((t) => t.isSample).length,
+      recurring: data.recurring.filter((r) => r.active).length,
       firstDate: dates[0] ?? null,
       lastDate: dates.at(-1) ?? null,
       fromLegacy,

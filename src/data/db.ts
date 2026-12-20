@@ -1,7 +1,7 @@
 // Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde se guardan
 // los datos; el resto de la app usa los repositorios y servicios de esta carpeta.
 import Dexie, { type Table } from 'dexie';
-import type { Profile, Transaction } from '../core/types';
+import type { Profile, RecurringRule, Transaction } from '../core/types';
 import type { Backup } from '../core/backup/format';
 
 /** Ajustes guardados por clave. De momento solo el perfil. */
@@ -22,6 +22,7 @@ export const DB_NAME = 'finanzas';
 
 export class AppDB extends Dexie {
   transactions!: Table<Transaction, string>;
+  recurring!: Table<RecurringRule, string>;
   settings!: Table<SettingRow, string>;
   meta!: Table<MetaRow, string>;
   snapshots!: Table<Snapshot, number>;
@@ -36,6 +37,18 @@ export class AppDB extends Dexie {
       meta: 'key',
       snapshots: '++id, createdAt, reason',
     });
+    // Versión 2: ingresos y gastos fijos (tabla nueva y vacía) y subcategorías propias en el
+    // perfil. Los movimientos no cambian; el perfil se completa con la lista vacía.
+    this.version(2)
+      .stores({ recurring: 'id' })
+      .upgrade((tx) =>
+        tx
+          .table('settings')
+          .toCollection()
+          .modify((row: SettingRow) => {
+            if (row.key === 'profile' && !row.value.customSubcategories) row.value.customSubcategories = {};
+          }),
+      );
   }
 }
 

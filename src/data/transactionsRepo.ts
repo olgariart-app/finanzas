@@ -3,15 +3,16 @@ import { createTransaction, isValid, validateTransaction, type TransactionInput,
 import type { Transaction } from '../core/types';
 import { db } from './db';
 import { takeSnapshot } from './snapshots';
+import { getProfile } from './settingsRepo';
 
 export type SaveResult = { ok: true; transaction: Transaction } | { ok: false; errors: ValidationErrors };
 
-const newId = (): string => crypto.randomUUID();
+export const newId = (): string => crypto.randomUUID();
 
 export const allTransactions = (): Promise<Transaction[]> => db().transactions.toArray();
 
 export async function addTransaction(input: TransactionInput, now = new Date()): Promise<SaveResult> {
-  const errors = validateTransaction(input);
+  const errors = validateTransaction(input, (await getProfile()).customSubcategories);
   if (!isValid(errors)) return { ok: false, errors };
   const t = createTransaction(input, newId(), now.toISOString());
   await db().transactions.add(t);
@@ -19,12 +20,16 @@ export async function addTransaction(input: TransactionInput, now = new Date()):
 }
 
 export async function updateTransaction(id: string, input: TransactionInput): Promise<SaveResult> {
-  const errors = validateTransaction(input);
+  const prevSub = (await db().transactions.get(id))?.subcategory;
+  const custom = { ...(await getProfile()).customSubcategories };
+  // Se puede guardar con la subcategoría que ya tenía aunque se haya quitado de la lista.
+  if (prevSub) custom[input.categoryId] = [...(custom[input.categoryId] ?? []), prevSub];
+  const errors = validateTransaction(input, custom);
   if (!isValid(errors)) return { ok: false, errors };
   return db().transaction('rw', db().transactions, async () => {
     const prev = await db().transactions.get(id);
     if (!prev) return { ok: false as const, errors: { type: 'El movimiento ya no existe' } };
-    const next: Transaction = { ...createTransaction(input, id, prev.createdAt), ...(prev.isSample ? { isSample: true } : {}) };
+    const next: Transaction = { ...createTransaction(input, id, prev.createdAt), ...(prev.isSample ? { isSample: true } : {}), ...(prev.recurringId ? { recurringId: prev.recurringId } : {}) };
     await db().transactions.put(next);
     return { ok: true as const, transaction: next };
   });

@@ -1,0 +1,48 @@
+{
+ "format": "finanzas-backup",
+ "formatVersion": 1,
+ "schemaVersion": 1,
+ "appVersion": "0.4.0",
+ "exportedAt": "2026-12-20T13:00:00.000Z",
+ "counts": {
+  "transactions": 2
+ },
+ "checksum": "sha256:d0ace8ae86fd631400a44164baafca8999cb7b0bb995b9fc082ba62b86635282",
+ "data": {
+  "profile": {
+   "name": "Olga",
+   "monthlyIncome": 165000,
+   "annualSavingsGoal": 600000,
+   "allocation": {
+    "nec": 40,
+    "oci": 20,
+    "for": 10,
+    "sal": 10,
+    "aho": 10,
+    "inv": 10
+   }
+  },
+  "transactions": [
+   {
+    "id": "a",
+    "date": "2026-11-01",
+    "type": "ingreso",
+    "categoryId": "ing",
+    "subcategory": "Salario",
+    "amount": 165000,
+    "description": "Nómina",
+    "createdAt": "2026-11-01T08:00:00.000Z"
+   },
+   {
+    "id": "b",
+    "date": "2026-11-03",
+    "type": "gasto",
+    "categoryId": "nec",
+    "subcategory": "Alquiler",
+    "amount": 40000,
+    "description": "",
+    "createdAt": "2026-11-03T08:00:00.000Z"
+   }
+  ]
+ }
+}

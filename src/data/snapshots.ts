@@ -11,8 +11,8 @@ const appVersion = () => (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ 
 export const MAX_SNAPSHOTS = 15;
 
 export async function readAppData(): Promise<AppData> {
-  const [transactions, profileRow] = await Promise.all([db().transactions.toArray(), db().settings.get('profile')]);
-  return { transactions, profile: normalizeProfile(profileRow?.value) };
+  const [transactions, recurring, profileRow] = await Promise.all([db().transactions.toArray(), db().recurring.toArray(), db().settings.get('profile')]);
+  return { transactions, recurring, profile: normalizeProfile(profileRow?.value) };
 }
 
 export async function takeSnapshot(reason: Snapshot['reason'], now = new Date()): Promise<number> {
@@ -38,9 +38,11 @@ export const latestSnapshot = (reason?: Snapshot['reason']) =>
 
 /** Sustituye todos los datos por los de la copia (en una sola transacción: todo o nada). */
 export async function replaceAppData(data: AppData): Promise<void> {
-  await db().transaction('rw', db().transactions, db().settings, async () => {
+  await db().transaction('rw', db().transactions, db().recurring, db().settings, async () => {
     await db().transactions.clear();
     await db().transactions.bulkAdd(data.transactions);
+    await db().recurring.clear();
+    await db().recurring.bulkAdd(data.recurring);
     await db().settings.put({ key: 'profile', value: normalizeProfile(data.profile) });
   });
 }

@@ -1,7 +1,7 @@
 // Crear y validar movimientos.
 import { subcategoriesOf } from './categories';
 import { isValidISODate } from './dates';
-import type { CategoryId, Cents, ISODate, ISODateTime, Transaction, TransactionType } from './types';
+import type { CategoryId, Cents, ISODate, ISODateTime, Profile, Transaction, TransactionType } from './types';
 
 export const MAX_AMOUNT: Cents = 100_000_000; // 1 millón de euros
 export const MAX_DESCRIPTION = 60;
@@ -17,11 +17,11 @@ export type TransactionInput = {
 
 export type ValidationErrors = Partial<Record<keyof TransactionInput, string>>;
 
-export function validateTransaction(input: TransactionInput): ValidationErrors {
+export function validateTransaction(input: TransactionInput, custom?: Profile['customSubcategories']): ValidationErrors {
   const e: ValidationErrors = {};
   if (input.type !== 'gasto' && input.type !== 'ingreso') e.type = 'Tipo no válido';
   if ((input.type === 'ingreso') !== (input.categoryId === 'ing')) e.categoryId = 'La categoría no corresponde al tipo';
-  else if (!subcategoriesOf(input.categoryId).includes(input.subcategory)) e.subcategory = 'Subcategoría no válida';
+  else if (!subcategoriesOf(input.categoryId, custom).includes(input.subcategory)) e.subcategory = 'Subcategoría no válida';
   if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) e.amount = 'Escribe una cantidad';
   else if (input.amount > MAX_AMOUNT) e.amount = 'Cantidad demasiado grande';
   if (!isValidISODate(input.date)) e.date = 'Fecha no válida';

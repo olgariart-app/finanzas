@@ -4,6 +4,7 @@ import { sampleTransactions } from '../core/sample';
 import { db } from './db';
 import { getMeta, setMeta } from './meta';
 import { dailySnapshot } from './snapshots';
+import { catchUpRecurring } from './recurringRepo';
 
 /**
  * La primera vez carga los datos de ejemplo para que la app no esté vacía. Solo una vez:
@@ -16,5 +17,6 @@ export async function initDatabase(now = new Date()): Promise<void> {
     if (!(await db().settings.get('profile'))) await db().settings.put({ key: 'profile', value: DEFAULT_PROFILE });
     await setMeta('initialized', true);
   });
+  await catchUpRecurring(now);
   await dailySnapshot(now);
 }
