@@ -131,35 +131,61 @@ describe('copias y deshacer', () => {
 });
 
 import Dexie from 'dexie';
-import { addRecurring, catchUpRecurring, stopRecurring } from '../src/data/recurringRepo';
+import { addRecurring, confirmRecurring, skipRecurring, stopRecurring, undoConfirmRecurring, unskipRecurring } from '../src/data/recurringRepo';
+import { upcomingOccurrences } from '../src/core/monthPlan';
 import { addCustomSubcategory, removeCustomSubcategory } from '../src/data/settingsRepo';
 import { readAppData } from '../src/data/snapshots';
 
 describe('ingresos y gastos fijos', () => {
   const salary = { type: 'ingreso' as const, categoryId: 'ing' as const, subcategory: 'Salario', amount: 165_000, date: '2026-10-28', description: 'Nómina' };
-  it('al crearlo registra los meses ya pasados', async () => {
+  const pendingMonths = async () => upcomingOccurrences(await db().recurring.toArray(), await db().transactions.toArray(), '2026-12-20').map((o) => o.month);
+  it('al crearlo apunta solo el mes que se está registrando; el resto queda pendiente', async () => {
     const r = await addRecurring(salary, now); // hoy: 20 de diciembre
-    expect(r.ok && r.registered).toBe(2); // octubre y noviembre (el 28 de diciembre aún no ha llegado)
-    expect((await db().transactions.toArray()).map((t) => t.date).sort()).toEqual(['2026-10-28', '2026-11-28']);
+    expect(r.ok && r.registered).toBe(1);
+    expect((await db().transactions.toArray()).map((t) => t.date)).toEqual(['2026-10-28']);
+    expect(await pendingMonths()).toEqual(['2026-11', '2026-12', '2027-01']);
   });
-  it('al abrir otro día registra lo que falta, sin duplicar', async () => {
-    await addRecurring(salary, now);
-    expect(await catchUpRecurring(new Date(2026, 11, 28, 9))).toBe(1);
-    expect(await catchUpRecurring(new Date(2026, 11, 29, 9))).toBe(0);
-    expect(await db().transactions.count()).toBe(3);
+  it('con fecha futura solo queda la previsión', async () => {
+    const r = await addRecurring({ ...salary, date: '2026-12-28' }, now);
+    expect(r.ok && r.registered).toBe(0);
+    expect(await db().transactions.count()).toBe(0);
   });
-  it('un mes borrado no vuelve a aparecer', async () => {
-    await addRecurring(salary, now);
-    await deleteTransaction('fijo:' + (await db().recurring.toArray())[0].id + ':2026-11');
-    await catchUpRecurring(new Date(2026, 11, 21));
+  it('confirmar: crea el movimiento real una sola vez, con la fecha y el importe elegidos', async () => {
+    const r = await addRecurring(salary, now);
+    if (!r.ok) throw new Error();
+    const c = await confirmRecurring(r.rule.id, '2026-11', { date: '2026-11-30', amount: 170_000 }, now);
+    expect(c.ok && c.transaction).toMatchObject({ id: `fijo:${r.rule.id}:2026-11`, date: '2026-11-30', amount: 170_000, recurringId: r.rule.id });
+    expect(await confirmRecurring(r.rule.id, '2026-11', { date: '2026-11-30', amount: 170_000 }, now)).toEqual({ ok: false, error: 'notPending' });
+    expect(await pendingMonths()).toEqual(['2026-12', '2027-01']);
+    if (c.ok) await undoConfirmRecurring(c.transaction.id);
+    expect(await pendingMonths()).toEqual(['2026-11', '2026-12', '2027-01']);
+  });
+  it('no se confirma con fecha futura ni un mes que aún no ha llegado', async () => {
+    const r = await addRecurring(salary, now);
+    if (!r.ok) throw new Error();
+    expect(await confirmRecurring(r.rule.id, '2026-12', { date: '2026-12-28', amount: 165_000 }, now)).toEqual({ ok: false, error: 'futureDate' });
+    expect(await confirmRecurring(r.rule.id, '2027-01', { date: '2026-12-20', amount: 165_000 }, now)).toEqual({ ok: false, error: 'futureMonth' });
+    expect((await confirmRecurring(r.rule.id, '2026-12', { date: '2026-12-20', amount: 165_000 }, now)).ok).toBe(true); // adelantado a hoy
+  });
+  it('omitir un mes y deshacerlo', async () => {
+    const r = await addRecurring(salary, now);
+    if (!r.ok) throw new Error();
+    await skipRecurring(r.rule.id, '2026-11');
+    expect(await pendingMonths()).toEqual(['2026-12', '2027-01']);
     expect(await db().transactions.count()).toBe(1);
+    await unskipRecurring(r.rule.id, '2026-11');
+    expect(await pendingMonths()).toEqual(['2026-11', '2026-12', '2027-01']);
   });
-  it('parar: no registra más, lo anterior se queda', async () => {
+  it('parar: ya no hay pendientes y lo anterior se queda', async () => {
     const r = await addRecurring(salary, now);
     if (!r.ok) throw new Error();
     await stopRecurring(r.rule.id);
-    await catchUpRecurring(new Date(2027, 2, 30));
-    expect(await db().transactions.count()).toBe(2);
+    expect(await pendingMonths()).toEqual([]);
+    expect(await db().transactions.count()).toBe(1);
+  });
+  it('los fijos de antes de la 0.11 (apuntados solos) no vuelven a quedar pendientes', async () => {
+    await db().recurring.put({ id: 'old', type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, description: 'Alquiler', dayOfMonth: 5, startMonth: '2026-09', generatedThrough: '2026-12', active: true, createdAt: '' });
+    expect(await pendingMonths()).toEqual(['2027-01']);
   });
   it('las reglas van en la copia y vuelven al restaurar', async () => {
     await addRecurring(salary, now);
@@ -172,7 +198,7 @@ describe('ingresos y gastos fijos', () => {
     await applyImport(p, now);
     const d = await readAppData();
     expect(d.recurring).toHaveLength(1);
-    expect(d.transactions).toHaveLength(2);
+    expect(d.transactions).toHaveLength(1);
   });
 });
 
@@ -212,11 +238,10 @@ import { addGoal, contributeToGoal, deleteGoal, restoreGoal, updateGoal } from '
 
 describe('objetivos de ahorro (datos)', () => {
   const g = { name: 'Viaje', icon: 'plane' as const, target: 150_000, saved: 0, targetDate: null };
-  it('se guardan, se editan, se aporta y no tocan los movimientos', async () => {
+  it('se guardan y se editan; lo que ya tenía no crea movimientos', async () => {
     await addTransaction(input, now);
     const r = await addGoal(g, now);
     if (!r.ok) throw new Error();
-    await contributeToGoal(r.goal.id, 20_000, now);
     await updateGoal(r.goal.id, { ...g, name: 'Viaje a Japón', saved: 25_000 }, now);
     db().close();
     useDatabaseForTests(new AppDB(name));
@@ -224,13 +249,54 @@ describe('objetivos de ahorro (datos)', () => {
     expect(d.goals).toMatchObject([{ name: 'Viaje a Japón', saved: 25_000, target: 150_000 }]);
     expect(d.transactions).toHaveLength(1);
   });
-  it('borrar y deshacer', async () => {
+  it('aportar desde el objetivo y desde el botón + es la misma operación: un movimiento vinculado', async () => {
+    const { withContributions } = await import('../src/core/goals');
+    const { summarize } = await import('../src/core/stats');
+    const { DEFAULT_PROFILE } = await import('../src/core/profile');
+    const r = await addGoal({ ...g, saved: 10_000 }, now);
+    if (!r.ok) throw new Error();
+    const a = await contributeToGoal(r.goal.id, { mode: 'add', amount: 20_000, date: '2026-12-10' }, now);
+    expect(a.ok && a.transaction).toMatchObject({ type: 'gasto', categoryId: 'aho', subcategory: 'Objetivo', goalId: r.goal.id, amount: 20_000, date: '2026-12-10' });
+    const b = await addTransaction({ type: 'gasto', categoryId: 'aho', subcategory: 'Objetivo', amount: 5_000, date: '2026-11-15', description: '', goalId: r.goal.id }, now);
+    expect(b.ok).toBe(true);
+    const txs = await db().transactions.toArray();
+    expect(txs).toHaveLength(2);
+    expect(withContributions(await db().goals.toArray(), txs)[0].saved).toBe(35_000); // 10 000 + 20 000 + 5 000
+    expect(summarize(txs, DEFAULT_PROFILE, { year: 2026, month: 11 }, now).setAside).toBe(20_000); // cuenta una vez, en su mes
+    // Editar el movimiento actualiza el objetivo; borrarlo, también.
+    if (!a.ok) return;
+    await updateTransaction(a.transaction.id, { type: 'gasto', categoryId: 'aho', subcategory: 'Objetivo', amount: 30_000, date: '2026-12-10', description: '' }, now);
+    expect((await db().transactions.get(a.transaction.id))?.goalId).toBe(r.goal.id); // se mantiene sin indicarlo
+    expect(withContributions(await db().goals.toArray(), await db().transactions.toArray())[0].saved).toBe(45_000);
+    await deleteTransaction(a.transaction.id);
+    expect(withContributions(await db().goals.toArray(), await db().transactions.toArray())[0].saved).toBe(15_000);
+  });
+  it('retirar: ingreso «Ahorros» vinculado, sin pasar de lo ahorrado', async () => {
+    const r = await addGoal({ ...g, saved: 10_000 }, now);
+    if (!r.ok) throw new Error();
+    expect(await contributeToGoal(r.goal.id, { mode: 'withdraw', amount: 15_000, date: '2026-12-20' }, now)).toEqual({ ok: false, errors: { amount: 'withdrawTooLarge' } });
+    const w = await contributeToGoal(r.goal.id, { mode: 'withdraw', amount: 4_000, date: '2026-12-20' }, now);
+    expect(w.ok && w.transaction).toMatchObject({ type: 'ingreso', categoryId: 'ing', subcategory: 'Ahorros', goalId: r.goal.id });
+  });
+  it('reglas: sin objetivo inexistente, ni objetivo en otra categoría, ni fechas futuras', async () => {
     const r = await addGoal(g, now);
     if (!r.ok) throw new Error();
+    const base = { type: 'gasto' as const, categoryId: 'aho' as const, subcategory: 'Objetivo', amount: 1_000, date: '2026-12-20', description: '' };
+    expect(await addTransaction({ ...base, goalId: 'no-existe' }, now)).toMatchObject({ ok: false, errors: { goalId: 'goalNotFound' } });
+    expect(await addTransaction({ ...base, subcategory: 'Hucha', goalId: r.goal.id }, now)).toMatchObject({ ok: false, errors: { goalId: 'goalNotAllowed' } });
+    expect(await addTransaction({ ...base, date: '2026-12-21' }, now)).toMatchObject({ ok: false, errors: { date: 'futureDate' } });
+  });
+  it('borrar un objetivo mantiene sus aportaciones (sin vincular) y deshacer las vuelve a vincular', async () => {
+    const r = await addGoal(g, now);
+    if (!r.ok) throw new Error();
+    const a = await contributeToGoal(r.goal.id, { mode: 'add', amount: 20_000, date: '2026-12-10' }, now);
+    if (!a.ok) throw new Error();
     const removed = await deleteGoal(r.goal.id);
     expect(await db().goals.count()).toBe(0);
+    expect(await db().transactions.get(a.transaction.id)).not.toHaveProperty('goalId');
     await restoreGoal(removed!);
     expect(await db().goals.get(r.goal.id)).toEqual(r.goal);
+    expect((await db().transactions.get(a.transaction.id))?.goalId).toBe(r.goal.id);
   });
   it('inválido no se guarda', async () => {
     expect((await addGoal({ ...g, target: null }, now)).ok).toBe(false);
@@ -266,28 +332,8 @@ describe('actualizar la base de datos de la versión 2 a la 3', () => {
   });
 });
 
-describe('marcar un fijo como pagado', () => {
-  it('registra una sola vez, no se duplica al volver a abrir y se puede deshacer', async () => {
-    const { addRecurring, catchUpRecurring, confirmRecurring, undoConfirmRecurring } = await import('../src/data/recurringRepo');
-    const r = await addRecurring({ type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, date: '2026-11-25', description: 'Alquiler' }, now);
-    if (!r.ok) throw new Error('no se creó');
-    expect(await db().transactions.count()).toBe(1); // noviembre
-    const c = await confirmRecurring(r.rule.id, now);
-    expect(c.ok).toBe(true);
-    expect((await confirmRecurring(r.rule.id, now)).ok).toBe(false); // segundo toque: nada
-    await catchUpRecurring(new Date(2026, 11, 28)); // llega el día 25
-    const ids = (await db().transactions.toArray()).map((t) => t.id).sort();
-    expect(ids).toEqual([`fijo:${r.rule.id}:2026-11`, `fijo:${r.rule.id}:2026-12`]);
-    expect((await db().transactions.get(`fijo:${r.rule.id}:2026-12`))?.date).toBe('2026-12-20');
-    if (!c.ok) return;
-    await undoConfirmRecurring(c.transaction.id, c.previous);
-    expect(await db().transactions.count()).toBe(1);
-    expect((await db().recurring.get(r.rule.id))?.generatedThrough).toBe('2026-11');
-  });
-});
-
 describe('ahorro total y migración de la base de datos', () => {
-  it('una base de datos de la versión 3 pasa a la 4 sin perder nada y con el ahorro sin indicar', async () => {
+  it('una base de datos de la versión 3 pasa a la 5 sin perder nada: ahorro sin indicar y fijos sin meses omitidos', async () => {
     const Dexie = (await import('dexie')).default;
     const old = new Dexie(name);
     old.version(1).stores({ transactions: 'id, date, type, categoryId', settings: 'key', meta: 'key', snapshots: '++id, createdAt, reason' });
@@ -298,10 +344,12 @@ describe('ahorro total y migración de la base de datos', () => {
     await old.table('settings').put({ key: 'profile', value: profile });
     await old.table('transactions').put({ id: 'x', date: '2026-12-01', type: 'gasto', categoryId: 'oci', subcategory: 'Conciertos', amount: 100, description: '', createdAt: '2026-12-01T00:00:00Z' });
     await old.table('goals').put({ id: 'g', name: 'Viaje', icon: 'plane', target: 100, saved: 5, targetDate: null, createdAt: '', updatedAt: '' });
+    await old.table('recurring').put({ id: 'r', type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 100, description: '', dayOfMonth: 1, startMonth: '2026-10', generatedThrough: '2026-12', active: true, createdAt: '' });
     old.close();
     useDatabaseForTests(new AppDB(name));
     await db().open();
-    expect(db().verno).toBe(4);
+    expect(db().verno).toBe(5);
+    expect((await db().recurring.get('r'))?.skipped).toEqual([]);
     const row = await db().settings.get('profile');
     expect(row?.value).toEqual({ ...profile, savingsBalance: null, savingsBalanceDate: null });
     expect(await db().transactions.count()).toBe(1);

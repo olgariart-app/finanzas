@@ -19,7 +19,15 @@ export const BUCKETS: readonly Bucket[] = [
   { id: 'inv', name: 'Inversión', isSaving: true, subcategories: ['Fondos', 'Acciones', 'Plan pensiones', 'Cripto'] },
 ];
 
-export const INCOME_CATEGORY = { id: 'ing' as const, name: 'Ingreso', subcategories: ['Salario', 'Extra'] };
+export const INCOME_CATEGORY = { id: 'ing' as const, name: 'Ingreso', subcategories: ['Salario', 'Extra', 'Ahorros'] };
+
+/** Subcategoría de las aportaciones a objetivos (gasto en Ahorro) y de las retiradas (ingreso). */
+export const GOAL_CONTRIBUTION = { categoryId: 'aho' as const, subcategory: 'Objetivo' };
+export const GOAL_WITHDRAWAL = { categoryId: 'ing' as const, subcategory: 'Ahorros' };
+
+/** El movimiento puede ir a un objetivo: aportación (gasto) o retirada (ingreso). */
+export const isGoalMovement = (categoryId: CategoryId, subcategory: string): boolean =>
+  (categoryId === GOAL_CONTRIBUTION.categoryId && subcategory === GOAL_CONTRIBUTION.subcategory) || (categoryId === GOAL_WITHDRAWAL.categoryId && subcategory === GOAL_WITHDRAWAL.subcategory);
 
 export const BUCKET_IDS: readonly BucketId[] = BUCKETS.map((b) => b.id);
 

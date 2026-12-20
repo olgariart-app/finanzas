@@ -105,6 +105,8 @@
   --gold: #c9a35b;
   --tag-pos-bg: #dcf5e8;
   --tag-neg-bg: #fde3e2;
+  --tag-pending-bg: #fff1d6; /* pendientes de confirmar: ámbar suave, ni verde ni rojo */
+  --tag-pending-fg: #9a6a12;
   --spend-0: #ffe7e1;
   --spend-1: #ffcbbe;
   --spend-2: #ffae9a;
@@ -155,6 +157,8 @@
   --raised: #4a5b5f;
   --tag-pos-bg: #1c3d2f;
   --tag-neg-bg: #4a2624;
+  --tag-pending-bg: #4a3d1f;
+  --tag-pending-fg: #f3cf7e;
   --spend-0: #4b3632;
   --spend-1: #6e4136;
   --spend-2: #9a5a46;

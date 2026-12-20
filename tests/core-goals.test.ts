@@ -43,8 +43,8 @@ describe('objetivos de ahorro', () => {
 });
 
 describe('ingresos', () => {
-  it('solo Salario y Extra por defecto; las propias se pueden añadir', () => {
-    expect(INCOME_CATEGORY.subcategories).toEqual(['Salario', 'Extra']);
+  it('Salario, Extra y Ahorros (retiradas) por defecto; las propias se pueden añadir', () => {
+    expect(INCOME_CATEGORY.subcategories).toEqual(['Salario', 'Extra', 'Ahorros']);
     const base = { type: 'ingreso' as const, categoryId: 'ing' as const, amount: 100, date: '2026-12-20', description: '' };
     expect(validateTransaction({ ...base, subcategory: 'Freelance' }).subcategory).toBeDefined();
     expect(validateTransaction({ ...base, subcategory: 'Freelance' }, { ing: ['Freelance'] })).toEqual({});

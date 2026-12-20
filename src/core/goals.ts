@@ -1,7 +1,7 @@
 // Objetivos de ahorro: validación y progreso. Lógica pura.
 import { isValidISODate, parseISODate } from './dates';
 import { ratio } from './money';
-import type { Cents, GoalIcon, ISODate, ISODateTime, SavingsGoal } from './types';
+import type { Cents, GoalIcon, ISODate, ISODateTime, SavingsGoal, Transaction } from './types';
 
 export const GOAL_ICONS: readonly GoalIcon[] = ['piggy-bank', 'plane', 'house', 'car', 'graduation-cap', 'heart-pulse', 'gift', 'laptop', 'umbrella', 'sparkles'];
 export const MAX_GOAL_NAME = 40;
@@ -116,3 +116,21 @@ export function goalPace(g: SavingsGoal, today: ISODate): GoalPace | null {
   const expected = Math.min(1, elapsed / total);
   return { status: ratio(g.saved, g.target) + PACE_TOLERANCE >= expected ? 'en-linea' : 'retrasado', expected };
 }
+
+/** Movimientos de un objetivo (aportaciones y retiradas), más recientes primero. */
+export const goalMovements = (goalId: string, txs: readonly Transaction[]): Transaction[] =>
+  txs.filter((t) => t.goalId === goalId).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+
+/** Neto de los movimientos de un objetivo: aportaciones (gastos) − retiradas (ingresos). */
+export function goalMovementsNet(goalId: string, txs: readonly Transaction[]): Cents {
+  let net = 0;
+  for (const t of txs) if (t.goalId === goalId) net += t.type === 'gasto' ? t.amount : -t.amount;
+  return net;
+}
+
+/**
+ * Objetivos con lo ahorrado real: lo que ya tenían + sus aportaciones − sus retiradas (nunca
+ * por debajo de cero). Es la única forma de calcularlo: así no hay dos cifras que sincronizar.
+ */
+export const withContributions = (goals: readonly SavingsGoal[], txs: readonly Transaction[]): SavingsGoal[] =>
+  goals.map((g) => ({ ...g, saved: Math.max(0, g.saved + goalMovementsNet(g.id, txs)) }));

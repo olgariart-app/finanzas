@@ -1,7 +1,7 @@
 // Dinero disponible, próximos pagos, búsqueda, ritmo de objetivos y observaciones del mes.
 import { describe, expect, it } from 'vitest';
-import { canConfirm, confirmOccurrence, monthPlan, upcomingOccurrences } from '../src/core/monthPlan';
-import { catchUp, createRule } from '../src/core/recurring';
+import { canConfirm, confirmOccurrence, dueOccurrences, monthPlan, pendingOccurrences, registeredIds, skipOccurrence, suggestedDate, upcomingOccurrences } from '../src/core/monthPlan';
+import { createRule } from '../src/core/recurring';
 import { emptyFilter, filterTransactions, hasFilters, lastMonth, listTotals } from '../src/core/search';
 import { goalPace } from '../src/core/goals';
 import { monthInsights } from '../src/core/insights';
@@ -13,10 +13,16 @@ const P = DEFAULT_PROFILE;
 const rent = createRule({ type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, date: '2026-10-25', description: 'Alquiler' }, 'alq', '2026-10-01T10:00:00Z');
 const gym = createRule({ type: 'gasto', categoryId: 'sal', subcategory: 'Deporte', amount: 3_990, date: '2026-10-02', description: 'Gimnasio' }, 'gym', '2026-10-01T10:00:00Z');
 const salary = createRule({ type: 'ingreso', categoryId: 'ing', subcategory: 'Salario', amount: 200_000, date: '2026-10-28', description: 'Nómina' }, 'sal', '2026-10-01T10:00:00Z');
-/** Reglas al día a fecha `today`, con sus movimientos ya registrados. */
+/** Reglas con todos los meses cuya fecha ya ha llegado confirmados (en su fecha prevista). */
 function upToDate(rules: RecurringRule[], today: string) {
-  const out = rules.map((r) => catchUp(r, today));
-  return { rules: out.map((x) => x.rule), txs: out.flatMap((x) => x.transactions) };
+  const txs: Transaction[] = [];
+  for (const r of rules)
+    for (const o of pendingOccurrences(r, today, today.slice(0, 7), registeredIds(txs)))
+      if (o.date <= today) {
+        const c = confirmOccurrence(r, o.month, txs, { date: o.date, amount: r.amount }, today, `${o.date}T08:00:00Z`);
+        if (c.ok) txs.push(c.transaction);
+      }
+  return { rules, txs };
 }
 
 describe('dinero disponible hasta final de mes', () => {
@@ -52,10 +58,26 @@ describe('dinero disponible hasta final de mes', () => {
     expect(p.margin).toBe(30_000 - 70_000);
     expect(p.perDay).toBeNull();
   });
-  it('un mes ya registrado y después borrado no vuelve a contar como pendiente', () => {
-    const { rules } = upToDate([rent], '2026-12-26'); // diciembre registrado…
+  it('borrar un mes confirmado lo devuelve a pendiente (no ocurrió); omitirlo lo quita', () => {
+    const { rules } = upToDate([rent], '2026-12-26'); // diciembre confirmado…
     const p = monthPlan([tx('2026-12-01', 'ingreso', 'ing', 'Extra', 300)], rules, P, '2026-12-26'); // …y su movimiento borrado
-    expect(p.pendingFixed).toBe(0);
+    expect(p.pendingFixed).toBe(70_000);
+    const skipped = skipOccurrence(rules[0], '2026-12');
+    expect(monthPlan([tx('2026-12-01', 'ingreso', 'ing', 'Extra', 300)], [skipped], P, '2026-12-26').pendingFixed).toBe(0);
+  });
+  it('lo pendiente no cuenta en los totales hasta confirmarlo', () => {
+    const rules = [rent, salary];
+    const p = monthPlan([], rules, P, '2026-12-30'); // nada confirmado
+    expect(p.balance).toBe(0);
+    expect(p.expectedIncome).toBe(200_000);
+    expect(p.pendingFixed).toBe(70_000);
+    // Los meses anteriores sin confirmar no son de este mes, pero salen como pendientes.
+    const due = dueOccurrences(rules, [], '2026-12-30').map((o) => `${o.rule.id}:${o.month}`);
+    expect(due).toEqual(['alq:2026-10', 'sal:2026-10', 'alq:2026-11', 'sal:2026-11', 'alq:2026-12', 'sal:2026-12']);
+  });
+  it('los fijos de antes de la 0.11 no reabren los meses ya apuntados', () => {
+    const legacy = { ...rent, generatedThrough: '2026-12' };
+    expect(pendingOccurrences(legacy, '2026-12-30', '2027-01', new Set()).map((o) => o.month)).toEqual(['2027-01']);
   });
   it('lo apartado a ahorro no cuenta como disponible', () => {
     const p = monthPlan([tx('2026-12-01', 'ingreso', 'ing', 'Salario', 1000), tx('2026-12-02', 'gasto', 'aho', 'Hucha', 300)], [], P, '2026-12-20');
@@ -70,35 +92,38 @@ describe('dinero disponible hasta final de mes', () => {
 });
 
 describe('próximos pagos', () => {
-  it('ordenados por fecha, solo gastos, del mes actual y el siguiente', () => {
+  it('ordenados por fecha, ingresos y gastos, del mes actual y el siguiente', () => {
     const { rules, txs } = upToDate([rent, gym, salary], '2026-12-20');
     const up = upcomingOccurrences(rules, txs, '2026-12-20');
-    expect(up.map((o) => `${o.rule.id}:${o.date}`)).toEqual(['alq:2026-12-25', 'gym:2027-01-02', 'alq:2027-01-25']);
+    expect(up.map((o) => `${o.rule.id}:${o.date}`)).toEqual(['alq:2026-12-25', 'sal:2026-12-28', 'gym:2027-01-02', 'alq:2027-01-25', 'sal:2027-01-28']);
     expect(up[0].daysUntil).toBe(5);
+    expect(upcomingOccurrences(rules, txs, '2026-12-20', 'gasto').map((o) => o.rule.id)).toEqual(['alq', 'gym', 'alq']);
   });
   it('un fijo parado no aparece', () => {
     const { rules, txs } = upToDate([{ ...rent, active: false }], '2026-12-20');
     expect(upcomingOccurrences(rules, txs, '2026-12-20')).toEqual([]);
   });
-  it('marcar como pagado registra una vez, con la fecha de hoy, y deja de estar pendiente', () => {
+  it('confirmar crea el movimiento una vez, con la fecha y el importe elegidos', () => {
     const { rules, txs } = upToDate([rent], '2026-12-20');
     const o = upcomingOccurrences(rules, txs, '2026-12-20')[0];
     expect(canConfirm(o, '2026-12-20')).toBe(true);
-    const r = confirmOccurrence(rules[0], txs, '2026-12-20', '2026-12-20T09:00:00Z')!;
-    expect(r.transaction).toMatchObject({ id: 'fijo:alq:2026-12', date: '2026-12-20', amount: 70_000, recurringId: 'alq' });
-    expect(r.rule.generatedThrough).toBe('2026-12');
-    // Ni se puede confirmar otra vez ni lo vuelve a registrar el día 25.
-    expect(confirmOccurrence(r.rule, [...txs, r.transaction], '2026-12-20', '2026-12-20T09:00:00Z')).toBeNull();
-    expect(catchUp(r.rule, '2026-12-26').transactions).toEqual([]);
-    const p = monthPlan([...txs, r.transaction], [r.rule], P, '2026-12-20');
-    expect(p.pendingFixed).toBe(0);
+    expect(suggestedDate(o, '2026-12-20')).toBe('2026-12-20'); // aún no ha llegado: hoy
+    expect(suggestedDate(o, '2026-12-27')).toBe('2026-12-25'); // ya pasó: la prevista
+    const r = confirmOccurrence(rules[0], '2026-12', txs, { date: '2026-12-20', amount: 71_500 }, '2026-12-20', '2026-12-20T09:00:00Z');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.transaction).toMatchObject({ id: 'fijo:alq:2026-12', date: '2026-12-20', amount: 71_500, recurringId: 'alq' });
+    expect(confirmOccurrence(rules[0], '2026-12', [...txs, r.transaction], { date: '2026-12-20', amount: 70_000 }, '2026-12-20', '')).toEqual({ ok: false, error: 'notPending' });
+    expect(monthPlan([...txs, r.transaction], rules, P, '2026-12-20').pendingFixed).toBe(0);
   });
-  it('no se puede adelantar el pago del mes siguiente', () => {
+  it('no se confirma un mes futuro, con fecha futura o sin importe', () => {
     const { rules, txs } = upToDate([gym], '2026-12-20');
     const o = upcomingOccurrences(rules, txs, '2026-12-20')[0];
     expect(o.month).toBe('2027-01');
     expect(canConfirm(o, '2026-12-20')).toBe(false);
-    expect(confirmOccurrence(rules[0], txs, '2026-12-20', '2026-12-20T09:00:00Z')).toBeNull();
+    expect(confirmOccurrence(rules[0], '2027-01', txs, { date: '2026-12-20', amount: 3_990 }, '2026-12-20', '')).toEqual({ ok: false, error: 'futureMonth' });
+    const { rules: r2, txs: t2 } = upToDate([rent], '2026-12-20');
+    expect(confirmOccurrence(r2[0], '2026-12', t2, { date: '2026-12-21', amount: 1 }, '2026-12-20', '')).toEqual({ ok: false, error: 'futureDate' });
+    expect(confirmOccurrence(r2[0], '2026-12', t2, { date: '2026-12-20', amount: null }, '2026-12-20', '')).toEqual({ ok: false, error: 'amountRequired' });
   });
 });
 
@@ -187,5 +212,24 @@ describe('observaciones del mes', () => {
   it('sin mes anterior: no compara; sin ingresos: lo dice', () => {
     const r = monthInsights([tx('2026-12-03', 'gasto', 'nec', 'Súper', 20)], P, 2026, 11, now);
     expect(r.map((x) => x.code)).toEqual(['sin-ingresos', 'categoria-principal']);
+  });
+});
+
+describe('ahorros: iniciales, desde el inicio y total', () => {
+  it('no cuenta dos veces: las aportaciones a objetivos forman parte de lo ahorrado desde el inicio', async () => {
+    const { savingsSummary } = await import('../src/core/savings');
+    const goal: SavingsGoal = { id: 'g', name: 'Viaje', icon: 'plane', target: 500_000, saved: 50_000, targetDate: null, createdAt: '', updatedAt: '' };
+    const txs = [
+      tx('2026-12-01', 'ingreso', 'ing', 'Salario', 2000), // no es ahorro
+      tx('2026-12-02', 'gasto', 'aho', 'Hucha', 100),
+      tx('2026-12-03', 'gasto', 'inv', 'Fondos', 200),
+      tx('2026-12-04', 'gasto', 'aho', 'Objetivo', 300, { goalId: 'g' }),
+      tx('2026-12-05', 'ingreso', 'ing', 'Ahorros', 50, { goalId: 'g' }), // retirada
+    ];
+    const s = savingsSummary({ ...P, savingsBalance: 1_000_000, savingsBalanceDate: '2026-12-01' }, txs, [goal]);
+    expect(s).toEqual({ initial: 1_000_000, sinceStart: 55_000, total: 1_055_000, inGoals: 50_000 + 25_000, free: 980_000, overAssigned: false });
+    // Cambiar los iniciales recalcula el total; sin indicarlos, el total es lo de la app.
+    expect(savingsSummary({ ...P, savingsBalance: 0, savingsBalanceDate: null }, txs, [goal]).total).toBe(55_000);
+    expect(savingsSummary(P, txs, [goal])).toMatchObject({ initial: null, total: 55_000, overAssigned: true });
   });
 });

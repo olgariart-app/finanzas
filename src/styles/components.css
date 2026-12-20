@@ -195,6 +195,8 @@ textarea.field { padding: var(--s3) var(--s4); min-height: 120px; font-size: 13p
 .slider .bar-row-head { margin-bottom: 4px; }
 .slider-control { position: relative; height: 28px; }
 .slider-control .bar { position: absolute; left: 0; right: 0; top: 11px; }
+/* Mientras se arrastra, la barra sigue al control al instante (sin animación propia). */
+.slider-control .bar > i { transition: none; }
 .slider input[type='range'] { position: absolute; inset: 0; width: 100%; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; }
 .slider input[type='range']::-webkit-slider-runnable-track { background: transparent; height: 28px; }
 .slider input[type='range']::-moz-range-track { background: transparent; }
@@ -235,6 +237,7 @@ textarea.field { padding: var(--s3) var(--s4); min-height: 120px; font-size: 13p
 .toast:not(:has(button)) { padding-right: 18px; }
 .toast button { background: color-mix(in srgb, var(--strong-fg) 14%, transparent); color: inherit; border-radius: var(--r-pill); padding: 6px 12px; font-weight: 600; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+.toast.is-leaving { opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 
 /* ---------- Marca ---------- */
 .brand-mark { display: block; border-radius: 24%; box-shadow: 0 1px 2px rgb(var(--shadow-rgb) / 0.12), 0 6px 14px -6px rgb(79 80 170 / 0.45); }
@@ -510,3 +513,28 @@ h1, h2, .finding, .card-title, .sheet h2 { text-wrap: balance; overflow-wrap: br
 .btn-row .btn { flex: 1; }
 .savings-card .figure-xl { margin-top: var(--s1); }
 .savings-card .summary-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--s4); }
+
+/* ---------- 0.11 ---------- */
+/* Selector de objetivo (aportaciones y retiradas) */
+.goal-picker { margin-top: var(--s1); }
+.chip-goal { display: inline-flex; align-items: center; gap: 6px; }
+.goal-picker-empty { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; color: var(--text-secondary); font-size: var(--fs-small); }
+/* Fijos pendientes de confirmar */
+.pending-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; margin-bottom: var(--s2); border-radius: var(--r-pill); background: var(--tag-pending-bg); color: var(--tag-pending-fg); font-size: 13px; font-weight: 600; }
+.pending-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tag-pending-fg); flex: none; }
+.tag-pending { margin-left: 6px; padding: 1px 7px; background: var(--tag-pending-bg); color: var(--tag-pending-fg); vertical-align: 1px; }
+.upcoming-row.is-due .tx-text b::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--tag-pending-fg); vertical-align: 2px; }
+.dialog-sub { color: var(--text-secondary); font-size: var(--fs-small); margin-top: calc(-1 * var(--s2)); }
+.dialog-sub b { color: var(--text); font-weight: 600; }
+.btn-quiet { background: transparent; box-shadow: none; color: var(--text-secondary); font-weight: 500; }
+/* Ahorros en Objetivos */
+.savings-sum { display: flex; flex-direction: column; gap: 6px; }
+.savings-sum > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s3); }
+.savings-sum dt { color: var(--text-secondary); font-size: var(--fs-small); }
+.savings-sum dd { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.savings-sum dd .link-btn { min-height: 0; font-size: var(--fs-small); }
+.savings-sum .savings-total { margin-top: 4px; padding-top: var(--s2); border-top: 1px solid var(--divider); }
+.savings-sum .savings-total dt { color: var(--text); font-weight: 600; font-size: 15px; }
+.savings-sum .savings-total dd { font-size: 24px; letter-spacing: -0.02em; }
+.link-center { align-self: center; }
+.subpage-head h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -11,7 +11,7 @@ import { isLegacyBackup, fromLegacyBackup } from './legacy';
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 4; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total
+export const SCHEMA_VERSION = 5; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -65,12 +65,17 @@ function sortRows(d: Partial<AppData>): Partial<AppData> {
 }
 
 /** Datos completos y ordenados en la estructura actual. */
-export const normalizeData = (d: Partial<AppData>): AppData => ({
-  profile: normalizeProfile(d.profile),
-  transactions: byId(d.transactions ?? []),
-  recurring: byId(d.recurring ?? []),
-  goals: byId(d.goals ?? []),
-});
+export function normalizeData(d: Partial<AppData>): AppData {
+  const goals = byId(d.goals ?? []);
+  const ids = new Set(goals.map((g) => g.id));
+  // Un movimiento que apunta a un objetivo que no está en la copia se queda sin vincular.
+  const transactions = byId(d.transactions ?? []).map((t) => {
+    if (t.goalId === undefined || ids.has(t.goalId)) return t;
+    const { goalId: _drop, ...rest } = t;
+    return rest;
+  });
+  return { profile: normalizeProfile(d.profile), transactions, recurring: byId(d.recurring ?? []), goals };
+}
 
 async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -106,6 +111,8 @@ const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
   2: (d) => ({ ...d, goals: d.goals ?? [] }),
   // 3 → 4: ahorro total opcional en el perfil (no indicado).
   3: (d) => ({ ...d, profile: { ...d.profile!, savingsBalance: d.profile?.savingsBalance ?? null, savingsBalanceDate: d.profile?.savingsBalanceDate ?? null } }),
+  // 4 → 5: meses omitidos de los fijos (ninguno). Los movimientos no cambian (goalId es opcional).
+  4: (d) => ({ ...d, recurring: (d.recurring ?? []).map((r) => ({ ...r, skipped: Array.isArray(r.skipped) ? r.skipped : [] })) }),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildBackup, checkBackup } from '../src/core/backup/format';
-import { DEFAULT_PROFILE, MAX_SAVINGS_BALANCE, normalizeProfile, savingsBalanceProblem, savingsSplit } from '../src/core/profile';
+import { DEFAULT_PROFILE, MAX_SAVINGS_BALANCE, normalizeProfile, savingsBalanceProblem } from '../src/core/profile';
 import { tx } from './helpers';
 
 const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, recurring: [], goals: [], transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
@@ -118,7 +118,7 @@ describe('ahorro total en la copia', () => {
   it('ida y vuelta con el valor y su fecha', async () => {
     const profile = { ...data.profile, savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' };
     const b = await buildBackup({ ...data, profile }, '0.10.0', '2026-12-20T10:00:00.000Z');
-    expect(b.schemaVersion).toBe(4);
+    expect(b.schemaVersion).toBe(5);
     const r = await checkBackup(JSON.stringify(b));
     expect(r.ok && r.data.profile).toMatchObject({ savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' });
   });
@@ -129,12 +129,30 @@ describe('ahorro total en la copia', () => {
   });
 });
 
-describe('reparto del ahorro total', () => {
-  it('asignado a objetivos y sin asignar', () => {
-    expect(savingsSplit(1_000_000, 300_000)).toEqual({ inGoals: 300_000, free: 700_000, overAssigned: false });
-    expect(savingsSplit(100_000, 300_000)).toEqual({ inGoals: 300_000, free: 0, overAssigned: true });
+describe('ahorro total: validación', () => {
+  it('valores admitidos', () => {
     expect(savingsBalanceProblem(null)).toBeNull();
     expect(savingsBalanceProblem(-1)).toBe('savingsInvalid');
     expect(savingsBalanceProblem(MAX_SAVINGS_BALANCE + 1)).toBe('amountTooLarge');
+  });
+});
+
+describe('estructura 5: fijos por confirmar y aportaciones vinculadas', () => {
+  it('las copias antiguas llegan con los fijos sin meses omitidos', async () => {
+    const r = await checkBackup(readFileSync('tests/fixtures/copia-estructura-3.json', 'utf8'));
+    expect(r.ok && r.data.recurring[0].skipped).toEqual([]);
+    expect(r.ok && r.data.recurring[0].generatedThrough).toBe('2026-12'); // lo apuntado solo sigue contando como hecho
+  });
+  it('ida y vuelta con goalId y meses omitidos; un goalId sin objetivo se desvincula', async () => {
+    const goal = { id: 'g1', name: 'Viaje', icon: 'plane' as const, target: 150_000, saved: 0, targetDate: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z' };
+    const contrib = tx('2026-12-10', 'gasto', 'aho', 'Objetivo', 200, { id: 'c1', goalId: 'g1' });
+    const orphan = tx('2026-12-11', 'gasto', 'aho', 'Objetivo', 50, { id: 'c2', goalId: 'borrado' });
+    const rule = { id: 'r1', type: 'gasto' as const, categoryId: 'nec' as const, subcategory: 'Alquiler', amount: 70_000, description: '', dayOfMonth: 5, startMonth: '2026-10', generatedThrough: null, skipped: ['2026-11'], active: true, createdAt: '' };
+    const b = await buildBackup({ ...data, transactions: [contrib, orphan], goals: [goal], recurring: [rule] }, '0.11.0', '2026-12-20T10:00:00.000Z');
+    const r = await checkBackup(JSON.stringify(b));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.data.transactions.find((t) => t.id === 'c1')?.goalId).toBe('g1');
+    expect(r.data.transactions.find((t) => t.id === 'c2')).not.toHaveProperty('goalId');
+    expect(r.data.recurring[0].skipped).toEqual(['2026-11']);
   });
 });

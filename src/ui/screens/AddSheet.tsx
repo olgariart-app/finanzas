@@ -1,9 +1,11 @@
 // Panel desplegable del botón +: gasto o ingreso, categoría, subcategoría (con «Añadir»),
 // descripción, fecha y opción de repetirlo cada mes. Cerrar (X, fondo o Esc) descarta lo escrito.
 import { useRef, useState, type TouchEvent } from 'react';
-import { BUCKETS, subcategoriesOf } from '../../core/categories';
+import { BUCKETS, isGoalMovement, subcategoriesOf } from '../../core/categories';
+import { sortGoals } from '../../core/goals';
+import { toISODate } from '../../core/dates';
 import { parseAmount } from '../../core/money';
-import type { CategoryId, ISODate, Profile, TransactionType } from '../../core/types';
+import type { CategoryId, ISODate, Profile, SavingsGoal, TransactionType } from '../../core/types';
 import type { MessageKey } from '../../i18n';
 import { addCustomSubcategory, addRecurring, addTransaction } from '../../data';
 import { CATEGORY_COLOR } from '../../styles/palette';
@@ -12,9 +14,11 @@ import { Segmented } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
+import { GoalPicker } from '../components/GoalPicker';
+import { GoalSheet } from './GoalSheets';
 import { useI18n } from '../i18n';
 
-type Props = { profile: Profile; initialDate: ISODate; initialFixed?: boolean; onClose: () => void };
+type Props = { profile: Profile; goals: readonly SavingsGoal[]; initialDate: ISODate; initialFixed?: boolean; onClose: () => void };
 
 function saveLabel(type: TransactionType, categoryId: CategoryId, fixed: boolean): MessageKey {
   if (type === 'ingreso') return fixed ? 'add.addIncomeFixed' : 'add.addIncome';
@@ -23,7 +27,7 @@ function saveLabel(type: TransactionType, categoryId: CategoryId, fixed: boolean
   return fixed ? 'add.addExpenseFixed' : 'add.addExpense';
 }
 
-export function AddSheet({ profile, initialDate, initialFixed = false, onClose }: Props) {
+export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed = false, onClose }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
@@ -38,6 +42,14 @@ export function AddSheet({ profile, initialDate, initialFixed = false, onClose }
   const [newSub, setNewSub] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
+  // Aportación (Ahorro › Objetivo) o retirada (Ingreso › Ahorros): ¿a qué objetivo? Con un solo
+  // objetivo se elige solo; con varios hay que elegirlo (no se asigna a ninguno por defecto).
+  const goals = sortGoals(allGoals);
+  const [goalId, setGoalId] = useState<string | null>(null);
+  const [creatingGoal, setCreatingGoal] = useState(false);
+  const goalMove = !fixed && isGoalMovement(categoryId, subcategory);
+  const chosenGoal = goalId ?? (goals.length === 1 ? goals[0].id : null);
+  const today = toISODate(new Date());
 
   const chooseCategory = (c: CategoryId) => {
     setCategoryId(c);
@@ -76,7 +88,8 @@ export function AddSheet({ profile, initialDate, initialFixed = false, onClose }
   };
 
   const save = async () => {
-    const input = { type, categoryId, subcategory, amount: parseAmount(amountText), date, description };
+    if (goalMove && goals.length > 0 && !chosenGoal) return setError('error.goalRequired');
+    const input = { type, categoryId, subcategory, amount: parseAmount(amountText), date, description, goalId: goalMove ? chosenGoal : null };
     if (fixed) {
       const r = await addRecurring(input);
       if (!r.ok) return setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
@@ -141,9 +154,10 @@ export function AddSheet({ profile, initialDate, initialFixed = false, onClose }
           </div>
         )}
       </div>
+      {goalMove && <GoalPicker goals={goals} value={chosenGoal} onChange={setGoalId} onCreate={() => setCreatingGoal(true)} />}
       <input className="field" id="description" placeholder={t('add.description')} maxLength={60} autoComplete="off" value={description} onChange={(e) => setDescription(e.target.value)} />
       <label className="field-label" htmlFor="date">{fixed ? t('add.firstTime') : t('add.date')}</label>
-      <input className="field" id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <input className="field" id="date" type="date" max={fixed ? undefined : today} value={date} onChange={(e) => setDate(e.target.value)} />
       <button className="switch-row" role="switch" aria-checked={fixed} onClick={() => setFixed((f) => !f)}>
         <Icon name="repeat" size={20} />
         <span>
@@ -157,6 +171,7 @@ export function AddSheet({ profile, initialDate, initialFixed = false, onClose }
         {t(saveLabel(type, categoryId, fixed))}
       </button>
       </div>
+      {creatingGoal && <GoalSheet onClose={() => setCreatingGoal(false)} onCreated={(g) => setGoalId(g.id)} />}
     </Sheet>
   );
 }

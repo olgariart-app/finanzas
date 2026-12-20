@@ -12,6 +12,7 @@
 | — | Perfil con ventanas, calendario y progreso simplificados, vidrio mate, colores | 0.8.0 | Hecho |
 | — | Disponible hasta fin de mes, próximos pagos, búsqueda, ritmo de objetivos, observaciones | 0.9.0 | Hecho |
 | — | Ahorro total opcional en Perfil | 0.10.0 | Hecho |
+| — | Aportaciones vinculadas a objetivos, fijos por confirmar, calendario editable, colores, ahorros | 0.11.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -130,3 +131,28 @@
   «no indicado») y migración 3 → 4 del formato de copia. Las copias antiguas (estructuras 1 a 3 y
   la del primer HTML) se restauran con el ahorro total sin indicar. Comprobado con una
   actualización real de la 0.9 a la 0.10 sin pérdida de datos.
+
+## Cambios de la 0.11.0
+
+- **Avisos**: desaparecen solos con un desvanecimiento suave.
+- **Gráfico circular**: sin datos, anillo gris y sin porcentajes; con una sola categoría, anillo
+  completo de su color; con varias, cada una en su proporción.
+- **Objetivos y gastos de ahorro conectados**: «Gasto › Ahorro › Objetivo» muestra un selector de
+  objetivo (con uno solo se elige solo; con varios hay que elegir; sin objetivos, «Crear
+  objetivo»). «Aportar» desde un objetivo crea el mismo movimiento (con fecha). Retirar crea un
+  ingreso «Ahorros». Cada objetivo tiene su historial («Movimientos»); editar o borrar un
+  movimiento actualiza el objetivo. Una sola operación: cuenta una vez.
+- **Fijos por confirmar**: ya no se apuntan solos. Cada mes queda pendiente; «Pagado»/«Cobrado»
+  abre un diálogo con la fecha (la prevista; nunca futura) y el importe, o «No se ha producido
+  este mes». Indicador «N pendientes de confirmar» en Inicio; en «Ver todos», pendientes,
+  previstos y reglas. Lo pendiente no entra en ningún total.
+- **Calendario**: en cualquier mes pasado, «Añadir en este día» con esa fecha; «Ver los
+  movimientos del mes». Los días futuros no permiten añadir; ninguna fecha futura se acepta.
+- **Colores**: ingresos y balance positivo en verde; gastos y balance negativo en rojo, en todas
+  las listas, Próximos pagos, fijos y búsqueda. Pendientes en ámbar suave.
+- **Repartir presupuesto**: control, barra, porcentaje y total se mueven a la vez.
+- **Ahorros en Objetivos**: ahorros iniciales (Perfil), ahorrado desde el inicio y total; en
+  objetivos y sin asignar.
+- **Progreso**: sin el gráfico «Ahorro acumulado».
+- Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
+  migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.

@@ -66,6 +66,19 @@ export class AppDB extends Dexie {
             if (row.value.savingsBalanceDate === undefined) row.value.savingsBalanceDate = null;
           }),
       );
+    // Versión 5: los fijos esperan confirmación y se pueden omitir meses (lista vacía al
+    // migrar) y las aportaciones a objetivos son movimientos con `goalId` (campo opcional, los
+    // movimientos guardados no cambian). Se indexa goalId para ver el historial de un objetivo.
+    this.version(5)
+      .stores({ transactions: 'id, date, type, categoryId, goalId' })
+      .upgrade((tx) =>
+        tx
+          .table('recurring')
+          .toCollection()
+          .modify((r: RecurringRule) => {
+            if (!Array.isArray(r.skipped)) r.skipped = [];
+          }),
+      );
   }
 }
 

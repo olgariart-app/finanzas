@@ -1,18 +1,23 @@
 // Editar o borrar un movimiento (con «Deshacer» al borrar). Los fijos se pueden dejar de repetir.
 import { useState } from 'react';
-import { BUCKETS, INCOME_CATEGORY, subcategoriesOf } from '../../core/categories';
+import { BUCKETS, INCOME_CATEGORY, isGoalMovement, subcategoriesOf } from '../../core/categories';
+import { sortGoals } from '../../core/goals';
+import { toISODate } from '../../core/dates';
 import { parseAmount } from '../../core/money';
-import type { CategoryId, Profile, Transaction } from '../../core/types';
+import type { CategoryId, Profile, SavingsGoal, Transaction } from '../../core/types';
 import type { MessageKey } from '../../i18n';
 import { deleteTransaction, restoreTransaction, resumeRecurring, stopRecurring, updateTransaction } from '../../data';
 import { Sheet } from '../components/Sheet';
+import { GoalPicker } from '../components/GoalPicker';
+import { GoalSheet } from './GoalSheets';
 import { Icon } from '../components/Icon';
 import { useToast } from '../components/Feedback';
 import { useI18n } from '../i18n';
 
 const toInput = (cents: number, sep: ',' | '.') => String(cents / 100).replace('.', sep);
 
-export function EditTransactionSheet({ transaction: tx, profile, onClose }: { transaction: Transaction; profile: Profile; onClose: () => void }) {
+/** Editar o borrar un movimiento. Si es una aportación o retirada, también su objetivo: editarlo o borrarlo actualiza el objetivo. */
+export function EditTransactionSheet({ transaction: tx, profile, goals: allGoals, onClose }: { transaction: Transaction; profile: Profile; goals: readonly SavingsGoal[]; onClose: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
@@ -21,6 +26,12 @@ export function EditTransactionSheet({ transaction: tx, profile, onClose }: { tr
   const [description, setDescription] = useState(tx.description);
   const [date, setDate] = useState(tx.date);
   const [error, setError] = useState<MessageKey | null>(null);
+  const [goalId, setGoalId] = useState<string | null>(tx.goalId ?? null);
+  const [creatingGoal, setCreatingGoal] = useState(false);
+  const goals = sortGoals(allGoals);
+  const [selCat, selSub] = cat.split('|') as [CategoryId, string];
+  const goalMove = isGoalMovement(selCat, selSub);
+  const today = toISODate(new Date());
   const groups = (tx.type === 'ingreso' ? [INCOME_CATEGORY] : BUCKETS).map((g) => {
     const subs = subcategoriesOf(g.id, profile.customSubcategories);
     // La subcategoría que ya tiene el movimiento siempre aparece, aunque se haya quitado.
@@ -29,7 +40,7 @@ export function EditTransactionSheet({ transaction: tx, profile, onClose }: { tr
 
   const save = async () => {
     const [categoryId, subcategory] = cat.split('|') as [CategoryId, string];
-    const r = await updateTransaction(tx.id, { type: tx.type, categoryId, subcategory, amount: parseAmount(amount), date, description });
+    const r = await updateTransaction(tx.id, { type: tx.type, categoryId, subcategory, amount: parseAmount(amount), date, description, goalId: goalMove ? goalId : null });
     if (!r.ok) return setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
     onClose();
     toast(t('common.saved'));
@@ -61,10 +72,11 @@ export function EditTransactionSheet({ transaction: tx, profile, onClose }: { tr
           </optgroup>
         ))}
       </select>
+      {goalMove && <GoalPicker goals={goals} value={goalId} onChange={setGoalId} onCreate={() => setCreatingGoal(true)} />}
       <label className="field-label" htmlFor="edit-description">{t('edit.description')}</label>
       <input className="field" id="edit-description" maxLength={60} value={description} onChange={(e) => setDescription(e.target.value)} />
       <label className="field-label" htmlFor="edit-date">{t('edit.date')}</label>
-      <input className="field" id="edit-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <input className="field" id="edit-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
       {error && <p className="error">{t(error)}</p>}
       {tx.recurringId && (
         <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => void stop()}>
@@ -77,6 +89,7 @@ export function EditTransactionSheet({ transaction: tx, profile, onClose }: { tr
         </button>
         <button className="btn btn-primary" onClick={() => void save()}>{t('common.save')}</button>
       </div>
+      {creatingGoal && <GoalSheet onClose={() => setCreatingGoal(false)} onCreated={(g) => setGoalId(g.id)} />}
     </Sheet>
   );
 }

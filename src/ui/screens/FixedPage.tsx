@@ -1,9 +1,8 @@
-// Lista completa de ingresos y gastos fijos: próxima fecha, «Pagado» para apuntarlo ya y
-// dejar de repetir o reanudar. No hay formulario propio: se crean desde el botón + (opción
-// «Repetir cada mes») y cada mes se edita como un movimiento normal.
+// Ingresos y gastos fijos: pendientes de confirmar, previstos y las reglas (dejar de repetir o
+// reanudar). No hay formulario propio: se crean desde el botón + («Repetir cada mes»).
+import { useState } from 'react';
 import { toISODate } from '../../core/dates';
-import { firstPendingMonth } from '../../core/monthPlan';
-import { monthKeyOf, occurrenceDate } from '../../core/recurring';
+import { canConfirm, isDue, upcomingOccurrences, type Occurrence } from '../../core/monthPlan';
 import type { RecurringRule } from '../../core/types';
 import type { LiveState } from '../../data';
 import { resumeRecurring, stopRecurring } from '../../data';
@@ -12,8 +11,42 @@ import { CategoryIcon } from '../components/CategoryIcon';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { SubPage } from '../components/SubPage';
-import { useConfirmPayment, useFixedName } from '../hooks/useConfirmPayment';
 import { useI18n } from '../i18n';
+import { ConfirmFixedDialog, useFixedName } from './ConfirmFixedDialog';
+
+/** Una ocurrencia prevista: nombre, fecha, estado, importe y botón para confirmarla. */
+export function OccurrenceRow({ o, today, onConfirm }: { o: Occurrence; today: string; onConfirm: (o: Occurrence) => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const nameOf = useFixedName();
+  const name = nameOf(o.rule);
+  const income = o.rule.type === 'ingreso';
+  const due = isDue(o);
+  const n = o.daysUntil;
+  const when = n < 0 ? '' : n === 0 ? t('upcoming.today') : n === 1 ? t('upcoming.tomorrow') : t('upcoming.inDays', { n });
+  return (
+    <div className={`upcoming-row${due ? ' is-due' : ''}`}>
+      <CategoryIcon id={o.rule.categoryId} />
+      <span className="tx-text">
+        <b>{name}</b>
+        <span>
+          {i18n.shortDate(o.date)}
+          {when && ` · ${when}`}
+          {due && <span className="tag tag-pending">{t('upcoming.pendingTag')}</span>}
+        </span>
+      </span>
+      <span className="upcoming-side">
+        <span className={`tx-amount num ${income ? 'pos' : 'neg'}`}>{i18n.signedEuros(o.rule.amount, o.rule.type)}</span>
+        {canConfirm(o, today) && (
+          <button className="pay-btn" aria-label={t('upcoming.confirmAria', { name })} onClick={() => onConfirm(o)}>
+            <Icon name="check" size={15} strokeWidth={2.2} />
+            <span>{t(income ? 'upcoming.received' : 'upcoming.paid')}</span>
+          </button>
+        )}
+      </span>
+    </div>
+  );
+}
 
 type Props = { data: LiveState; now: Date; onClose: () => void; onAdd: () => void };
 
@@ -21,13 +54,15 @@ export function FixedPage({ data, now, onClose, onAdd }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
-  const confirm = useConfirmPayment();
   const nameOf = useFixedName();
   const today = toISODate(now);
-  const current = monthKeyOf(now.getFullYear(), now.getMonth());
-  const byDate = (a: RecurringRule, b: RecurringRule) => occurrenceDate(a, firstPendingMonth(a)).localeCompare(occurrenceDate(b, firstPendingMonth(b)));
-  const active = data.recurring.filter((r) => r.active).sort(byDate);
-  const stopped = data.recurring.filter((r) => !r.active);
+  const [confirming, setConfirming] = useState<Occurrence | null>(null);
+  const all = upcomingOccurrences(data.recurring, data.transactions, today);
+  const due = all.filter(isDue);
+  const planned = all.filter((o) => !isDue(o));
+  const byDay = (a: RecurringRule, b: RecurringRule) => a.dayOfMonth - b.dayOfMonth || a.description.localeCompare(b.description);
+  const active = data.recurring.filter((r) => r.active).sort(byDay);
+  const stopped = data.recurring.filter((r) => !r.active).sort(byDay);
 
   const stop = async (r: RecurringRule) => {
     await stopRecurring(r.id);
@@ -37,71 +72,65 @@ export function FixedPage({ data, now, onClose, onAdd }: Props) {
     await resumeRecurring(r.id);
     toast(t('fixed.resumed'), { label: t('common.undo'), run: () => void stopRecurring(r.id) });
   };
-
-  const row = (r: RecurringRule) => {
-    const k = firstPendingMonth(r);
-    const next = occurrenceDate(r, k);
-    const canPay = r.active && k === current && next >= today;
-    const name = nameOf(r);
-    return (
-      <div key={r.id} className="fixed-row">
-        <CategoryIcon id={r.categoryId} />
-        <span className="tx-text">
-          <b>{name}</b>
-          <span>
-            {t('fixed.every', { day: r.dayOfMonth })}
-            {r.active && (
-              <>
-                {' · '}
-                {k > current ? t('fixed.done') : t('fixed.next', { date: i18n.shortDate(next) })}
-              </>
-            )}
-          </span>
-        </span>
-        <span className={`tx-amount num ${r.type === 'ingreso' ? 'pos' : ''}`}>{i18n.signedEuros(r.amount, r.type)}</span>
-        <div className="fixed-actions">
-          {canPay && (
-            <button className="btn btn-small btn-brand" aria-label={t(r.type === 'ingreso' ? 'upcoming.receivedAria' : 'upcoming.paidAria', { name })} onClick={() => void confirm(r)}>
-              <Icon name="check" size={16} /> {t(r.type === 'ingreso' ? 'upcoming.received' : 'upcoming.paid')}
-            </button>
-          )}
-          {r.active ? (
-            <button className="btn btn-small" onClick={() => void stop(r)}>
-              <Icon name="pause" size={16} /> {t('fixed.stop')}
-            </button>
-          ) : (
-            <button className="btn btn-small" onClick={() => void resume(r)}>
-              <Icon name="repeat" size={16} /> {t('fixed.resume')}
-            </button>
-          )}
-        </div>
+  const ruleRow = (r: RecurringRule) => (
+    <div key={r.id} className="fixed-row">
+      <CategoryIcon id={r.categoryId} />
+      <span className="tx-text">
+        <b>{nameOf(r)}</b>
+        <span>{t('fixed.every', { day: r.dayOfMonth })}</span>
+      </span>
+      <span className={`tx-amount num ${r.type === 'ingreso' ? 'pos' : 'neg'}`}>{i18n.signedEuros(r.amount, r.type)}</span>
+      <div className="fixed-actions">
+        {r.active ? (
+          <button className="btn btn-small" onClick={() => void stop(r)}>
+            <Icon name="pause" size={16} /> {t('fixed.stop')}
+          </button>
+        ) : (
+          <button className="btn btn-small" onClick={() => void resume(r)}>
+            <Icon name="repeat" size={16} /> {t('fixed.resume')}
+          </button>
+        )}
       </div>
-    );
-  };
+    </div>
+  );
+  const occList = (list: Occurrence[]) => (
+    <div className="upcoming-list">
+      {list.map((o) => (
+        <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
+      ))}
+    </div>
+  );
 
-  const expenses = active.filter((r) => r.type === 'gasto');
-  const incomes = active.filter((r) => r.type === 'ingreso');
   return (
     <SubPage title={t('fixed.pageTitle')} onClose={onClose}>
       <div className="stack">
         {!data.recurring.length && (
           <Card>
             <p className="empty">{t('upcoming.empty')}</p>
-            <button className="btn btn-brand btn-block" onClick={onAdd}>
-              <Icon name="plus" size={17} /> {t('upcoming.addFirst')}
-            </button>
           </Card>
         )}
-        {expenses.length > 0 && <Card title={t('fixed.expenses')}><div className="fixed-list">{expenses.map(row)}</div></Card>}
-        {incomes.length > 0 && <Card title={t('fixed.incomes')}><div className="fixed-list">{incomes.map(row)}</div></Card>}
-        {stopped.length > 0 && <Card title={t('fixed.stoppedTitle')}><div className="fixed-list">{stopped.map(row)}</div></Card>}
-        {data.recurring.length > 0 && (
-          <button className="btn btn-block" onClick={onAdd}>
-            <Icon name="plus" size={17} /> {t('upcoming.addFirst')}
-          </button>
+        {due.length > 0 && (
+          <Card className="card-primary" title={t('fixed.pendingTitle')} subtitle={t('fixed.pendingSub')}>
+            {occList(due)}
+          </Card>
         )}
+        {planned.length > 0 && <Card title={t('fixed.plannedTitle')}>{occList(planned)}</Card>}
+        {active.length > 0 && (
+          <Card title={t('fixed.rulesTitle')}>
+            <div className="fixed-list">{active.map(ruleRow)}</div>
+          </Card>
+        )}
+        {stopped.length > 0 && (
+          <Card title={t('fixed.stoppedTitle')}>
+            <div className="fixed-list">{stopped.map(ruleRow)}</div>
+          </Card>
+        )}
+        <button className="btn btn-block" onClick={onAdd}>
+          <Icon name="plus" size={17} /> {t('upcoming.addFirst')}
+        </button>
         <p className="note">{t('fixed.note')}</p>
       </div>
+      {confirming && <ConfirmFixedDialog occurrence={confirming} onClose={() => setConfirming(null)} />}
     </SubPage>
   );
 }

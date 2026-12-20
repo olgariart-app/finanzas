@@ -1,47 +1,32 @@
-// Ingresos y gastos fijos: crear, parar y registrar los meses que falten.
-import { catchUp, createRule } from '../core/recurring';
+// Ingresos y gastos fijos: crear, parar, confirmar u omitir cada mes.
+// Desde la 0.11 nada se apunta solo: cada mes queda pendiente hasta confirmarlo.
+import { createRule, occurrenceTransaction } from '../core/recurring';
+import { confirmOccurrence, skipOccurrence, unskipOccurrence, type ConfirmError } from '../core/monthPlan';
 import { isValid, validateTransaction, type TransactionInput, type ValidationErrors } from '../core/transactions';
 import { toISODate } from '../core/dates';
-import { confirmOccurrence } from '../core/monthPlan';
-import type { RecurringRule, Transaction } from '../core/types';
+import type { Cents, ISODate, MonthKey, RecurringRule, Transaction } from '../core/types';
 import { db } from './db';
 import { getProfile } from './settingsRepo';
 import { newId } from './transactionsRepo';
 
-/**
- * Registra los movimientos de todas las reglas activas hasta hoy. Se llama al abrir la app y
- * al volver a ella. Cada mes tiene un id fijo y la regla guarda el último mes registrado: nunca
- * se duplica un mes ni vuelve un movimiento que se haya borrado.
- */
-export async function catchUpRecurring(now = new Date()): Promise<number> {
-  const today = toISODate(now);
-  return db().transaction('rw', db().recurring, db().transactions, async () => {
-    let added = 0;
-    for (const rule of await db().recurring.toArray()) {
-      const r = catchUp(rule, today);
-      if (!r.transactions.length) continue;
-      const existing = new Set((await db().transactions.bulkGet(r.transactions.map((t) => t.id))).filter(Boolean).map((t) => t!.id));
-      const fresh = r.transactions.filter((t) => !existing.has(t.id));
-      await db().transactions.bulkAdd(fresh);
-      await db().recurring.put(r.rule);
-      added += fresh.length;
-    }
-    return added;
-  });
-}
-
 export type RecurringResult = { ok: true; rule: RecurringRule; registered: number } | { ok: false; errors: ValidationErrors };
 
-/** Crea un ingreso o gasto fijo y registra ya los meses que correspondan hasta hoy. */
+/**
+ * Crea un ingreso o gasto fijo. Si la fecha elegida ya ha llegado, ese primer mes es un
+ * movimiento real (lo que se está apuntando) y se registra ya; los meses siguientes quedan
+ * pendientes hasta confirmarlos. Si la fecha es futura, solo queda la previsión.
+ */
 export async function addRecurring(input: TransactionInput, now = new Date()): Promise<RecurringResult> {
   const errors = validateTransaction(input, (await getProfile()).customSubcategories);
   if (!isValid(errors)) return { ok: false, errors };
-  const r = catchUp(createRule(input, newId(), now.toISOString()), toISODate(now));
+  const today = toISODate(now);
+  const rule = createRule(input, newId(), now.toISOString());
+  const first = input.date <= today ? [{ ...occurrenceTransaction(rule, rule.startMonth), date: input.date, createdAt: now.toISOString() }] : [];
   await db().transaction('rw', db().recurring, db().transactions, async () => {
-    await db().recurring.add(r.rule);
-    await db().transactions.bulkAdd(r.transactions);
+    await db().recurring.add(rule);
+    await db().transactions.bulkAdd(first);
   });
-  return { ok: true, rule: r.rule, registered: r.transactions.length };
+  return { ok: true, rule, registered: first.length };
 }
 
 /** Deja de repetir. Los movimientos ya registrados se mantienen. */
@@ -49,38 +34,44 @@ export async function stopRecurring(id: string): Promise<void> {
   await db().recurring.update(id, { active: false });
 }
 
-/** Vuelve a activar una regla parada (botón «Deshacer»). */
-export async function resumeRecurring(id: string, now = new Date()): Promise<void> {
+/** Vuelve a activar una regla parada (botón «Deshacer» o «Reanudar»). */
+export async function resumeRecurring(id: string): Promise<void> {
   await db().recurring.update(id, { active: true });
-  await catchUpRecurring(now);
 }
 
-export type ConfirmResult = { ok: true; transaction: Transaction; previous: RecurringRule } | { ok: false };
+export type ConfirmResult = { ok: true; transaction: Transaction } | { ok: false; error: ConfirmError };
 
 /**
- * Marca como pagado (o cobrado) ya el mes actual de un fijo. Registra el movimiento una sola
- * vez (id fijo del mes) y avanza la regla en la misma transacción: aunque se pulse dos veces o
- * se vuelva a abrir la app, no se duplica.
+ * Confirma un mes de un fijo: crea su movimiento real con la fecha y el importe indicados.
+ * Se comprueba dentro de la transacción, así un segundo toque no lo duplica.
  */
-export async function confirmRecurring(ruleId: string, now = new Date()): Promise<ConfirmResult> {
+export async function confirmRecurring(ruleId: string, month: MonthKey, input: { date: ISODate; amount: Cents | null }, now = new Date()): Promise<ConfirmResult> {
   return db().transaction('rw', db().recurring, db().transactions, async () => {
     const rule = await db().recurring.get(ruleId);
-    if (!rule) return { ok: false as const };
-    const today = toISODate(now);
+    if (!rule) return { ok: false as const, error: 'notPending' as const };
     const mine = await db().transactions.where('id').startsWith(`fijo:${rule.id}:`).toArray();
-    const r = confirmOccurrence(rule, mine, today, now.toISOString());
-    if (!r) return { ok: false as const };
+    const r = confirmOccurrence(rule, month, mine, input, toISODate(now), now.toISOString());
+    if (!r.ok) return r;
     await db().transactions.add(r.transaction);
-    await db().recurring.put(r.rule);
-    return { ok: true as const, transaction: r.transaction, previous: rule };
+    return { ok: true as const, transaction: r.transaction };
   });
 }
 
-/** Deshace «Marcar como pagado»: quita ese movimiento y deja la regla como estaba. */
-export async function undoConfirmRecurring(transactionId: string, previous: RecurringRule): Promise<void> {
-  await db().transaction('rw', db().recurring, db().transactions, async () => {
-    await db().transactions.delete(transactionId);
-    const cur = await db().recurring.get(previous.id);
-    if (cur) await db().recurring.put({ ...cur, generatedThrough: previous.generatedThrough });
+/** Deshace una confirmación: quita ese movimiento y el mes vuelve a quedar pendiente. */
+export const undoConfirmRecurring = (transactionId: string) => db().transactions.delete(transactionId);
+
+/** «Omitir este mes»: no se produjo; deja de estar pendiente. */
+export async function skipRecurring(ruleId: string, month: MonthKey): Promise<void> {
+  await db().transaction('rw', db().recurring, async () => {
+    const r = await db().recurring.get(ruleId);
+    if (r) await db().recurring.put(skipOccurrence(r, month));
   });
 }
+
+export async function unskipRecurring(ruleId: string, month: MonthKey): Promise<void> {
+  await db().transaction('rw', db().recurring, async () => {
+    const r = await db().recurring.get(ruleId);
+    if (r) await db().recurring.put(unskipOccurrence(r, month));
+  });
+}
+

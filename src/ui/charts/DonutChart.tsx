@@ -1,4 +1,6 @@
 // Anillo de reparto. Colores sólidos por segmento; textos con los colores del tema.
+// Sin datos: anillo gris neutro. Una sola categoría: anillo completo de su color (un arco SVG no
+// puede dar la vuelta entera, por eso se dibuja como círculo). Varias: un segmento por categoría.
 import { COLORS } from '../../styles/palette';
 
 export type Slice = { label: string; value: number; color: string };
@@ -8,15 +10,17 @@ export function DonutChart({ slices, center, caption }: { slices: Slice[]; cente
   const R = 58, r = 42, C = 70;
   const P = (rad: number, a: number) => `${C + rad * Math.cos(a)} ${C + rad * Math.sin(a)}`;
   let a0 = -Math.PI / 2;
-  const gap = slices.filter((s) => s.value > 0).length > 1 ? 0.025 : 0;
+  const visible = slices.filter((s) => s.value > 0);
+  const gap = visible.length > 1 ? 0.025 : 0;
+  const ring = (color: string) => <circle cx={C} cy={C} r={(R + r) / 2} fill="none" style={{ stroke: color }} strokeWidth={R - r} />;
   return (
     <svg viewBox="0 0 140 140" className="chart" role="img" aria-label={`${caption}: ${center}`}>
-      {total <= 0 ? (
-        <circle cx={C} cy={C} r={(R + r) / 2} fill="none" style={{ stroke: COLORS.gray100 }} strokeWidth={R - r} />
+      {total <= 0 || visible.length === 0 ? (
+        ring(COLORS.gray100)
+      ) : visible.length === 1 ? (
+        ring(visible[0].color)
       ) : (
-        slices
-          .filter((s) => s.value > 0)
-          .map((s) => {
+        visible.map((s) => {
             const sweep = (s.value / total) * Math.PI * 2;
             const a1 = a0 + Math.max(0.0001, sweep - gap);
             const large = a1 - a0 > Math.PI ? 1 : 0;
