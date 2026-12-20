@@ -2,6 +2,7 @@
 // lateral, fondo ambiental y paneles globales.
 import { useEffect, useState } from 'react';
 import { toISODate } from '../core/dates';
+import { emptyFilter, type TxFilter } from '../core/search';
 import type { ISODate, Transaction } from '../core/types';
 import { catchUpRecurring } from '../data';
 import { requestPersistentStorage } from '../platform/files';
@@ -21,6 +22,7 @@ import { GoalsScreen } from './screens/GoalsScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
+import { SearchPage } from './screens/SearchPage';
 
 export function App() {
   return (
@@ -39,7 +41,9 @@ function Shell() {
   const [visible, setVisible] = useState<Screen>(screen);
   const now = useNow();
   const [editing, setEditing] = useState<Transaction | null>(null);
-  const [adding, setAdding] = useState<ISODate | null>(null);
+  const [adding, setAdding] = useState<{ date: ISODate; fixed: boolean } | null>(null);
+  const [search, setSearch] = useState<TxFilter | null>(null);
+  const openSearch = (patch: Partial<TxFilter> = {}) => setSearch({ ...emptyFilter(now), ...patch });
   useEffect(() => void requestPersistentStorage().catch(() => undefined), []);
   // Al volver a la app otro día, se apuntan los ingresos y gastos fijos que toquen.
   useEffect(() => void catchUpRecurring(now).catch(() => undefined), [now]);
@@ -64,18 +68,19 @@ function Shell() {
         onVisible={setVisible}
         onSettle={(s) => s !== screen && go(s)}
         panels={{
-          home: <HomeScreen data={data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} />,
-          stats: <ProgressScreen data={data} now={now} />,
+          home: <HomeScreen data={data} now={now} onSelect={setEditing} onProfile={() => go('perfil')} onSearch={() => openSearch()} onAddFixed={() => setAdding({ date: toISODate(new Date()), fixed: true })} />,
+          stats: <ProgressScreen data={data} now={now} onSeeTransactions={openSearch} />,
           ahorro: <GoalsScreen data={data} now={now} />,
           cal: <CalendarScreen data={data} now={now} onSelect={setEditing} />,
           perfil: <ProfileScreen data={data} />,
         }}
       />
+      {search && <SearchPage data={data} now={now} initial={search} onSelect={setEditing} onClose={() => setSearch(null)} />}
       {editing && <EditTransactionSheet transaction={editing} profile={data.profile} onClose={() => setEditing(null)} />}
-      {adding && <AddSheet profile={data.profile} initialDate={adding} onClose={() => setAdding(null)} />}
+      {adding && <AddSheet profile={data.profile} initialDate={adding.date} initialFixed={adding.fixed} onClose={() => setAdding(null)} />}
       {/* El botón + para añadir movimientos solo está en Inicio. */}
       {visible === 'home' && !adding && !editing && (
-        <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding(toISODate(new Date()))}>
+        <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding({ date: toISODate(new Date()), fixed: false })}>
           <Icon name="plus" size={30} strokeWidth={2.2} />
         </button>
       )}

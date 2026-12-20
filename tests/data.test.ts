@@ -265,3 +265,23 @@ describe('actualizar la base de datos de la versión 2 a la 3', () => {
     expect(d.profile.customSubcategories).toEqual({ oci: ['Teatro'] });
   });
 });
+
+describe('marcar un fijo como pagado', () => {
+  it('registra una sola vez, no se duplica al volver a abrir y se puede deshacer', async () => {
+    const { addRecurring, catchUpRecurring, confirmRecurring, undoConfirmRecurring } = await import('../src/data/recurringRepo');
+    const r = await addRecurring({ type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, date: '2026-11-25', description: 'Alquiler' }, now);
+    if (!r.ok) throw new Error('no se creó');
+    expect(await db().transactions.count()).toBe(1); // noviembre
+    const c = await confirmRecurring(r.rule.id, now);
+    expect(c.ok).toBe(true);
+    expect((await confirmRecurring(r.rule.id, now)).ok).toBe(false); // segundo toque: nada
+    await catchUpRecurring(new Date(2026, 11, 28)); // llega el día 25
+    const ids = (await db().transactions.toArray()).map((t) => t.id).sort();
+    expect(ids).toEqual([`fijo:${r.rule.id}:2026-11`, `fijo:${r.rule.id}:2026-12`]);
+    expect((await db().transactions.get(`fijo:${r.rule.id}:2026-12`))?.date).toBe('2026-12-20');
+    if (!c.ok) return;
+    await undoConfirmRecurring(c.transaction.id, c.previous);
+    expect(await db().transactions.count()).toBe(1);
+    expect((await db().recurring.get(r.rule.id))?.generatedThrough).toBe('2026-11');
+  });
+});

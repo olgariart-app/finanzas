@@ -1,6 +1,7 @@
 // Progreso: estadísticas del mes y del año.
 import { useState } from 'react';
 import { nextMonth, previousMonth } from '../../core/dates';
+import type { TxFilter } from '../../core/search';
 import type { LiveState } from '../../data';
 import { PeriodNav, Segmented } from '../components/Controls';
 import { ScreenHeader } from '../components/Display';
@@ -8,7 +9,7 @@ import { useI18n } from '../i18n';
 import { MonthStats } from './stats/MonthStats';
 import { YearStats } from './stats/YearStats';
 
-export function ProgressScreen({ data, now }: { data: LiveState; now: Date }) {
+export function ProgressScreen({ data, now, onSeeTransactions }: { data: LiveState; now: Date; onSeeTransactions: (f: Partial<TxFilter>) => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const [scope, setScope] = useState<'m' | 'y'>('m');
@@ -33,7 +34,7 @@ export function ProgressScreen({ data, now }: { data: LiveState; now: Date }) {
         ]}
       />
       <PeriodNav label={scope === 'y' ? String(year) : i18n.monthYear(year, month)} onPrev={() => move(-1)} onNext={() => move(1)} />
-      {scope === 'm' ? <MonthStats data={data} year={year} month={month} now={now} /> : <YearStats data={data} year={year} now={now} />}
+      {scope === 'm' ? <MonthStats data={data} year={year} month={month} now={now} onSeeTransactions={onSeeTransactions} /> : <YearStats data={data} year={year} now={now} />}
     </main>
   );
 }

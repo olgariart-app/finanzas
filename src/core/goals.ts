@@ -85,3 +85,34 @@ export function goalProblem(g: SavingsGoal): string | null {
 export function annualGoalProgress(saved: Cents, goal: Cents): { progress: number; remaining: Cents; reached: boolean } {
   return { progress: Math.max(0, Math.min(1, ratio(saved, goal))), remaining: Math.max(0, goal - saved), reached: goal > 0 && saved >= goal };
 }
+
+/**
+ * Ritmo de un objetivo con fecha: compara lo ahorrado con lo que tocaría tener hoy si se
+ * ahorrase a ritmo constante desde que se creó hasta la fecha límite.
+ * - 'conseguido': ya se llegó a la cantidad.
+ * - 'en-linea': lo ahorrado llega a lo esperado (con un margen de 5 puntos).
+ * - 'retrasado': por debajo de lo esperado, o la fecha ya pasó.
+ * Devuelve null cuando no hay datos suficientes para opinar: sin fecha, con la fecha anterior
+ * a la creación o en la primera semana.
+ */
+export type GoalPace = { status: 'conseguido' | 'en-linea' | 'retrasado'; expected: number | null };
+
+export const PACE_TOLERANCE = 0.05;
+export const PACE_MIN_DAYS = 7;
+
+const dayIndex = (d: ISODate) => {
+  const { year, month, day } = parseISODate(d);
+  return Math.round(Date.UTC(year, month, day) / 86_400_000);
+};
+
+export function goalPace(g: SavingsGoal, today: ISODate): GoalPace | null {
+  if (g.saved >= g.target) return { status: 'conseguido', expected: null };
+  if (!g.targetDate) return null;
+  if (g.targetDate < today) return { status: 'retrasado', expected: 1 };
+  const start = dayIndex(g.createdAt.slice(0, 10));
+  const total = dayIndex(g.targetDate) - start;
+  const elapsed = dayIndex(today) - start;
+  if (total <= 0 || elapsed < PACE_MIN_DAYS) return null;
+  const expected = Math.min(1, elapsed / total);
+  return { status: ratio(g.saved, g.target) + PACE_TOLERANCE >= expected ? 'en-linea' : 'retrasado', expected };
+}

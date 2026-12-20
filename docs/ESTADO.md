@@ -10,6 +10,7 @@
 | — | Idiomas, modo oscuro, icono nuevo, cierre con X, fondos animados | 0.6.0 | Hecho |
 | — | Pestaña Ahorro, navegación lateral, perfil desplegable, Dark Soft, fondos | 0.7.0 | Hecho |
 | — | Perfil con ventanas, calendario y progreso simplificados, vidrio mate, colores | 0.8.0 | Hecho |
+| — | Disponible hasta fin de mes, próximos pagos, búsqueda, ritmo de objetivos, observaciones | 0.9.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -94,3 +95,25 @@
 - **Teclado**: ningún panel lo abre solo; aparece al tocar el campo.
 - **Panel de añadir**: deslizar a la izquierda o la derecha cambia entre ingreso y gasto.
 - **Pestañas**: sin parpadeo de la barra al pulsar una pestaña lejana.
+
+## Cambios de la 0.9.0
+
+- **Inicio · Hasta fin de mes** (dentro de la tarjeta de resumen): gastos fijos pendientes,
+  ingresos fijos previstos (si los hay), «Libre para gastar», gasto diario orientativo y días que
+  quedan. Botón (i) con la explicación y la cuenta con céntimos. Sin ingresos registrados ni
+  previstos muestra un aviso en lugar de una cifra.
+- **Inicio · Próximos pagos**: los tres siguientes gastos fijos con fecha y cuánto falta;
+  «Pagado» apunta ya el del mes actual (una sola vez, con deshacer). «Ver todos» abre la lista de
+  ingresos y gastos fijos: pagar, dejar de repetir y reanudar.
+- **Inicio · Buscar**: ventana con todos los movimientos, búsqueda por concepto (sin acentos ni
+  mayúsculas), periodo (este mes, mes anterior, este año, todos), tipo y, en «Más filtros»,
+  categoría e importe mínimo y máximo. Los filtros se combinan; recuento y totales; quitar filtros.
+- **Objetivos**: estado «En línea», «Por detrás» o «Alcanzado» con icono y texto, y lo que
+  tocaría llevar a estas alturas. Sin fecha no se opina del ritmo.
+- **Progreso (mes)**: «Lo más destacado» con hasta tres observaciones (gasto frente al mismo
+  tramo del mes anterior, ahorro, partida principal); las de gasto y partida abren sus
+  movimientos.
+- **Visual**: tarjetas algo más claras en oscuro; en claro, más separadas del fondo; la etiqueta
+  «fijo» más blanca en oscuro.
+- Datos: **sin cambios de estructura** (Dexie sigue en la versión 3 y la copia en el formato 3).
+  Todo lo nuevo se calcula a partir de los movimientos y las reglas fijas.
