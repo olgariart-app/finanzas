@@ -55,8 +55,8 @@ p { margin: 0; }
 .halo-a { --color: var(--amb-1); --x: -2%; --y: -2%; --size: 52vmax; --t: 58s; }
 .halo-b { --color: var(--amb-2); --x: 104%; --y: 22%; --size: 48vmax; --t: 66s; --delay: -20s; }
 .halo-c { --color: var(--amb-3); --x: 56%; --y: 14%; --size: 50vmax; --t: 72s; --delay: -35s; }
-.halo-d { --color: var(--amb-2); --x: -4%; --y: 66%; --size: 50vmax; --t: 80s; --delay: -10s; --o: 0.8; }
-.halo-e { --color: var(--amb-1); --x: 104%; --y: 86%; --size: 54vmax; --t: 70s; --delay: -45s; --o: 0.85; }
+.halo-d { --color: var(--amb-2); --x: -4%; --y: 62%; --size: 54vmax; --t: 80s; --delay: -10s; --o: 0.9; }
+.halo-e { --color: var(--amb-1); --x: 104%; --y: 84%; --size: 58vmax; --t: 70s; --delay: -45s; --o: 0.95; }
 .halo-f { --color: var(--amb-3); --x: 50%; --y: 78%; --size: 52vmax; --t: 76s; --delay: -28s; }
 /* Variaciones por pestaña: mismos colores, otra composición */
 .ambient[data-screen='stats'] .halo-a { --x: 96%; --y: -2%; }

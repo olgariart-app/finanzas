@@ -1,12 +1,11 @@
 // Calendario: vista mensual (intensidad de gasto por día y movimientos del día elegido) y
 // vista anual (resumen compacto de los doce meses con datos reales).
 import { useState } from 'react';
-import { daysInMonth, isoDate, monthsElapsed, nextMonth, previousMonth, toISODate, weekdayMondayFirst } from '../../core/dates';
-import { cumulativeSavings, dayTotals, monthlyActivity, monthlySummaries, mostActiveMonths, spendIntensity, summarize, sortRecentFirst } from '../../core/stats';
+import { daysInMonth, isoDate, nextMonth, previousMonth, toISODate, weekdayMondayFirst } from '../../core/dates';
+import { dayTotals, monthlyActivity, monthlySummaries, spendIntensity, summarize, sortRecentFirst } from '../../core/stats';
 import type { ISODate, Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
 import { COLORS, SPEND_SCALE } from '../../styles/palette';
-import { LineChart } from '../charts/LineChart';
 import { PeriodNav, Segmented } from '../components/Controls';
 import { Card, Kpi, ScreenHeader } from '../components/Display';
 import { TransactionList } from '../components/TransactionList';
@@ -117,12 +116,7 @@ function YearView({ data, now, year, onYear, onOpenMonth }: { data: LiveState; n
   const { t } = i18n;
   const months = monthlySummaries(data.transactions, data.profile, year, now);
   const activity = monthlyActivity(data.transactions, year);
-  const busiest = mostActiveMonths(activity);
   const total = summarize(data.transactions, data.profile, { year }, now);
-  const elapsed = monthsElapsed(year, now);
-  const cumulative = cumulativeSavings(months, elapsed);
-  // Escala común de las barras de balance: el mayor balance (en valor absoluto) del año.
-  const maxBalance = Math.max(1, ...months.map((m, i) => (activity[i] ? Math.abs(m.saved) : 0)));
   const hasData = activity.some((c) => c > 0);
 
   return (
@@ -139,44 +133,21 @@ function YearView({ data, now, year, onYear, onOpenMonth }: { data: LiveState; n
             {months.map((m, i) => {
               const active = activity[i] > 0;
               const name = i18n.capitalize(i18n.monthName(i));
+              const tone = !active ? 'is-empty' : m.saved < 0 ? 'is-neg' : 'is-pos';
               return (
                 <button
                   key={i}
-                  className={`year-month ${active ? '' : 'is-empty'} ${busiest.includes(i) ? 'is-busy' : ''}`}
+                  className={`year-month ${tone}`}
                   aria-label={active ? t('calYear.openMonth', { month: name, income: i18n.euros(m.income), spent: i18n.euros(m.spent), balance: i18n.euros(m.saved) }) : `${name}: ${t('calYear.noData')}`}
                   onClick={() => onOpenMonth(i)}
                 >
-                  <span className="year-month-name">
-                    {i18n.monthShort(i)}
-                    {busiest.includes(i) && <i className="busy-dot" aria-hidden="true" />}
-                  </span>
-                  {active ? (
-                    <>
-                      <span className="year-month-row pos num">+{i18n.eurosShort(m.income)}</span>
-                      <span className="year-month-row num">−{i18n.eurosShort(m.spent)}</span>
-                      <span className="balance-bar" aria-hidden="true">
-                        <i className={m.saved >= 0 ? 'up' : 'down'} style={{ width: `${(Math.abs(m.saved) / maxBalance) * 100}%` }} />
-                      </span>
-                      <b className={`num ${m.saved >= 0 ? 'pos' : 'neg'}`}>{m.saved >= 0 ? '+' : '−'}{i18n.eurosShort(Math.abs(m.saved))}</b>
-                    </>
-                  ) : (
-                    <span className="year-month-row muted">{t('calYear.noData')}</span>
-                  )}
+                  <span className="year-month-name">{i18n.monthShort(i)}</span>
+                  <b className="num">{active ? `${m.saved < 0 ? '−' : '+'}${i18n.eurosShort(Math.abs(m.saved))}` : '–'}</b>
                 </button>
               );
             })}
           </div>
-          {busiest.length > 0 && (
-            <p className="year-busy">
-              <i className="busy-dot" aria-hidden="true" /> {t('calYear.activeSub', { months: busiest.map((m) => i18n.monthName(m)).join(', ') })}
-            </p>
-          )}
         </Card>
-        {hasData && elapsed > 0 && (
-          <Card title={t('calYear.savedTitle')} subtitle={t('calYear.savedSub', { year })}>
-            <LineChart label={t('calYear.savedAria')} labels={Array.from({ length: 12 }, (_, i) => i18n.monthShort(i))} series={[{ values: cumulative, color: COLORS.sage, area: true, marker: true }]} />
-          </Card>
-        )}
       </div>
     </>
   );

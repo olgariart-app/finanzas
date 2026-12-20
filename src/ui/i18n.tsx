@@ -75,7 +75,7 @@ const PreferencesContext = createContext<Preferences>({ theme: 'light', setTheme
 export const useI18n = () => useContext(I18nContext);
 export const usePreferences = () => useContext(PreferencesContext);
 
-const THEME_COLOR: Record<Theme, string> = { light: '#FAFAF8', dark: '#171D1F' };
+const THEME_COLOR: Record<Theme, string> = { light: '#FAFAF8', dark: '#0F1416' };
 
 /** Aplica el tema y el idioma al documento (colores, fechas nativas, guiones al cortar palabras). */
 function applyToDocument(theme: Theme, lang: Language, ambient: AmbientPreset) {

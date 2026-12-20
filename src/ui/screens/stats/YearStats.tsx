@@ -9,7 +9,7 @@ import { LineChart } from '../../charts/LineChart';
 import { StackBar } from '../../charts/StackBar';
 import { Card, Legend } from '../../components/Display';
 import { useI18n } from '../../i18n';
-import { BudgetCard, SpendingDonut, SummaryKpis, TopSubcategories } from './shared';
+import { SpendingCard, SummaryKpis, TopSubcategories } from './shared';
 
 export function YearStats({ data, year, now }: { data: LiveState; year: number; now: Date }) {
   const i18n = useI18n();
@@ -84,8 +84,7 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
           ))}
         </div>
       </Card>
-      <BudgetCard title={t('budget.yearTitle')} subtitle={t('budget.yearSub', { amount: i18n.euros(s.budgetBase) })} lines={budgetLines(s, profile.allocation)} />
-      <SpendingDonut title={t('donut.yearTitle', { year })} s={s} share={real} />
+      <SpendingCard title={t('donut.yearTitle', { year })} s={s} share={real} lines={budgetLines(s, profile.allocation)} />
       {records && (
         <Card title={t('records.title')}>
           <div className="records num">

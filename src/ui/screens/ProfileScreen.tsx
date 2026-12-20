@@ -1,18 +1,18 @@
-// Perfil, organizado en secciones desplegables: perfil, apariencia e idioma, reparto del
-// presupuesto, fijos, subcategorías propias, datos e instalación.
+// Perfil: una lista de opciones; cada una abre su propia ventana (perfil, apariencia e
+// idioma, reparto del presupuesto, datos e instalación).
 import { useEffect, useState } from 'react';
-import { ALLOCATION_PRESETS, BUCKETS, INCOME_CATEGORY, allocationTotal } from '../../core/categories';
+import { ALLOCATION_PRESETS, BUCKETS, allocationTotal } from '../../core/categories';
 import { transactionsToCsv } from '../../core/csv';
 import { MAX_NAME } from '../../core/profile';
-import type { BucketId, CategoryId } from '../../core/types';
+import type { BucketId } from '../../core/types';
 import { LANGUAGES } from '../../i18n';
-import { addCustomSubcategory, deleteAllTransactions, exportBackup, removeCustomSubcategory, resumeRecurring, stopRecurring, undoLastChange, updateProfile, type LiveState } from '../../data';
+import { deleteAllTransactions, exportBackup, undoLastChange, updateProfile, type LiveState } from '../../data';
 import { shareOrDownload } from '../../platform/files';
 import { AMBIENT_PRESETS } from '../../platform/preferences';
 import { CATEGORY_COLOR } from '../../styles/palette';
-import { Accordion } from '../components/Accordion';
+import { MenuList } from '../components/MenuList';
+import { SubPage } from '../components/SubPage';
 import { Avatar } from '../components/Brand';
-import { CategoryIcon } from '../components/CategoryIcon';
 import { Segmented } from '../components/Controls';
 import { ScreenHeader } from '../components/Display';
 import { Icon } from '../components/Icon';
@@ -31,6 +31,7 @@ export function ProfileScreen({ data }: { data: LiveState }) {
   const p = data.profile;
   const [name, setName] = useState(p.name);
   const [sheet, setSheet] = useState<'import' | 'reset' | null>(null);
+  const [page, setPage] = useState<string | null>(null);
   useEffect(() => setName(p.name), [p.name]);
 
   const setPct = (id: BucketId, v: number) => void updateProfile({ allocation: { ...p.allocation, [id]: v } });
@@ -56,24 +57,24 @@ export function ProfileScreen({ data }: { data: LiveState }) {
     await deleteAllTransactions();
     toast(t('profile.allDeleted'), { label: t('common.undo'), run: () => void undoLastChange() });
   };
-  const rules = data.recurring.filter((r) => r.active);
-  const stop = async (id: string) => {
-    await stopRecurring(id);
-    toast(t('fixed.stopped'), { label: t('common.undo'), run: () => void resumeRecurring(id) });
-  };
-  const customGroups = [...BUCKETS.map((b) => b.id), INCOME_CATEGORY.id]
-    .map((id) => ({ id: id as CategoryId, items: p.customSubcategories[id as CategoryId] ?? [] }))
-    .filter((g) => g.items.length);
-  const removeSub = async (id: CategoryId, n: string) => {
-    await removeCustomSubcategory(id, n);
-    toast(t('profile.subsRemoved', { name: n }), { label: t('common.undo'), run: () => void addCustomSubcategory(id, n) });
-  };
-
   return (
     <main className="screen">
       <ScreenHeader kicker={t('profile.kicker')} title={t('profile.title')} />
-      <div className="acc-list">
-        <Accordion icon="user-round" title={t('profile.sectionProfile')} summary={name.trim() || t('profile.sectionProfileSub')}>
+      <MenuList
+        onOpen={setPage}
+        items={[
+          { id: 'profile', icon: 'user-round', title: t('profile.sectionProfile'), summary: name.trim() || t('profile.sectionProfileSub') },
+          { id: 'look', icon: 'palette', title: t('profile.sectionLook'), summary: t('profile.sectionLookSub') },
+          { id: 'budget', icon: 'chart-pie', title: t('profile.allocTitle'), summary: t('profile.sectionBudgetSub') },
+          { id: 'data', icon: 'database', title: t('profile.dataTitle'), summary: t('profile.sectionDataSub') },
+          { id: 'install', icon: 'smartphone', title: t('profile.installTitle'), summary: t('profile.sectionInstallSub') },
+        ]}
+      />
+      <p className="version">{t('profile.version', { version: __APP_VERSION__ })}</p>
+
+      {page === 'profile' && (
+        <SubPage title={t('profile.sectionProfile')} onClose={() => setPage(null)}>
+          <div className="card">
           <div className="profile-row">
             <Avatar name={name} />
             <div style={{ flex: 1 }}>
@@ -81,9 +82,12 @@ export function ProfileScreen({ data }: { data: LiveState }) {
               <input className="field" id="name" placeholder={t('profile.namePlaceholder')} maxLength={MAX_NAME} value={name} onChange={(e) => { setName(e.target.value); void updateProfile({ name: e.target.value }); }} />
             </div>
           </div>
-        </Accordion>
-
-        <Accordion icon="palette" title={t('profile.sectionLook')} summary={t('profile.sectionLookSub')}>
+          </div>
+        </SubPage>
+      )}
+      {page === 'look' && (
+        <SubPage title={t('profile.sectionLook')} onClose={() => setPage(null)}>
+          <div className="card">
           <p className="acc-label">{t('profile.theme')}</p>
           <div className="theme-picker" role="radiogroup" aria-label={t('profile.theme')}>
             {(['light', 'dark'] as const).map((th) => (
@@ -108,9 +112,12 @@ export function ProfileScreen({ data }: { data: LiveState }) {
               </button>
             ))}
           </div>
-        </Accordion>
-
-        <Accordion icon="chart-pie" title={t('profile.allocTitle')} summary={t('profile.sectionBudgetSub')}>
+          </div>
+        </SubPage>
+      )}
+      {page === 'budget' && (
+        <SubPage title={t('profile.allocTitle')} onClose={() => setPage(null)}>
+          <div className="card">
           {BUCKETS.map((b) => (
             <div className="slider" key={b.id}>
               <div>
@@ -133,50 +140,12 @@ export function ProfileScreen({ data }: { data: LiveState }) {
             <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.excel })}>40 · 20 · 10 · 10 · 10 · 10</button>
             <button className="chip" onClick={() => void updateProfile({ allocation: ALLOCATION_PRESETS.regla503020 })}>{t('profile.presetRule')}</button>
           </div>
-        </Accordion>
-
-        <Accordion icon="repeat" title={t('profile.fixedTitle')} summary={t('profile.sectionFixedSub')}>
-          {rules.length > 0 ? (
-            <div className="tx-list">
-              {rules.map((r) => (
-                <div className="rule" key={r.id}>
-                  <CategoryIcon id={r.categoryId} />
-                  <span className="rule-text">
-                    <b>{r.description || i18n.sub(r.subcategory)}</b>
-                    <span className="num">
-                      {i18n.signedEuros(r.amount, r.type)} · {t('profile.fixedEvery', { day: r.dayOfMonth })}
-                    </span>
-                  </span>
-                  <button className="btn" onClick={() => void stop(r.id)}>{t('profile.fixedStop')}</button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="muted acc-text-block">{t('profile.fixedEmpty')}</p>
-          )}
-        </Accordion>
-
-        <Accordion icon="tag" title={t('profile.subsTitle')} summary={t('profile.sectionSubsSub')}>
-          {customGroups.length > 0 ? (
-            customGroups.map((g) => (
-              <div key={g.id} className="sub-group">
-                <p className="label">{i18n.category(g.id)}</p>
-                <div className="chips">
-                  {g.items.map((n) => (
-                    <span key={n} className="chip chip-removable">
-                      {n}
-                      <button aria-label={t('profile.subsRemoveAria', { name: n })} onClick={() => void removeSub(g.id, n)}><Icon name="x" size={14} /></button>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="muted acc-text-block">{t('profile.subsEmpty')}</p>
-          )}
-        </Accordion>
-
-        <Accordion icon="database" title={t('profile.dataTitle')} summary={t('profile.sectionDataSub')}>
+          </div>
+        </SubPage>
+      )}
+      {page === 'data' && (
+        <SubPage title={t('profile.dataTitle')} onClose={() => setPage(null)}>
+          <div className="card">
           <p className="muted acc-text-block">{data.lastBackupAt ? t('profile.dataLast', { date: i18n.longDate(data.lastBackupAt.slice(0, 10)) }) : t('profile.dataNone')}</p>
           <div className="btn-grid">
             <button className="btn" onClick={() => void exportFile()}><Icon name="share" size={18} /><span>{t('profile.export')}</span></button>
@@ -184,18 +153,20 @@ export function ProfileScreen({ data }: { data: LiveState }) {
             <button className="btn" onClick={() => void exportCsv()}><Icon name="sheet" size={18} /><span>{t('profile.csv')}</span></button>
             <button className="btn btn-danger" onClick={() => setSheet('reset')}><Icon name="trash-2" size={18} /><span>{t('profile.deleteAll')}</span></button>
           </div>
-        </Accordion>
-
-        <Accordion icon="smartphone" title={t('profile.installTitle')} summary={t('profile.sectionInstallSub')}>
+          </div>
+        </SubPage>
+      )}
+      {page === 'install' && (
+        <SubPage title={t('profile.installTitle')} onClose={() => setPage(null)}>
+          <div className="card">
           <ol className="steps">
             <li>{i18n.rich('profile.install1')}</li>
             <li>{i18n.rich('profile.install2')}</li>
             <li>{i18n.rich('profile.install3')}</li>
           </ol>
-        </Accordion>
-        <p className="version">{t('profile.version', { version: __APP_VERSION__ })}</p>
-      </div>
-
+          </div>
+        </SubPage>
+      )}
       {sheet === 'import' && <ImportSheet onClose={() => setSheet(null)} />}
       {sheet === 'reset' && (
         <ConfirmSheet title={t('profile.resetTitle')} text={t('profile.resetText')} confirmLabel={t('profile.deleteAll')} onConfirm={() => void reset()} onClose={() => setSheet(null)} />

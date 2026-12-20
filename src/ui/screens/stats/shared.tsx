@@ -19,41 +19,30 @@ export function SummaryKpis({ s, incomeChange, spentChange, rateNote }: { s: Per
   );
 }
 
-export function BudgetCard({ title, subtitle, lines }: { title: string; subtitle: string; lines: BudgetLine[] }) {
+/**
+ * ¿En qué se va el dinero? + presupuesto por categoría, en una sola tarjeta: el anillo con el
+ * reparto de las salidas y, por partida, su parte del total y el gasto frente a lo previsto.
+ */
+export function SpendingCard({ title, s, share, lines }: { title: string; s: PeriodSummary; share: Record<string, number>; lines: BudgetLine[] }) {
   const i18n = useI18n();
+  const { t } = i18n;
+  const total = BUCKETS.reduce((a, b) => a + s.byBucket[b.id], 0);
   return (
-    <Card title={title} subtitle={subtitle}>
+    <Card className="card-primary" title={title} subtitle={t('spend.sub', { amount: i18n.euros(s.budgetBase) })}>
+      <div className="spend-donut">
+        <DonutChart slices={BUCKETS.map((b) => ({ label: i18n.category(b.id), value: s.byBucket[b.id], color: CATEGORY_COLOR[b.id] }))} center={i18n.eurosShort(total)} caption={t('donut.caption')} />
+      </div>
       {lines.map((l) => (
         <BarRow
           key={l.bucketId}
-          title={i18n.category(l.bucketId)}
+          icon={<i className="dot" style={{ background: CATEGORY_COLOR[l.bucketId] }} />}
+          title={<>{i18n.category(l.bucketId)} <span className="share">{t('spend.share', { pct: i18n.percent((share[l.bucketId] ?? 0) / 100) })}</span></>}
           value={`${i18n.euros(l.spent)} / ${i18n.euros(l.target)}`}
           fill={l.usage}
-          color={l.over ? COLORS.terracotta : CATEGORY_COLOR[l.bucketId]}
-          badge={l.over ? <span className="tag neg">{i18n.t('budget.over')}</span> : l.reached ? <span className="tag pos">{i18n.t('budget.reached')}</span> : undefined}
+          color={l.over ? COLORS.negative : CATEGORY_COLOR[l.bucketId]}
+          badge={l.over ? <span className="tag neg">{t('budget.over')}</span> : l.reached ? <span className="tag pos">{t('budget.reached')}</span> : undefined}
         />
       ))}
-    </Card>
-  );
-}
-
-export function SpendingDonut({ title, s, share }: { title: string; s: PeriodSummary; share: Record<string, number> }) {
-  const i18n = useI18n();
-  const total = BUCKETS.reduce((a, b) => a + s.byBucket[b.id], 0);
-  return (
-    <Card title={title} subtitle={i18n.t('donut.sub')}>
-      <div className="donut">
-        <DonutChart slices={BUCKETS.map((b) => ({ label: i18n.category(b.id), value: s.byBucket[b.id], color: CATEGORY_COLOR[b.id] }))} center={i18n.eurosShort(total)} caption={i18n.t('donut.caption')} />
-        <div className="donut-legend">
-          {BUCKETS.map((b) => (
-            <div key={b.id}>
-              <i className="dot" style={{ background: CATEGORY_COLOR[b.id] }} />
-              <span>{i18n.category(b.id)}</span>
-              <b className="num">{i18n.percent((share[b.id] ?? 0) / 100)}</b>
-            </div>
-          ))}
-        </div>
-      </div>
     </Card>
   );
 }

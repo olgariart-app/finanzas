@@ -1,6 +1,6 @@
 // Panel desplegable del botón +: gasto o ingreso, categoría, subcategoría (con «Añadir»),
 // descripción, fecha y opción de repetirlo cada mes. Cerrar (X, fondo o Esc) descarta lo escrito.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, type TouchEvent } from 'react';
 import { BUCKETS, subcategoriesOf } from '../../core/categories';
 import { parseAmount } from '../../core/money';
 import type { CategoryId, ISODate, Profile, TransactionType } from '../../core/types';
@@ -38,16 +38,34 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
   const [newSub, setNewSub] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);
-  useEffect(() => amountRef.current?.focus(), []);
 
   const chooseCategory = (c: CategoryId) => {
     setCategoryId(c);
     setSubcategory(subcategoriesOf(c, custom)[0]);
     setNewSub(null);
   };
+  const [slide, setSlide] = useState<'' | 'from-right' | 'from-left'>('');
   const chooseType = (x: TransactionType) => {
+    if (x === type) return;
+    setSlide(x === 'ingreso' ? 'from-right' : 'from-left');
     setType(x);
     chooseCategory(x === 'ingreso' ? 'ing' : 'nec');
+  };
+  // Deslizar en horizontal cambia entre gasto (derecha) e ingreso (izquierda). No cuenta si
+  // el gesto empieza en un campo de texto o si es más vertical que horizontal.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const el = e.target as HTMLElement;
+    touch.current = el.closest('input, textarea, select') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    chooseType(dx < 0 ? 'ingreso' : 'gasto');
   };
   const saveSubcategory = async () => {
     const r = await addCustomSubcategory(categoryId, newSub ?? '');
@@ -69,7 +87,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
     const r = await addTransaction(input);
     if (!r.ok) {
       setError(`error.${Object.values(r.errors)[0] ?? 'generic'}` as MessageKey);
-      return amountRef.current?.focus();
+      return;
     }
     onClose();
     toast(`${i18n.signedEuros(r.transaction.amount, r.transaction.type)} · ${i18n.sub(r.transaction.subcategory)}`);
@@ -77,6 +95,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
 
   return (
     <Sheet title={t('add.title')} onClose={onClose}>
+      <div className={`swipe-area ${slide}`} key={type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onAnimationEnd={() => setSlide('')}>
       <Segmented label={t('add.typeLabel')} value={type} onChange={chooseType} options={[{ value: 'gasto', label: t('type.gasto') }, { value: 'ingreso', label: t('type.ingreso') }]} />
       <label className="amount">
         <input
@@ -117,7 +136,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
           </button>
         ) : (
           <div className="chip-input">
-            <input className="field" id="new-subcategory" autoFocus maxLength={24} placeholder={t('add.newSubPlaceholder')} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveSubcategory()} />
+            <input className="field" id="new-subcategory" maxLength={24} placeholder={t('add.newSubPlaceholder')} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveSubcategory()} />
             <button className="btn btn-brand" onClick={() => void saveSubcategory()}>{t('add.create')}</button>
           </div>
         )}
@@ -137,6 +156,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>
         {t(saveLabel(type, categoryId, fixed))}
       </button>
+      </div>
     </Sheet>
   );
 }

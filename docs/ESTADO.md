@@ -9,6 +9,7 @@
 | — | Botón +, fijos, subcategorías propias, diseño más vivo | 0.5.0 | Hecho |
 | — | Idiomas, modo oscuro, icono nuevo, cierre con X, fondos animados | 0.6.0 | Hecho |
 | — | Pestaña Ahorro, navegación lateral, perfil desplegable, Dark Soft, fondos | 0.7.0 | Hecho |
+| — | Perfil con ventanas, calendario y progreso simplificados, vidrio mate, colores | 0.8.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -71,3 +72,25 @@
 - **Progreso**: sin «Ritmo de gasto».
 - Comprobado: actualización real desde la 0.6.0 sin perder ni duplicar datos; 3 idiomas ×
   2 temas a 360, 393 y 1280 px sin desbordamientos; gestos táctiles.
+
+## Cambios de la 0.8.0
+
+- **Perfil**: lista de opciones; cada una abre su ventana a pantalla completa (Tu perfil,
+  Apariencia e idioma, Reparto del presupuesto, Tus datos, Instalar). Sin «Ingresos y gastos
+  fijos» ni «Tus subcategorías» (un fijo se sigue pudiendo parar desde el propio movimiento).
+- **Calendario anual**: cada mes muestra solo su ahorro (verde o rojo si es negativo); sin
+  marcas de actividad ni gráfico de ahorro acumulado.
+- **Progreso**: «¿En qué se va el dinero?» y el presupuesto por categoría en una sola tarjeta;
+  sin el gráfico por día de la semana.
+- **Colores**: verde y rojo (con texto del mismo tono más oscuro) para balances; el resto en
+  pastel brillante.
+- **Fondos**: más intensos, con la separación entre colores; opciones Turquesa y azul, Verde y
+  turquesa y Coral y naranja (Lavanda desaparece: quien la tuviera pasa a Turquesa). En oscuro,
+  fondo más oscuro entre los halos.
+- **Tarjetas de vidrio mate** en los dos temas (translúcidas, con desenfoque y grano fino).
+- **Modo oscuro**: casillas del calendario distinguibles del fondo de la tarjeta.
+- **Objetivos** (antes «Ahorro», con el mismo icono); la meta anual se cambia en una ventana
+  centrada.
+- **Teclado**: ningún panel lo abre solo; aparece al tocar el campo.
+- **Panel de añadir**: deslizar a la izquierda o la derecha cambia entre ingreso y gasto.
+- **Pestañas**: sin parpadeo de la barra al pulsar una pestaña lejana.
