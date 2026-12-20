@@ -50,3 +50,17 @@ e identificadores con el prefijo `v1-`.
 
 Se cargan una única vez en una base de datos vacía y llevan la marca `isSample`. Borrarlos
 no toca los movimientos propios y no vuelven a aparecer.
+
+## 10. Design system «Soft Minimal Premium» (fase 3)
+
+- Tokens en `src/styles/tokens.css` (CSS) y `src/styles/palette.ts` (gráficos SVG).
+- Base neutra; acentos con significado: salvia = positivo/ahorro/ingresos, terracota =
+  gastos y alertas, azul = informativo y Necesidades, amarillo = atención y Ocio, lavanda =
+  Formación. Inversión en gris oscuro. Las categorías solo se colorean en puntos, iconos y
+  gráficos, nunca en tarjetas.
+- Gradientes solo en el fondo (`.ambient`), con composición distinta por pantalla. El relleno
+  de los deslizadores es una barra sólida bajo el control, no un gradiente.
+- Instrument Serif para saludos, títulos y frases destacadas; Plus Jakarta Sans para cifras,
+  botones, formularios y texto.
+- Navegación por #hash (`#anadir`, `#progreso`, `#calendario`, `#perfil`) para que funcione
+  en GitHub Pages sin configuración de servidor.
