@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { buildBackup, checkBackup } from '../src/core/backup/format';
+import { DEFAULT_PROFILE } from '../src/core/profile';
+import { tx } from './helpers';
+
+const data = { profile: { ...DEFAULT_PROFILE, name: 'Olga' }, transactions: [tx('2026-03-01', 'ingreso', 'ing', 'Salario', 1800), tx('2026-03-02', 'gasto', 'nec', 'Alquiler', 600)] };
+
+describe('copia de seguridad', () => {
+  it('ida y vuelta sin perder nada', async () => {
+    const b = await buildBackup(data, '0.2.0', '2026-03-02T10:00:00.000Z');
+    const r = await checkBackup(JSON.stringify(b));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.data.transactions).toHaveLength(2);
+      expect(r.data.profile.name).toBe('Olga');
+      expect(r.summary).toMatchObject({ transactions: 2, firstDate: '2026-03-01', lastDate: '2026-03-02', fromLegacy: false });
+    }
+  });
+  it('detecta una copia modificada', async () => {
+    const b = await buildBackup(data, '0.2.0', '2026-03-02T10:00:00.000Z');
+    b.data.transactions[0].amount = 1;
+    const r = await checkBackup(JSON.stringify(b));
+    expect(r).toMatchObject({ ok: false });
+  });
+  it('rechaza lo que no es una copia', async () => {
+    expect((await checkBackup('hola')).ok).toBe(false);
+    expect((await checkBackup('{"a":1}')).ok).toBe(false);
+  });
+  it('rechaza copias de una versión más nueva', async () => {
+    const b = await buildBackup(data, '0.2.0', '2026-03-02T10:00:00.000Z');
+    expect((await checkBackup(JSON.stringify({ ...b, schemaVersion: 99 }))).ok).toBe(false);
+  });
+});
+
+describe('copias de la primera versión (un solo HTML)', () => {
+  const legacy = {
+    v: 1,
+    sample: false,
+    profile: { name: 'Olga', income: 1650, goal: 6000, pct: { nec: 40, oci: 20, for: 10, sal: 10, aho: 10, inv: 10 } },
+    tx: [
+      { id: 's0', date: '2026-01-01', type: 'ingreso', cat: 'ing', sub: 'Salario', amount: 1650, desc: 'Nómina', sample: 1 },
+      { id: 'mjx1abc', date: '2026-12-20', type: 'gasto', cat: 'oci', sub: 'Restaurantes', amount: 23.5, desc: 'Test', ts: 1797768000000 },
+    ],
+  };
+  it('se convierten a euros en céntimos y conservan todo', async () => {
+    const r = await checkBackup(JSON.stringify(legacy));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.summary).toMatchObject({ fromLegacy: true, transactions: 2, sampleTransactions: 1 });
+    expect(r.data.profile).toMatchObject({ name: 'Olga', monthlyIncome: 165_000, annualSavingsGoal: 600_000 });
+    const t = r.data.transactions.find((x) => x.description === 'Test')!;
+    expect(t).toMatchObject({ amount: 2350, categoryId: 'oci', subcategory: 'Restaurantes', type: 'gasto' });
+    expect(t.isSample).toBeUndefined();
+  });
+});
