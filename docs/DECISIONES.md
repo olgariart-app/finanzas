@@ -168,3 +168,37 @@ marca) son pastel brillantes e iguales en los dos temas.
 
 Ningún panel ni ventana enfoca un campo al abrirse: en el iPhone el teclado solo aparece al
 tocar el campo.
+
+## 26. «Libre para gastar» (0.9.0)
+
+Libre = lo que te queda del mes (ingresos − gastos − lo apartado a ahorro e inversión)
++ ingresos fijos del mes aún no llegados − gastos fijos del mes aún no apuntados. Un mes de un
+fijo cuenta como pendiente solo si es posterior al último mes registrado de la regla y no existe
+su movimiento (id fijo), así nunca se descuenta dos veces. El dinero de los objetivos no cuenta.
+Sin ingresos registrados ni previstos no se da cifra. Va dentro de la tarjeta de resumen para no
+añadir otra tarjeta.
+
+## 27. Pagar un fijo antes de su fecha sin cambiar la estructura
+
+«Pagado» registra el mes actual con su id fijo (`fijo:<regla>:<mes>`) y la fecha de hoy, y avanza
+`generatedThrough` en la misma transacción. Así el estado «pagado / pendiente» se deduce de los
+datos existentes: no hace falta un campo nuevo, ni versión de Dexie, ni migración de copias.
+Deshacer borra ese movimiento y devuelve la regla a como estaba. Solo se puede adelantar el mes
+en curso.
+
+## 28. Búsqueda en una ventana, sin pestaña nueva
+
+Se abre desde «Últimos movimientos» y desde las observaciones de Progreso. Los filtros solo
+seleccionan; editar y borrar siguen siendo los de siempre.
+
+## 29. Ritmo de los objetivos
+
+Esperado = días desde que se creó el objetivo / días hasta la fecha. «En línea» si lo ahorrado
+llega a lo esperado con 5 puntos de margen. Sin fecha, con fecha anterior a la creación o en la
+primera semana no se muestra estado de ritmo (no hay datos suficientes).
+
+## 30. Observaciones del mes
+
+El gasto se compara con el mismo tramo del mes anterior (del día 1 a hoy si el mes está en
+curso). El ahorro solo se compara entre meses terminados; a mitad de mes se da el porcentaje
+«de momento». Bajar el gasto y ahorrar más son observaciones distintas.

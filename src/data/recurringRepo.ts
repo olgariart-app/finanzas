@@ -2,7 +2,8 @@
 import { catchUp, createRule } from '../core/recurring';
 import { isValid, validateTransaction, type TransactionInput, type ValidationErrors } from '../core/transactions';
 import { toISODate } from '../core/dates';
-import type { RecurringRule } from '../core/types';
+import { confirmOccurrence } from '../core/monthPlan';
+import type { RecurringRule, Transaction } from '../core/types';
 import { db } from './db';
 import { getProfile } from './settingsRepo';
 import { newId } from './transactionsRepo';
@@ -52,4 +53,34 @@ export async function stopRecurring(id: string): Promise<void> {
 export async function resumeRecurring(id: string, now = new Date()): Promise<void> {
   await db().recurring.update(id, { active: true });
   await catchUpRecurring(now);
+}
+
+export type ConfirmResult = { ok: true; transaction: Transaction; previous: RecurringRule } | { ok: false };
+
+/**
+ * Marca como pagado (o cobrado) ya el mes actual de un fijo. Registra el movimiento una sola
+ * vez (id fijo del mes) y avanza la regla en la misma transacción: aunque se pulse dos veces o
+ * se vuelva a abrir la app, no se duplica.
+ */
+export async function confirmRecurring(ruleId: string, now = new Date()): Promise<ConfirmResult> {
+  return db().transaction('rw', db().recurring, db().transactions, async () => {
+    const rule = await db().recurring.get(ruleId);
+    if (!rule) return { ok: false as const };
+    const today = toISODate(now);
+    const mine = await db().transactions.where('id').startsWith(`fijo:${rule.id}:`).toArray();
+    const r = confirmOccurrence(rule, mine, today, now.toISOString());
+    if (!r) return { ok: false as const };
+    await db().transactions.add(r.transaction);
+    await db().recurring.put(r.rule);
+    return { ok: true as const, transaction: r.transaction, previous: rule };
+  });
+}
+
+/** Deshace «Marcar como pagado»: quita ese movimiento y deja la regla como estaba. */
+export async function undoConfirmRecurring(transactionId: string, previous: RecurringRule): Promise<void> {
+  await db().transaction('rw', db().recurring, db().transactions, async () => {
+    await db().transactions.delete(transactionId);
+    const cur = await db().recurring.get(previous.id);
+    if (cur) await db().recurring.put({ ...cur, generatedThrough: previous.generatedThrough });
+  });
 }

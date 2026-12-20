@@ -14,7 +14,7 @@ import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { useI18n } from '../i18n';
 
-type Props = { profile: Profile; initialDate: ISODate; onClose: () => void };
+type Props = { profile: Profile; initialDate: ISODate; initialFixed?: boolean; onClose: () => void };
 
 function saveLabel(type: TransactionType, categoryId: CategoryId, fixed: boolean): MessageKey {
   if (type === 'ingreso') return fixed ? 'add.addIncomeFixed' : 'add.addIncome';
@@ -23,7 +23,7 @@ function saveLabel(type: TransactionType, categoryId: CategoryId, fixed: boolean
   return fixed ? 'add.addExpenseFixed' : 'add.addExpense';
 }
 
-export function AddSheet({ profile, initialDate, onClose }: Props) {
+export function AddSheet({ profile, initialDate, initialFixed = false, onClose }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
@@ -34,7 +34,7 @@ export function AddSheet({ profile, initialDate, onClose }: Props) {
   const [amountText, setAmountText] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(initialDate);
-  const [fixed, setFixed] = useState(false);
+  const [fixed, setFixed] = useState(initialFixed);
   const [newSub, setNewSub] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const amountRef = useRef<HTMLInputElement>(null);

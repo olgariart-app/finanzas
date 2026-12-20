@@ -36,7 +36,7 @@ function makeI18n(lang: Language) {
       });
     },
     /** Singular o plural: usa key.one / key.other. */
-    count: (base: 'cal.count', n: number) => t(n === 1 ? `${base}.one` : `${base}.other`, { n }),
+    count: (base: CountBase, n: number) => t(n === 1 ? `${base}.one` : `${base}.other`, { n }),
     capitalize,
     euros,
     /** Versión corta para espacios pequeños a partir de 10.000 €. */
@@ -85,6 +85,9 @@ function applyToDocument(theme: Theme, lang: Language, ambient: AmbientPreset) {
   root.lang = lang;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme]);
 }
+
+/** Claves con singular y plural (key.one / key.other). */
+type CountBase = MessageKey extends infer K ? (K extends `${infer B}.one` ? B : never) : never;
 
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(readTheme);

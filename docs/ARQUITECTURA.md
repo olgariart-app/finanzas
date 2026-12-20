@@ -8,7 +8,8 @@ platform (archivos, actualizaciones) lo usa ui
 styles   (design system) lo usa ui
 ```
 
-- **core**: funciones puras. Recibe datos y devuelve resultados. Todas las fórmulas
+- **core**: funciones puras (`stats`, `monthPlan` para lo libre hasta fin de mes y los
+  próximos pagos, `search`, `insights`, `goals`…). Recibe datos y devuelve resultados. Todas las fórmulas
   financieras viven aquí y solo aquí.
 - **data**: la única capa que conoce la base de datos. Expone repositorios y servicios
   (añadir movimiento, copia de seguridad, restaurar…).

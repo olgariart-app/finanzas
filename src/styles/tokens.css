@@ -74,15 +74,17 @@
   /* Volumen: borde de luz arriba, canto inferior y sombra en capas (aspecto 3D suave) */
   --shadow-card:
     inset 0 1px 0 var(--edge-light),
-    0 1px 2px rgb(var(--shadow-rgb) / 0.06),
-    0 6px 16px -8px rgb(var(--shadow-rgb) / 0.14),
-    0 18px 36px -20px rgb(var(--shadow-rgb) / 0.22);
+    0 0 0 1px rgb(var(--shadow-rgb) / 0.035),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.10),
+    0 8px 18px -8px rgb(var(--shadow-rgb) / 0.22),
+    0 22px 40px -18px rgb(var(--shadow-rgb) / 0.34);
   /* Tarjetas con información financiera principal: un poco más de presencia */
   --shadow-card-primary:
     inset 0 1px 0 var(--edge-light),
-    0 1px 2px rgb(var(--shadow-rgb) / 0.08),
-    0 8px 20px -8px rgb(var(--shadow-rgb) / 0.18),
-    0 24px 44px -22px rgb(var(--shadow-rgb) / 0.30);
+    0 0 0 1px rgb(var(--shadow-rgb) / 0.04),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.12),
+    0 10px 22px -8px rgb(var(--shadow-rgb) / 0.26),
+    0 28px 48px -20px rgb(var(--shadow-rgb) / 0.42);
   --shadow-pressed: inset 0 2px 4px rgb(var(--shadow-rgb) / 0.10), inset 0 -1px 0 var(--edge-light);
   --shadow-float: inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--shadow-rgb) / 0.08), 0 18px 40px -12px rgb(var(--shadow-rgb) / 0.35);
   --shadow-brand: inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.12), 0 10px 24px -6px rgb(16 165 165 / 0.6);
@@ -109,8 +111,8 @@
   --spend-3: #ff8f78;
   --day-bg: #eef1f4; /* casillas del calendario */
   /* Vidrio mate de las tarjetas: superficie translúcida + desenfoque del fondo + grano fino */
-  --glass: rgb(255 255 255 / 0.74);
-  --glass-primary: rgb(255 255 255 / 0.84);
+  --glass: rgb(255 255 255 / 0.80);
+  --glass-primary: rgb(255 255 255 / 0.88);
   --glass-blur: blur(22px) saturate(1.6);
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --backdrop: rgb(24 32 56 / 0.38);
@@ -124,12 +126,12 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0f1416; /* más oscuro entre los halos: las tarjetas destacan más */
-  --surface: #293538; /* tarjetas */
-  --surface-primary: #2d3a3d; /* tarjetas con balances, ingresos y gastos */
-  --surface-muted: #303d40; /* elementos dentro de las tarjetas */
+  --surface: #313f42; /* tarjetas */
+  --surface-primary: #354447; /* tarjetas con balances, ingresos y gastos */
+  --surface-muted: #3a494c; /* elementos dentro de las tarjetas */
   --surface-base: #222b2e; /* barra de pestañas y paneles */
   --field: #222b2e;
-  --card-border: #3b4a4d;
+  --card-border: #46575a;
   --text: #f2f4f2;
   --text-secondary: #aab5b5;
   --text-muted: #7f8d8d;
@@ -137,6 +139,8 @@
   --brand: #65d3c7;
   --brand-strong: #8fe3da;
   --brand-soft: #1f4442;
+  --badge-fixed-fg: #f4fbfa; /* «Fijo» más legible en oscuro */
+  --badge-fixed-bg: #2b5d59;
   --gold: #d6b77d;
   --sage-text: #5bd69a;
   --terracotta-text: #ff7c78;
@@ -148,16 +152,16 @@
   --strong-bg: #f2f4f2;
   --strong-fg: #171d1f;
   --on-brand: #0f2422;
-  --raised: #3d4c50;
+  --raised: #4a5b5f;
   --tag-pos-bg: #1c3d2f;
   --tag-neg-bg: #4a2624;
   --spend-0: #4b3632;
   --spend-1: #6e4136;
   --spend-2: #9a5a46;
   --spend-3: #ff8f78;
-  --day-bg: #3c4d51;
-  --glass: rgb(38 50 53 / 0.72);
-  --glass-primary: rgb(44 58 61 / 0.82);
+  --day-bg: #485a5e;
+  --glass: rgb(49 63 66 / 0.80);
+  --glass-primary: rgb(55 70 73 / 0.88);
   --glass-blur: blur(22px) saturate(1.4);
   --backdrop: rgb(0 0 0 / 0.55);
   --shadow-card: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--shadow-rgb) / 0.5), 0 10px 24px -12px rgb(var(--shadow-rgb) / 0.7);
