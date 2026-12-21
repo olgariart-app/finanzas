@@ -1,6 +1,6 @@
 // Ingresos y gastos fijos: crear, parar, confirmar u omitir cada mes.
 // Desde la 0.11 nada se apunta solo: cada mes queda pendiente hasta confirmarlo.
-import { createRule, occurrenceTransaction } from '../core/recurring';
+import { changeRuleFrom, createRule, occurrenceTransaction, type RuleConfig } from '../core/recurring';
 import { confirmOccurrence, skipOccurrence, unskipOccurrence, type ConfirmError } from '../core/monthPlan';
 import { isValid, validateTransaction, type TransactionInput, type ValidationErrors } from '../core/transactions';
 import { toISODate } from '../core/dates';
@@ -17,7 +17,7 @@ export type RecurringResult = { ok: true; rule: RecurringRule; registered: numbe
  * pendientes hasta confirmarlos. Si la fecha es futura, solo queda la previsión.
  */
 export async function addRecurring(input: TransactionInput, now = new Date()): Promise<RecurringResult> {
-  const errors = validateTransaction(input, (await getProfile()).customSubcategories);
+  const errors = validateTransaction(input, (await getProfile()).categories);
   if (!isValid(errors)) return { ok: false, errors };
   const today = toISODate(now);
   const rule = createRule(input, newId(), now.toISOString());
@@ -75,3 +75,39 @@ export async function unskipRecurring(ruleId: string, month: MonthKey): Promise<
   });
 }
 
+
+export type EditRuleResult = { ok: true; rule: RecurringRule; previous: RecurringRule } | { ok: false; errors: ValidationErrors };
+
+/**
+ * Cambia un fijo desde un mes (incluido): nombre, importe, categoría, subcategoría y día. Los
+ * meses anteriores y los movimientos ya confirmados no cambian (decisión 38).
+ */
+export async function editRecurring(ruleId: string, from: MonthKey, cfg: RuleConfig): Promise<EditRuleResult> {
+  const rule = await db().recurring.get(ruleId);
+  if (!rule) return { ok: false, errors: { type: 'notFound' } };
+  const errors = validateTransaction(
+    { type: rule.type, categoryId: cfg.categoryId, subcategory: cfg.subcategory, amount: cfg.amount, date: '2000-01-01', description: cfg.description },
+    (await getProfile()).categories,
+    { keep: { categoryId: rule.categoryId, subcategory: rule.subcategory } },
+  );
+  if (!Number.isInteger(cfg.dayOfMonth) || cfg.dayOfMonth < 1 || cfg.dayOfMonth > 31) errors.date = 'invalidDate';
+  if (!isValid(errors)) return { ok: false, errors };
+  const next = changeRuleFrom(rule, from, { ...cfg, description: cfg.description.trim() });
+  await db().recurring.put(next);
+  return { ok: true, rule: next, previous: rule };
+}
+
+/** Vuelve a dejar una regla como estaba (deshacer una edición o un borrado). */
+export const restoreRecurring = (rule: RecurringRule) => db().recurring.put(rule);
+
+/**
+ * Elimina un fijo: desaparece la regla y con ella sus meses pendientes y previstos. Los
+ * movimientos ya confirmados se quedan (son historial real).
+ */
+export async function deleteRecurring(ruleId: string): Promise<RecurringRule | undefined> {
+  return db().transaction('rw', db().recurring, async () => {
+    const r = await db().recurring.get(ruleId);
+    if (r) await db().recurring.delete(ruleId);
+    return r;
+  });
+}

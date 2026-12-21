@@ -6,8 +6,8 @@
 // - pendiente: en otro caso, desde el mes de inicio de la regla.
 // Las pendientes no cuentan en ningún total: solo el movimiento real, al confirmarlas.
 // Nada se guarda calculado: todo se deriva de los movimientos y las reglas.
-import { addMonths, monthKeyOf, occurrenceDate, occurrenceId, occurrenceTransaction } from './recurring';
-import { daysInMonth, isValidISODate, parseISODate } from './dates';
+import { addMonths, configAt, monthKeyOf, occurrenceDate, occurrenceId, occurrenceTransaction, type RuleConfig } from './recurring';
+import { daysBetweenISO, financialMonthOf, isValidISODate, parseISODate, periodRange } from './dates';
 import { MAX_AMOUNT } from './transactions';
 import { summarize } from './stats';
 import type { Cents, ISODate, ISODateTime, MonthKey, Profile, RecurringRule, Transaction } from './types';
@@ -18,6 +18,8 @@ export type Occurrence = {
   date: ISODate;
   /** Días hasta la fecha prevista (0 = hoy; negativo = ya pasó y sigue sin confirmar). */
   daysUntil: number;
+  /** Configuración de ese mes (importe, nombre, categoría…), que puede haber cambiado. */
+  config: RuleConfig;
 };
 
 const dayNumber = (d: ISODate) => {
@@ -49,12 +51,12 @@ export function pendingOccurrences(rule: RecurringRule, today: ISODate, lastMont
   for (let k = firstOpenMonth(rule); k <= lastMonth; k = addMonths(k, 1)) {
     if (!isPending(rule, k, registered)) continue;
     const date = occurrenceDate(rule, k);
-    out.push({ rule, month: k, date, daysUntil: daysBetween(today, date) });
+    out.push({ rule, month: k, date, daysUntil: daysBetween(today, date), config: configAt(rule, k) });
   }
   return out;
 }
 
-const byDate = (a: Occurrence, b: Occurrence) => a.date.localeCompare(b.date) || a.rule.description.localeCompare(b.rule.description);
+const byDate = (a: Occurrence, b: Occurrence) => a.date.localeCompare(b.date) || a.config.description.localeCompare(b.config.description);
 
 /** Pendientes por fecha: las atrasadas primero, después las de este mes y las del siguiente. */
 export function upcomingOccurrences(rules: readonly RecurringRule[], txs: readonly Transaction[], today: ISODate, type: 'gasto' | 'ingreso' | 'all' = 'all'): Occurrence[] {
@@ -92,26 +94,31 @@ export type MonthPlan = {
   status: 'ok' | 'justo' | 'sin-datos';
 };
 
+/** Mes financiero en curso (según el día de inicio del perfil). */
+export const currentPeriod = (today: ISODate, startDay: number) => financialMonthOf(today, startDay);
+
 export function monthPlan(txs: readonly Transaction[], rules: readonly RecurringRule[], profile: Profile, today: ISODate): MonthPlan {
-  const { year, month, day } = parseISODate(today);
-  const s = summarize(txs, profile, { year, month }, new Date(year, month, day));
+  const { year, month } = currentPeriod(today, profile.monthStartDay);
+  const { from, to } = periodRange({ year, month }, profile.monthStartDay);
+  const t = parseISODate(today);
+  const s = summarize(txs, profile, { year, month }, new Date(t.year, t.month, t.day));
   const registered = registeredIds(txs);
-  const k = monthKeyOf(year, month);
+  const lastMonth = monthOf(to); // los fijos del periodo pueden caer en el mes siguiente si no empieza el día 1
   let expectedIncome = 0;
   let pendingFixed = 0;
   let pendingCount = 0;
   for (const r of rules)
-    for (const o of pendingOccurrences(r, today, k, registered)) {
-      if (o.month !== k) continue; // los meses anteriores sin confirmar no son de este mes
-      if (o.rule.type === 'ingreso') expectedIncome += o.rule.amount;
+    for (const o of pendingOccurrences(r, today, lastMonth, registered)) {
+      if (o.date < from || o.date >= to) continue; // solo los de este periodo
+      if (o.rule.type === 'ingreso') expectedIncome += o.config.amount;
       else {
-        pendingFixed += o.rule.amount;
+        pendingFixed += o.config.amount;
         pendingCount++;
       }
     }
   const available = s.left + expectedIncome;
   const margin = available - pendingFixed;
-  const daysLeft = daysInMonth(year, month) - day + 1;
+  const daysLeft = daysBetweenISO(today, to);
   const noData = s.income === 0 && expectedIncome === 0;
   return {
     balance: s.left,

@@ -35,6 +35,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,webmanifest}'],
+        // Extras opcionales de jsPDF que la app no usa (HTML y SVG a PDF): no se guardan para usar sin conexión.
+        globIgnores: ['**/html2canvas-*.js', '**/purify.es-*.js', '**/index.es-*.js'],
         skipWaiting: true,
         clientsClaim: true,
       },

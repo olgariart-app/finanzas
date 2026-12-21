@@ -38,3 +38,35 @@ export function monthsElapsed(year: number, now: Date): number {
 export const previousMonth = (year: number, month: number) => (month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 });
 export const nextMonth = (year: number, month: number) => (month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 });
 
+
+/** Suma días a una fecha. */
+export function addDays(d: ISODate, n: number): ISODate {
+  const { year, month, day } = parseISODate(d);
+  return toISODate(new Date(year, month, day + n));
+}
+
+/**
+ * Rango de un periodo [desde, hasta) con el mes financiero empezando el día `startDay`.
+ * Con día 1 son los meses naturales. El mes «M» va del día `startDay` de M al día anterior del
+ * mismo día de M+1. El año, del día `startDay` de enero al de enero siguiente.
+ * Las fechas de los movimientos no cambian: solo a qué periodo pertenecen.
+ */
+export function periodRange(p: { year: number; month?: number }, startDay = 1): { from: ISODate; to: ISODate } {
+  const d = Math.min(28, Math.max(1, startDay));
+  if (p.month === undefined) return { from: isoDate(p.year, 0, d), to: isoDate(p.year + 1, 0, d) };
+  const n = nextMonth(p.year, p.month);
+  return { from: isoDate(p.year, p.month, d), to: isoDate(n.year, n.month, d) };
+}
+
+/** Mes financiero al que pertenece una fecha. */
+export function financialMonthOf(date: ISODate, startDay = 1): { year: number; month: number } {
+  const { year, month, day } = parseISODate(date);
+  return day >= startDay ? { year, month } : previousMonth(year, month);
+}
+
+/** Días entre dos fechas (to − from). */
+export function daysBetweenISO(from: ISODate, to: ISODate): number {
+  const a = parseISODate(from);
+  const b = parseISODate(to);
+  return Math.round((Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / 86_400_000);
+}

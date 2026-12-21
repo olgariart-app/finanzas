@@ -2,7 +2,6 @@
 // Lógica pura: no lee ni escribe en la base de datos.
 import { isValidISODate } from '../dates';
 import { normalizeProfile } from '../profile';
-import { BUCKET_IDS, INCOME_CATEGORY } from '../categories';
 import { ruleProblem } from '../recurring';
 import { goalProblem } from '../goals';
 import type { AppData, ISODateTime, Transaction } from '../types';
@@ -11,7 +10,7 @@ import { isLegacyBackup, fromLegacyBackup } from './legacy';
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 5; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas
+export const SCHEMA_VERSION = 6; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -74,7 +73,19 @@ export function normalizeData(d: Partial<AppData>): AppData {
     const { goalId: _drop, ...rest } = t;
     return rest;
   });
-  return { profile: normalizeProfile(d.profile), transactions, recurring: byId(d.recurring ?? []), goals };
+  const profile = normalizeProfile(d.profile);
+  // Ningún movimiento se queda sin categoría: si la suya no está en el perfil, se recupera con
+  // su id como nombre (no se pierde ni se reasigna nada sin que la persona lo decida).
+  for (const t of [...transactions, ...byId(d.recurring ?? [])]) {
+    let c = profile.categories.find((x) => x.id === t.categoryId);
+    if (!c) {
+      c = { id: t.categoryId, kind: t.type, name: t.categoryId, icon: null, color: null, isSaving: false, subcategories: [] };
+      profile.categories.push(c);
+      if (c.kind === 'gasto') profile.allocation[c.id] = 0;
+    }
+    if (!c.subcategories.some((s) => s.key === t.subcategory)) c.subcategories.push({ key: t.subcategory, name: null });
+  }
+  return { profile, transactions, recurring: byId(d.recurring ?? []), goals };
 }
 
 async function sha256Hex(text: string): Promise<string> {
@@ -106,13 +117,21 @@ export function backupFileName(d: Date): string {
 /** migrations[n] convierte datos de la versión n a la n + 1. */
 const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
   // 1 → 2: ingresos y gastos fijos (ninguno) y subcategorías propias (ninguna).
-  1: (d) => ({ ...d, recurring: d.recurring ?? [], profile: { ...d.profile!, customSubcategories: d.profile?.customSubcategories ?? {} } }),
+  1: (d) => ({ ...d, recurring: d.recurring ?? [] }),
   // 2 → 3: objetivos de ahorro (ninguno).
   2: (d) => ({ ...d, goals: d.goals ?? [] }),
   // 3 → 4: ahorro total opcional en el perfil (no indicado).
   3: (d) => ({ ...d, profile: { ...d.profile!, savingsBalance: d.profile?.savingsBalance ?? null, savingsBalanceDate: d.profile?.savingsBalanceDate ?? null } }),
   // 4 → 5: meses omitidos de los fijos (ninguno). Los movimientos no cambian (goalId es opcional).
   4: (d) => ({ ...d, recurring: (d.recurring ?? []).map((r) => ({ ...r, skipped: Array.isArray(r.skipped) ? r.skipped : [] })) }),
+  // 5 → 6: categorías como datos (las de serie + las subcategorías propias), preferencias
+  // financieras y foto (por defecto), objetivos sin finalizar y fijos sin cambios de importe.
+  5: (d) => ({
+    ...d,
+    profile: normalizeProfile(d.profile as Parameters<typeof normalizeProfile>[0]),
+    goals: (d.goals ?? []).map((g) => ({ ...g, finishedAt: g.finishedAt ?? null })),
+    recurring: (d.recurring ?? []).map((r) => ({ ...r, changes: Array.isArray(r.changes) ? r.changes : [] })),
+  }),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {
@@ -131,8 +150,7 @@ export function transactionProblem(t: Transaction): string | null {
   if (typeof t.id !== 'string' || !t.id) return 'sin identificador';
   if (!isValidISODate(t.date)) return `fecha no válida (${String(t.date)})`;
   if (t.type !== 'gasto' && t.type !== 'ingreso') return 'tipo no válido';
-  const cats = t.type === 'ingreso' ? [INCOME_CATEGORY.id] : BUCKET_IDS;
-  if (!(cats as readonly string[]).includes(t.categoryId)) return 'categoría no válida';
+  if (typeof t.categoryId !== 'string' || !t.categoryId) return 'categoría no válida';
   if (typeof t.subcategory !== 'string' || !t.subcategory) return 'sin subcategoría';
   if (!Number.isInteger(t.amount) || t.amount <= 0) return 'importe no válido';
   if (typeof t.description !== 'string') return 'descripción no válida';

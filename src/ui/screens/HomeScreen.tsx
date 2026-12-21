@@ -2,7 +2,8 @@
 // últimos movimientos (con acceso a buscar en todos). Añadir se hace con el botón +.
 import { useState } from 'react';
 import { toISODate } from '../../core/dates';
-import { isDue, monthPlan, upcomingOccurrences, type Occurrence } from '../../core/monthPlan';
+import { currentPeriod, isDue, monthPlan, upcomingOccurrences, type Occurrence } from '../../core/monthPlan';
+import { GOAL_CONTRIBUTION } from '../../core/categories';
 import { summarize, sortRecentFirst } from '../../core/stats';
 import type { Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
@@ -34,7 +35,11 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
   const pending = upcomingOccurrences(data.recurring, data.transactions, today);
   const upcoming = pending.slice(0, 3);
   const due = pending.filter(isDue);
-  const s = summarize(data.transactions, data.profile, { year: now.getFullYear(), month: now.getMonth() }, now);
+  const period = currentPeriod(today, data.profile.monthStartDay);
+  const s = summarize(data.transactions, data.profile, period, now);
+  // Ahorro neto = ingresos − todos los gastos, aportaciones a objetivos incluidas (decisión 37).
+  const toGoals = s.byBucket[GOAL_CONTRIBUTION.categoryId] ?? 0;
+  const otherSpent = s.spent + s.setAside - toGoals;
   const hasSamples = !data.sampleDismissed && data.transactions.some((x) => x.isSample);
   const name = data.profile.name.trim();
 
@@ -52,7 +57,7 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
             <BrandMark /> {t('app.name')}
           </span>
           <button onClick={onProfile} aria-label={t('tab.profile')}>
-            <Avatar name={name} />
+            <Avatar name={name} src={data.profile.avatar} />
           </button>
         </div>
         <h1 className="fit-title">{name ? t('home.helloName', { name }) : t('home.hello')}</h1>
@@ -69,8 +74,8 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
 
       <div className="stack">
         <Card className="summary">
-          <span className="label">{t('home.left', { month: i18n.capitalize(i18n.monthName(now.getMonth())) })}</span>
-          <p className="figure-xl num">{i18n.euros(s.left)}</p>
+          <span className="label">{t('home.net', { month: i18n.capitalize(i18n.monthName(period.month)) })}</span>
+          <p className={`figure-xl num ${s.saved < 0 ? 'neg' : ''}`}>{i18n.euros(s.saved)}</p>
           <div className="bar" role="img" aria-label={t('home.usedAria', { pct: i18n.percent(s.incomeUsed) })}>
             <i style={{ width: `${s.incomeUsed * 100}%`, background: COLORS.brand }} />
           </div>
@@ -81,11 +86,11 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
             </div>
             <div>
               <span className="label"><i className="dot" style={{ background: COLORS.terracotta }} />{t('kpi.spent')}</span>
-              <p className="figure">{i18n.euros(s.spent)}</p>
+              <p className="figure">{i18n.euros(otherSpent)}</p>
             </div>
             <div>
-              <span className="label"><i className="dot" style={{ background: COLORS.blue }} />{t('kpi.setAside')}</span>
-              <p className="figure">{i18n.euros(s.setAside)}</p>
+              <span className="label"><i className="dot" style={{ background: i18n.categoryColor(GOAL_CONTRIBUTION.categoryId) }} />{t('kpi.toGoals')}</span>
+              <p className="figure">{i18n.euros(toGoals)}</p>
             </div>
           </div>
 
@@ -170,7 +175,24 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
           </button>
         </div>
         <Card>
-          <TransactionList items={sortRecentFirst(data.transactions).slice(0, 8)} onSelect={onSelect} empty={t('home.empty')} />
+          {due.length > 0 && (
+            <div className="recent-pending">
+              <p className="recent-pending-title">
+                <i className="pending-dot" aria-hidden="true" /> {i18n.count('upcoming.pending', due.length)}
+              </p>
+              <div className="upcoming-list">
+                {due.slice(0, 4).map((o) => (
+                  <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
+                ))}
+              </div>
+              {due.length > 4 && (
+                <button className="link-btn" onClick={() => setFixedOpen(true)}>
+                  {t('upcoming.all')} <Icon name="chevron-right" size={16} />
+                </button>
+              )}
+            </div>
+          )}
+          <TransactionList items={sortRecentFirst(data.transactions).slice(0, 8)} onSelect={onSelect} empty={due.length ? '' : t('home.empty')} />
         </Card>
       </div>
 

@@ -4,8 +4,8 @@
 
 export type ShareResult = 'compartido' | 'descargado' | 'cancelado';
 
-export async function shareOrDownload(fileName: string, text: string, type = 'application/json'): Promise<ShareResult> {
-  const file = new File([text], fileName, { type });
+export async function shareOrDownload(fileName: string, content: string | Blob, type = 'application/json'): Promise<ShareResult> {
+  const file = new File([content], fileName, { type });
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
   if (nav.share && nav.canShare?.({ files: [file] })) {
     try {

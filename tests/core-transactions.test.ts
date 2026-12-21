@@ -1,3 +1,4 @@
+import { defaultCategories } from '../src/core/categories';
 import { describe, expect, it } from 'vitest';
 import { parseAmount } from '../src/core/money';
 import { createTransaction, isValid, validateTransaction } from '../src/core/transactions';
@@ -14,13 +15,15 @@ describe('importes', () => {
   ])('%s → %s', (text, cents) => expect(parseAmount(text)).toBe(cents));
 });
 
+const CATS = defaultCategories();
+
 describe('validación de movimientos', () => {
   const ok = { type: 'gasto' as const, categoryId: 'nec' as const, subcategory: 'Súper', amount: 1250, date: '2026-03-01', description: 'Compra' };
-  it('movimiento correcto', () => expect(isValid(validateTransaction(ok))).toBe(true));
-  it('sin cantidad', () => expect(validateTransaction({ ...ok, amount: null }).amount).toBeDefined());
-  it('categoría de ingreso en un gasto', () => expect(validateTransaction({ ...ok, categoryId: 'ing' }).categoryId).toBeDefined());
-  it('subcategoría de otra partida', () => expect(validateTransaction({ ...ok, subcategory: 'Fondos' }).subcategory).toBeDefined());
-  it('fecha imposible', () => expect(validateTransaction({ ...ok, date: '2026-02-30' }).date).toBeDefined());
+  it('movimiento correcto', () => expect(isValid(validateTransaction(ok, CATS))).toBe(true));
+  it('sin cantidad', () => expect(validateTransaction({ ...ok, amount: null }, CATS).amount).toBeDefined());
+  it('categoría de ingreso en un gasto', () => expect(validateTransaction({ ...ok, categoryId: 'ing' }, CATS).categoryId).toBeDefined());
+  it('subcategoría de otra partida', () => expect(validateTransaction({ ...ok, subcategory: 'Fondos' }, CATS).subcategory).toBeDefined());
+  it('fecha imposible', () => expect(validateTransaction({ ...ok, date: '2026-02-30' }, CATS).date).toBeDefined());
   it('crear recorta la descripción', () => expect(createTransaction({ ...ok, description: '  Compra  ' }, 'id1', '2026-03-01T10:00:00Z').description).toBe('Compra'));
 });
 

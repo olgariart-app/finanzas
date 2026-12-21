@@ -1,6 +1,6 @@
 // Editar o borrar un movimiento (con «Deshacer» al borrar). Los fijos se pueden dejar de repetir.
 import { useState } from 'react';
-import { BUCKETS, INCOME_CATEGORY, isGoalMovement, subcategoriesOf } from '../../core/categories';
+import { isGoalMovement, subcategoriesOf } from '../../core/categories';
 import { sortGoals } from '../../core/goals';
 import { toISODate } from '../../core/dates';
 import { parseAmount } from '../../core/money';
@@ -28,14 +28,16 @@ export function EditTransactionSheet({ transaction: tx, profile, goals: allGoals
   const [error, setError] = useState<MessageKey | null>(null);
   const [goalId, setGoalId] = useState<string | null>(tx.goalId ?? null);
   const [creatingGoal, setCreatingGoal] = useState(false);
-  const goals = sortGoals(allGoals);
+  // Los finalizados no reciben aportaciones nuevas, salvo el que ya tenía este movimiento.
+  const goals = sortGoals(allGoals.filter((g) => !g.finishedAt || g.id === tx.goalId));
   const [selCat, selSub] = cat.split('|') as [CategoryId, string];
   const goalMove = isGoalMovement(selCat, selSub);
   const today = toISODate(new Date());
-  const groups = (tx.type === 'ingreso' ? [INCOME_CATEGORY] : BUCKETS).map((g) => {
-    const subs = subcategoriesOf(g.id, profile.customSubcategories);
-    // La subcategoría que ya tiene el movimiento siempre aparece, aunque se haya quitado.
-    return { id: g.id, subcategories: g.id === tx.categoryId && !subs.includes(tx.subcategory) ? [...subs, tx.subcategory] : subs };
+  const list = profile.categories.filter((c) => c.kind === tx.type);
+  // La categoría y subcategoría que ya tiene el movimiento siempre aparecen, aunque ya no estén.
+  const groups = [...list.map((c) => c.id), ...(list.some((c) => c.id === tx.categoryId) ? [] : [tx.categoryId])].map((id) => {
+    const subs = subcategoriesOf(profile.categories, id);
+    return { id, subcategories: id === tx.categoryId && !subs.includes(tx.subcategory) ? [...subs, tx.subcategory] : subs };
   });
 
   const save = async () => {

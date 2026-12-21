@@ -1,7 +1,7 @@
 // Objetivos: meta anual, ahorros (iniciales, desde el inicio y total) y objetivos de ahorro.
 // Lo ahorrado en cada objetivo = lo que ya tenía + sus aportaciones − sus retiradas (movimientos).
 import { useState } from 'react';
-import { annualGoalProgress, goalMovements, goalPace, goalProgress, sortGoals, withContributions, type GoalPace } from '../../core/goals';
+import { activeGoals, annualGoalProgress, finishedGoals, goalMovements, goalPace, goalProgress, sortGoals, withContributions, type GoalPace } from '../../core/goals';
 import { savingsSummary, type SavingsSummary } from '../../core/savings';
 import { summarize } from '../../core/stats';
 import { toISODate } from '../../core/dates';
@@ -10,6 +10,8 @@ import type { LiveState } from '../../data';
 import { COLORS } from '../../styles/palette';
 import { Card, ScreenHeader } from '../components/Display';
 import { Icon } from '../components/Icon';
+import { useToast } from '../components/Feedback';
+import { finishGoal, reopenGoal } from '../../data';
 import { SubPage } from '../components/SubPage';
 import { TransactionList } from '../components/TransactionList';
 import { useI18n } from '../i18n';
@@ -24,11 +26,18 @@ export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveStat
   const saved = summarize(data.transactions, data.profile, { year }, now).saved;
   const yearGoal = data.profile.annualSavingsGoal;
   // Para mostrar: con sus aportaciones. Para editar se usa el guardado (data.goals).
-  const goals = sortGoals(withContributions(data.goals, data.transactions));
+  const goals = sortGoals(withContributions(activeGoals(data.goals), data.transactions));
+  const finished = finishedGoals(withContributions(data.goals, data.transactions));
+  const [showFinished, setShowFinished] = useState(false);
   const stored = (id: string) => data.goals.find((g) => g.id === id)!;
   const [history, setHistory] = useState<SavingsGoal | null>(null);
   const sav = savingsSummary(data.profile, data.transactions, data.goals);
   const yp = annualGoalProgress(saved, yearGoal);
+  const toast = useToast();
+  const finish = async (g: SavingsGoal) => {
+    await finishGoal(g.id);
+    toast(t('goals.finished', { name: g.name }), { label: t('common.undo'), run: () => void reopenGoal(g.id) });
+  };
 
   return (
     <main className="screen">
@@ -109,14 +118,56 @@ export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveStat
                   <Icon name="plus" size={17} /> {t('goals.contribute')}
                 </button>
               </div>
+              {p.reached && (
+                <button className="btn btn-brand btn-block" style={{ marginTop: 8 }} onClick={() => void finish(g)}>
+                  <Icon name="flag" size={17} /> {t('goals.finish')}
+                </button>
+              )}
             </Card>
           );
         })}
+        {finished.length > 0 && (
+          <button className="link-btn link-center" onClick={() => setShowFinished(true)}>
+            <Icon name="flag" size={16} /> {t('goals.finishedLink', { n: finished.length })} <Icon name="chevron-right" size={16} />
+          </button>
+        )}
         <p className="note">{t('goals.note')}</p>
       </div>
+      {showFinished && (
+        <SubPage title={t('goals.finishedTitle')} onClose={() => setShowFinished(false)}>
+          <div className="stack">
+            <p className="note" style={{ marginTop: 0 }}>{t('goals.finishedNote')}</p>
+            {finished.map((g) => (
+              <Card key={g.id} className="goal">
+                <div className="goal-head">
+                  <span className="goal-icon">
+                    <Icon name={g.icon} size={22} />
+                  </span>
+                  <span className="goal-title">
+                    <b>{g.name}</b>
+                    <span className="muted">{t('goals.finishedOn', { date: i18n.fullDate(g.finishedAt!) })}</span>
+                  </span>
+                </div>
+                <p className="goal-figures num">
+                  <span className="figure-xl">{i18n.euros(g.saved)}</span>
+                  <span className="muted">{t('goals.of', { target: i18n.euros(g.target) })}</span>
+                </p>
+                <div className="btn-row" style={{ marginTop: 12 }}>
+                  <button className="btn" onClick={() => setHistory(g)}>
+                    <Icon name="sheet" size={17} /> {t('goals.history')}
+                  </button>
+                  <button className="btn" onClick={() => void reopenGoal(g.id)}>
+                    <Icon name="rotate-ccw" size={17} /> {t('goals.reopen')}
+                  </button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </SubPage>
+      )}
 
       {sheet?.kind === 'new' && <GoalSheet onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'edit' && <GoalSheet goal={sheet.goal} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'edit' && <GoalSheet goal={sheet.goal} movements={goalMovements(sheet.goal.id, data.transactions)} onClose={() => setSheet(null)} onFinish={() => void finish(sheet.goal)} />}
       {sheet?.kind === 'contribute' && <ContributeSheet goal={sheet.goal} saved={sheet.saved} onClose={() => setSheet(null)} />}
       {history && (
         <SubPage title={t('goals.historyTitle', { name: history.name })} onClose={() => setHistory(null)}>
@@ -172,29 +223,17 @@ function SavingsCard({ s, onProfile }: { s: SavingsSummary; onProfile: () => voi
         </div>
         <div>
           <dt>{t('savings.since')}</dt>
-          <dd>{s.sinceStart >= 0 ? `+${i18n.euros(s.sinceStart)}` : i18n.euros(s.sinceStart)}</dd>
+          <dd className={s.sinceStart < 0 ? 'neg' : 'pos'}>{s.sinceStart >= 0 ? `+${i18n.euros(s.sinceStart)}` : `−${i18n.euros(-s.sinceStart)}`}</dd>
         </div>
         <div className="savings-total">
           <dt>{t('savings.total')}</dt>
-          <dd>{i18n.euros(s.total)}</dd>
+          <dd className={s.total < 0 ? 'neg' : ''}>{i18n.euros(s.total)}</dd>
         </div>
       </dl>
-      <div className="summary-stats num">
-        <div>
-          <span className="label"><i className="dot" style={{ background: COLORS.brand }} />{t('goals.savingsInGoals')}</span>
-          <p className="figure">{i18n.euros(s.inGoals)}</p>
-        </div>
-        <div>
-          <span className="label"><i className="dot" style={{ background: COLORS.blue }} />{t('goals.savingsFree')}</span>
-          <p className="figure">{i18n.euros(s.free)}</p>
-        </div>
-      </div>
-      {s.initial === null && <p className="card-sub" style={{ marginTop: 12 }}>{t('savings.setInProfile')}</p>}
-      {s.overAssigned && (
-        <p className="plan-foot neg" style={{ marginTop: 12 }}>
-          <Icon name="circle-alert" size={16} /> {t('goals.savingsOver')}
-        </p>
-      )}
+      <p className="savings-goals num">
+        <i className="dot" style={{ background: COLORS.brand }} /> {t('savings.inGoals', { amount: i18n.euros(s.inGoals) })}
+      </p>
+      {s.initial === null && <p className="card-sub" style={{ marginTop: 8 }}>{t('savings.setInProfile')}</p>}
     </Card>
   );
 }

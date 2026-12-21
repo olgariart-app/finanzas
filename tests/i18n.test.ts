@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectLanguage, translate, TRANSLATIONS } from '../src/i18n';
 import { DEFAULT_SUBCATEGORIES, SAMPLE_DESCRIPTIONS } from '../src/i18n/es';
-import { BUCKETS, INCOME_CATEGORY } from '../src/core/categories';
+import { DEFAULT_CATEGORIES } from '../src/core/categories';
 import { sampleTransactions } from '../src/core/sample';
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -28,7 +28,7 @@ describe('diccionarios', () => {
   it('todas las subcategorías de serie y descripciones de ejemplo tienen traducción', () => {
     // Todas las que se ofrecen tienen traducción; la lista puede tener además antiguas
     // (como «Freelance») para seguir traduciendo movimientos ya guardados.
-    const all = [...BUCKETS.flatMap((b) => b.subcategories), ...INCOME_CATEGORY.subcategories];
+    const all = DEFAULT_CATEGORIES.flatMap((c) => c.subcategories.map((s) => s.key));
     for (const s of all) expect(DEFAULT_SUBCATEGORIES as readonly string[]).toContain(s);
     const used = new Set(sampleTransactions(new Date(2026, 11, 31)).map((t) => t.description));
     for (const d of used) expect(SAMPLE_DESCRIPTIONS as readonly string[]).toContain(d);

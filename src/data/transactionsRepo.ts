@@ -29,7 +29,7 @@ async function withdrawProblem(input: TransactionInput, ignoreId?: string): Prom
  * y retiradas de los objetivos, así las dos vías siguen exactamente las mismas reglas.
  */
 export async function addTransaction(input: TransactionInput, now = new Date()): Promise<SaveResult> {
-  let errors = validateTransaction(input, (await getProfile()).customSubcategories, { today: toISODate(now), goalIds: await goalIds() });
+  let errors = validateTransaction(input, (await getProfile()).categories, { today: toISODate(now), goalIds: await goalIds() });
   if (isValid(errors)) errors = await withdrawProblem(input);
   if (!isValid(errors)) return { ok: false, errors };
   // Sin descripción, una aportación o retirada lleva el nombre de su objetivo.
@@ -42,12 +42,10 @@ export async function addTransaction(input: TransactionInput, now = new Date()):
 /** Edita un movimiento. `goalId` sin indicar (undefined) mantiene el que tenía. */
 export async function updateTransaction(id: string, input: TransactionInput, now = new Date()): Promise<SaveResult> {
   const before = await db().transactions.get(id);
-  const prevSub = before?.subcategory;
   if (input.goalId === undefined && before?.goalId) input = { ...input, goalId: before.goalId };
-  const custom = { ...(await getProfile()).customSubcategories };
-  // Se puede guardar con la subcategoría que ya tenía aunque se haya quitado de la lista.
-  if (prevSub) custom[input.categoryId] = [...(custom[input.categoryId] ?? []), prevSub];
-  let errors = validateTransaction(input, custom, { today: toISODate(now), goalIds: await goalIds() });
+  // Se puede guardar con la categoría y subcategoría que ya tenía aunque ya no estén en la lista.
+  const keep = before ? { categoryId: before.categoryId, subcategory: before.subcategory } : undefined;
+  let errors = validateTransaction(input, (await getProfile()).categories, { today: toISODate(now), goalIds: await goalIds(), keep });
   if (isValid(errors)) errors = await withdrawProblem(input, id);
   if (!isValid(errors)) return { ok: false, errors };
   return db().transaction('rw', db().transactions, async () => {

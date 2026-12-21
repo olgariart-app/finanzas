@@ -1,18 +1,22 @@
 // Fórmulas financieras de la app. Todas las cifras de las pantallas salen de aquí.
-// Importes en céntimos. «Gastado» = consumo (sin ahorro ni inversión);
-// «apartado» = lo enviado a ahorro e inversión; «ahorro total» = ingresos − gastado.
-import { BUCKETS, BUCKET_IDS, isSavingCategory } from './categories';
-import { daysInMonth, monthsElapsed, parseISODate, weekdayMondayFirst } from './dates';
+// Importes en céntimos. «Gastado» = consumo (sin Objetivos ni Inversión); «apartado» = lo
+// enviado a Objetivos e Inversión; «ahorro neto» = ingresos − todos los gastos, apartado
+// incluido (decisión 37: las aportaciones a objetivos son gasto del mes).
+import { expenseCategories, isSavingCategory } from './categories';
+import { daysInMonth, monthsElapsed, parseISODate, periodRange, weekdayMondayFirst } from './dates';
 import { ratio } from './money';
-import type { Allocation, BucketId, Cents, ISODate, Period, Profile, Transaction } from './types';
+import type { Allocation, BucketId, CategoryDef, Cents, ISODate, Period, Profile, Transaction } from './types';
+
+/** Gasto de consumo: no es ingreso ni dinero apartado (Objetivos, Inversión). */
+const consumptionOf = (cats: readonly CategoryDef[]) => (t: Transaction) => t.type === 'gasto' && !isSavingCategory(cats, t.categoryId);
 
 export type PeriodSummary = {
   income: Cents;
   spent: Cents; // consumo: partidas que no son ahorro
   setAside: Cents; // enviado a ahorro e inversión
-  saved: Cents; // ingresos − consumo (puede ser negativo)
+  saved: Cents; // ahorro neto: ingresos − consumo − apartado (puede ser negativo)
   left: Cents; // lo que queda sin asignar: ingresos − consumo − apartado
-  savingsRate: number; // saved / income (0 si no hay ingresos)
+  savingsRate: number; // ahorro neto / ingresos (0 si no hay ingresos)
   /** Parte de los ingresos ya usada en consumo y apartado (0 a 1). */
   incomeUsed: number;
   byBucket: Record<BucketId, Cents>;
@@ -20,29 +24,38 @@ export type PeriodSummary = {
   budgetBase: Cents;
 };
 
-const emptyByBucket = (): Record<BucketId, Cents> => Object.fromEntries(BUCKET_IDS.map((id) => [id, 0])) as Record<BucketId, Cents>;
-
 export function inPeriod(t: Transaction, p: Period): boolean {
-  const { year, month } = parseISODate(t.date);
-  return year === p.year && (p.month === undefined || month === p.month);
+  const { from, to } = periodRange(p, p.startDay);
+  return t.date >= from && t.date < to;
 }
 
-export const transactionsInPeriod = (txs: readonly Transaction[], p: Period): Transaction[] => txs.filter((t) => inPeriod(t, p));
+export const transactionsInPeriod = (txs: readonly Transaction[], p: Period): Transaction[] => {
+  const { from, to } = periodRange(p, p.startDay);
+  return txs.filter((t) => t.date >= from && t.date < to);
+};
 
-const isConsumption = (t: Transaction) => t.type === 'gasto' && !isSavingCategory(t.categoryId);
-
+/**
+ * Resumen de un periodo. Usa el día de inicio del mes financiero del perfil salvo que el
+ * periodo indique otro (el calendario usa meses naturales).
+ */
 export function summarize(txs: readonly Transaction[], profile: Profile, p: Period, now: Date): PeriodSummary {
-  const list = transactionsInPeriod(txs, p);
-  const byBucket = emptyByBucket();
+  const list = transactionsInPeriod(txs, { ...p, startDay: p.startDay ?? profile.monthStartDay });
+  const cats = expenseCategories(profile.categories);
+  const byBucket: Record<BucketId, Cents> = Object.fromEntries(cats.map((c) => [c.id, 0]));
   let income = 0;
+  let spent = 0;
+  let setAside = 0;
   for (const t of list) {
-    if (t.type === 'ingreso') income += t.amount;
-    else if (t.categoryId !== 'ing') byBucket[t.categoryId] += t.amount;
+    if (t.type === 'ingreso') {
+      income += t.amount;
+      continue;
+    }
+    byBucket[t.categoryId] = (byBucket[t.categoryId] ?? 0) + t.amount;
+    if (isSavingCategory(profile.categories, t.categoryId)) setAside += t.amount;
+    else spent += t.amount;
   }
-  const spent = BUCKETS.filter((b) => !b.isSaving).reduce((s, b) => s + byBucket[b.id], 0);
-  const setAside = BUCKETS.filter((b) => b.isSaving).reduce((s, b) => s + byBucket[b.id], 0);
   const months = p.month === undefined ? monthsElapsed(p.year, now) : 1;
-  const saved = income - spent;
+  const saved = income - spent - setAside;
   return {
     income,
     spent,
@@ -68,10 +81,10 @@ export type BudgetLine = {
   reached: boolean;
 };
 
-export function budgetLines(s: PeriodSummary, allocation: Allocation): BudgetLine[] {
-  return BUCKETS.map((b) => {
+export function budgetLines(s: PeriodSummary, allocation: Allocation, cats: readonly CategoryDef[]): BudgetLine[] {
+  return expenseCategories(cats).map((b) => {
     const target = Math.round((s.budgetBase * (allocation[b.id] ?? 0)) / 100);
-    const spent = s.byBucket[b.id];
+    const spent = s.byBucket[b.id] ?? 0;
     return {
       bucketId: b.id,
       spent,
@@ -84,8 +97,8 @@ export function budgetLines(s: PeriodSummary, allocation: Allocation): BudgetLin
 }
 
 /** Presupuesto total de consumo (partidas que no son ahorro). */
-export const consumptionBudget = (lines: BudgetLine[]): Cents =>
-  lines.filter((l) => !isSavingCategory(l.bucketId)).reduce((s, l) => s + l.target, 0);
+export const consumptionBudget = (lines: BudgetLine[], cats: readonly CategoryDef[]): Cents =>
+  lines.filter((l) => !isSavingCategory(cats, l.bucketId)).reduce((s, l) => s + l.target, 0);
 
 export type SpendingPace = {
   days: number;
@@ -100,7 +113,8 @@ export type SpendingPace = {
   projection: Cents;
 };
 
-export function spendingPace(txs: readonly Transaction[], year: number, month: number, budget: Cents, now: Date): SpendingPace {
+export function spendingPace(txs: readonly Transaction[], cats: readonly CategoryDef[], year: number, month: number, budget: Cents, now: Date): SpendingPace {
+  const isConsumption = consumptionOf(cats);
   const days = daysInMonth(year, month);
   const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
   const isFuture = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth());
@@ -123,10 +137,11 @@ export function spendingPace(txs: readonly Transaction[], year: number, month: n
 export type SubcategoryTotal = { categoryId: BucketId; subcategory: string; amount: Cents };
 
 /** Subcategorías de consumo con más gasto, de mayor a menor. */
-export function topSubcategories(txs: readonly Transaction[], limit = 6): SubcategoryTotal[] {
+export function topSubcategories(txs: readonly Transaction[], cats: readonly CategoryDef[], limit = 6): SubcategoryTotal[] {
+  const isConsumption = consumptionOf(cats);
   const map = new Map<string, SubcategoryTotal>();
   for (const t of txs) {
-    if (!isConsumption(t) || t.categoryId === 'ing') continue;
+    if (!isConsumption(t)) continue;
     const key = `${t.categoryId}|${t.subcategory}`;
     const cur = map.get(key) ?? { categoryId: t.categoryId, subcategory: t.subcategory, amount: 0 };
     cur.amount += t.amount;
@@ -136,7 +151,8 @@ export function topSubcategories(txs: readonly Transaction[], limit = 6): Subcat
 }
 
 /** Consumo por día de la semana (0 = lunes) y el día más caro (null si no hay gasto). */
-export function weekdaySpending(txs: readonly Transaction[]): { totals: Cents[]; maxIndex: number | null } {
+export function weekdaySpending(txs: readonly Transaction[], cats: readonly CategoryDef[]): { totals: Cents[]; maxIndex: number | null } {
+  const isConsumption = consumptionOf(cats);
   const totals = new Array<Cents>(7).fill(0);
   for (const t of txs) if (isConsumption(t)) totals[weekdayMondayFirst(t.date)] += t.amount;
   const max = Math.max(...totals);
@@ -144,8 +160,8 @@ export function weekdaySpending(txs: readonly Transaction[]): { totals: Cents[];
 }
 
 /** Resumen de cada mes del año (12 elementos). */
-export const monthlySummaries = (txs: readonly Transaction[], profile: Profile, year: number, now: Date): PeriodSummary[] =>
-  Array.from({ length: 12 }, (_, month) => summarize(txs, profile, { year, month }, now));
+export const monthlySummaries = (txs: readonly Transaction[], profile: Profile, year: number, now: Date, startDay?: number): PeriodSummary[] =>
+  Array.from({ length: 12 }, (_, month) => summarize(txs, profile, { year, month, startDay }, now));
 
 /** Ahorro acumulado mes a mes; null en los meses que aún no han empezado. */
 export function cumulativeSavings(months: PeriodSummary[], elapsed: number): (Cents | null)[] {
@@ -190,8 +206,9 @@ export function yearRecords(months: PeriodSummary[], year: PeriodSummary, elapse
 
 /** Reparto real de las salidas por partida, en % (suma 100 si hay salidas). */
 export function realAllocation(s: PeriodSummary): Allocation {
-  const total = BUCKET_IDS.reduce((sum, id) => sum + s.byBucket[id], 0);
-  return Object.fromEntries(BUCKET_IDS.map((id) => [id, total ? (s.byBucket[id] / total) * 100 : 0])) as Allocation;
+  const ids = Object.keys(s.byBucket);
+  const total = ids.reduce((sum, id) => sum + s.byBucket[id], 0);
+  return Object.fromEntries(ids.map((id) => [id, total ? (s.byBucket[id] / total) * 100 : 0]));
 }
 
 /** Variación respecto a otro valor (0,5 = +50 %). null si no hay con qué comparar. */
@@ -199,8 +216,9 @@ export const change = (current: number, previous: number): number | null => (pre
 
 export type DayTotal = { spent: Cents; income: Cents; count: number };
 
-/** Totales por día de un mes (consumo e ingresos). */
-export function dayTotals(txs: readonly Transaction[], year: number, month: number): Map<ISODate, DayTotal> {
+/** Totales por día de un mes natural (consumo e ingresos). */
+export function dayTotals(txs: readonly Transaction[], cats: readonly CategoryDef[], year: number, month: number): Map<ISODate, DayTotal> {
+  const isConsumption = consumptionOf(cats);
   const map = new Map<ISODate, DayTotal>();
   for (const t of transactionsInPeriod(txs, { year, month })) {
     const d = map.get(t.date) ?? { spent: 0, income: 0, count: 0 };

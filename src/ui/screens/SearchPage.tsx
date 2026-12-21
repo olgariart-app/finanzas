@@ -2,7 +2,6 @@
 // ve: no cambian los datos. Tocar un movimiento abre la edición de siempre (editar, borrar,
 // deshacer).
 import { useState } from 'react';
-import { BUCKETS } from '../../core/categories';
 import { parseAmount } from '../../core/money';
 import { filterTransactions, hasFilters, emptyFilter, lastMonth, listTotals, samePeriod, thisMonth, type PeriodFilter, type TxFilter } from '../../core/search';
 import type { CategoryId, Transaction } from '../../core/types';
@@ -19,6 +18,7 @@ type Props = { data: LiveState; now: Date; initial: TxFilter; onSelect: (t: Tran
 export function SearchPage({ data, now, initial, onSelect, onClose }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
+  const S = data.profile.monthStartDay;
   const [f, setF] = useState<TxFilter>(initial);
   const [minText, setMinText] = useState(initial.min !== null ? String(initial.min / 100) : '');
   const [maxText, setMaxText] = useState(initial.max !== null ? String(initial.max / 100) : '');
@@ -26,12 +26,12 @@ export function SearchPage({ data, now, initial, onSelect, onClose }: Props) {
   const set = (patch: Partial<TxFilter>) => setF((x) => ({ ...x, ...patch }));
 
   const textOf = (x: Transaction) => `${i18n.description(x)} ${x.description} ${i18n.sub(x.subcategory)} ${x.subcategory} ${i18n.category(x.categoryId)}`;
-  const results = filterTransactions(data.transactions, f, textOf);
+  const results = filterTransactions(data.transactions, f, textOf, data.profile.monthStartDay);
   const totals = listTotals(results);
 
   const periods: { key: string; label: string; value: PeriodFilter }[] = [
-    { key: 'm', label: t('search.thisMonth'), value: thisMonth(now) },
-    { key: 'p', label: t('search.lastMonth'), value: lastMonth(now) },
+    { key: 'm', label: t('search.thisMonth'), value: thisMonth(now, S) },
+    { key: 'p', label: t('search.lastMonth'), value: lastMonth(now, S) },
     { key: 'y', label: t('search.thisYear'), value: { kind: 'year', year: now.getFullYear() } },
     { key: 'a', label: t('search.all'), value: { kind: 'all' } },
   ];
@@ -40,16 +40,17 @@ export function SearchPage({ data, now, initial, onSelect, onClose }: Props) {
   if (!periods.some((x) => samePeriod(x.value, p)) && p.kind !== 'all') periods.unshift({ key: 'x', label: p.kind === 'month' ? i18n.monthYear(p.year, p.month) : String(p.year), value: p });
 
   const setType = (type: TxFilter['type']) => {
-    const ok = f.categoryId === null || type === 'all' || (type === 'ingreso') === (f.categoryId === 'ing');
+    const kind = i18n.categories.find((c) => c.id === f.categoryId)?.kind;
+    const ok = f.categoryId === null || type === 'all' || type === kind;
     set({ type, ...(ok ? {} : { categoryId: null }) });
   };
-  const categories: CategoryId[] = [...(f.type !== 'ingreso' ? BUCKETS.map((b) => b.id) : []), ...(f.type !== 'gasto' ? (['ing'] as const) : [])];
+  const categories: CategoryId[] = [...(f.type !== 'ingreso' ? i18n.expenseCategories.map((b) => b.id) : []), ...(f.type !== 'gasto' ? i18n.incomeCategories.map((b) => b.id) : [])];
   const setAmount = (which: 'min' | 'max', text: string) => {
     (which === 'min' ? setMinText : setMaxText)(text);
     set({ [which]: text.trim() ? parseAmount(text) : null });
   };
   const clear = () => {
-    setF(emptyFilter(now));
+    setF(emptyFilter(now, S));
     setMinText('');
     setMaxText('');
   };
@@ -135,7 +136,7 @@ export function SearchPage({ data, now, initial, onSelect, onClose }: Props) {
             </div>
           )}
         </Card>
-        {hasFilters(f, now) && (
+        {hasFilters(f, now, S) && (
           <button className="btn btn-block" onClick={clear}>
             <Icon name="x" size={17} /> {t('search.clear')}
           </button>

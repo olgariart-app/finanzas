@@ -1,6 +1,6 @@
 // Estructura de la app: preferencias (tema, idioma y fondo), datos, pestañas con navegación
 // lateral, fondo ambiental y paneles globales.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toISODate } from '../core/dates';
 import { emptyFilter, type TxFilter } from '../core/search';
 import type { ISODate, Transaction } from '../core/types';
@@ -13,7 +13,8 @@ import { TabBar } from './components/TabBar';
 import { useAppData } from './hooks/useAppData';
 import { useRoute, type Screen } from './hooks/useRoute';
 import { useNow } from './hooks/useToday';
-import { PreferencesProvider, useI18n } from './i18n';
+import { PreferencesProvider, useI18n, useSyncCatalog, type Catalog } from './i18n';
+import { DEFAULT_PROFILE } from '../core/profile';
 import { AddSheet } from './screens/AddSheet';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { EditTransactionSheet } from './screens/EditTransactionSheet';
@@ -42,9 +43,16 @@ function Shell() {
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [adding, setAdding] = useState<{ date: ISODate; fixed: boolean } | null>(null);
   const [search, setSearch] = useState<TxFilter | null>(null);
-  const openSearch = (patch: Partial<TxFilter> = {}) => setSearch({ ...emptyFilter(now), ...patch });
+  const openSearch = (patch: Partial<TxFilter> = {}) => setSearch({ ...emptyFilter(now, state.status === 'listo' ? state.data.profile.monthStartDay : 1), ...patch });
   useEffect(() => void requestPersistentStorage().catch(() => undefined), []);
   useEffect(() => setVisible(screen), [screen]);
+  // Categorías, moneda y formatos del perfil para todos los textos y cifras.
+  const profile = state.status === 'listo' ? state.data.profile : DEFAULT_PROFILE;
+  const catalog = useMemo<Catalog>(
+    () => ({ categories: profile.categories, currency: profile.currency, dateFormat: profile.dateFormat, weekStartsOn: profile.weekStartsOn }),
+    [profile.categories, profile.currency, profile.dateFormat, profile.weekStartsOn],
+  );
+  useSyncCatalog(catalog);
 
   if (state.status !== 'listo') {
     return (

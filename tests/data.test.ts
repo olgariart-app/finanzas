@@ -133,7 +133,6 @@ describe('copias y deshacer', () => {
 import Dexie from 'dexie';
 import { addRecurring, confirmRecurring, skipRecurring, stopRecurring, undoConfirmRecurring, unskipRecurring } from '../src/data/recurringRepo';
 import { upcomingOccurrences } from '../src/core/monthPlan';
-import { addCustomSubcategory, removeCustomSubcategory } from '../src/data/settingsRepo';
 import { readAppData } from '../src/data/snapshots';
 
 describe('ingresos y gastos fijos', () => {
@@ -203,16 +202,21 @@ describe('ingresos y gastos fijos', () => {
 });
 
 describe('subcategorías propias', () => {
-  it('se añaden, se usan y se quitan sin tocar los movimientos', async () => {
-    expect(await addCustomSubcategory('oci', ' Conciertos ')).toEqual({ ok: true, name: 'Conciertos' });
-    expect((await addCustomSubcategory('oci', 'conciertos')).ok).toBe(false);
+  it('se añaden, se usan y se quitan sin tocar los movimientos (se pueden reasignar)', async () => {
+    const { addSubcategoryTo, applyCategoryChange } = await import('../src/data/settingsRepo');
+    const { deleteSubcategory } = await import('../src/core/categoryEdit');
+    expect(await addSubcategoryTo('oci', ' Conciertos ', (k) => k)).toEqual({ ok: true, key: 'Conciertos' });
+    expect((await addSubcategoryTo('oci', 'conciertos', (k) => k)).ok).toBe(false);
     const r = await addTransaction({ ...input, subcategory: 'Conciertos' }, now);
     expect(r.ok).toBe(true);
-    await removeCustomSubcategory('oci', 'Conciertos');
-    expect((await getProfile()).customSubcategories.oci ?? []).toEqual([]);
-    expect(await db().transactions.count()).toBe(1);
+    const cats = (await getProfile()).categories;
+    const d = deleteSubcategory(cats, 'oci', 'Conciertos');
+    if (!d.ok) throw new Error();
+    await applyCategoryChange({ categories: d.categories, from: { categoryId: 'oci', subcategory: 'Conciertos' }, target: null }, now);
+    expect((await getProfile()).categories.find((c) => c.id === 'oci')!.subcategories.map((s) => s.key)).not.toContain('Conciertos');
+    expect((await db().transactions.toArray())[0].subcategory).toBe('Conciertos'); // se queda como estaba
     // Se puede editar el movimiento aunque su subcategoría ya no esté en la lista.
-    if (r.ok) expect((await updateTransaction(r.transaction.id, { ...input, subcategory: 'Conciertos', amount: 999 })).ok).toBe(true);
+    if (r.ok) expect((await updateTransaction(r.transaction.id, { ...input, subcategory: 'Conciertos', amount: 999 }, now)).ok).toBe(true);
   });
 });
 
@@ -230,7 +234,7 @@ describe('actualizar la base de datos de la versión 1 a la 2', () => {
     expect(d.transactions).toHaveLength(1);
     expect(d.recurring).toEqual([]);
     expect(d.profile).toMatchObject({ name: 'Olga', monthlyIncome: 170_000 });
-    expect((await db().settings.get('profile'))!.value.customSubcategories).toEqual({});
+    expect((await db().settings.get('profile'))!.value.categories.length).toBe(7);
   });
 });
 
@@ -286,17 +290,30 @@ describe('objetivos de ahorro (datos)', () => {
     expect(await addTransaction({ ...base, subcategory: 'Hucha', goalId: r.goal.id }, now)).toMatchObject({ ok: false, errors: { goalId: 'goalNotAllowed' } });
     expect(await addTransaction({ ...base, date: '2026-12-21' }, now)).toMatchObject({ ok: false, errors: { date: 'futureDate' } });
   });
-  it('borrar un objetivo mantiene sus aportaciones (sin vincular) y deshacer las vuelve a vincular', async () => {
+  it('eliminar un objetivo borra también sus aportaciones (y solo esas); deshacer lo devuelve todo', async () => {
     const r = await addGoal(g, now);
     if (!r.ok) throw new Error();
-    const a = await contributeToGoal(r.goal.id, { mode: 'add', amount: 20_000, date: '2026-12-10' }, now);
-    if (!a.ok) throw new Error();
+    const a = await contributeToGoal(r.goal.id, { mode: 'add', amount: 20_000, date: '2026-11-10' }, now);
+    const other = await addTransaction(input, now);
+    if (!a.ok || !other.ok) throw new Error();
     const removed = await deleteGoal(r.goal.id);
     expect(await db().goals.count()).toBe(0);
-    expect(await db().transactions.get(a.transaction.id)).not.toHaveProperty('goalId');
+    expect(await db().transactions.get(a.transaction.id)).toBeUndefined();
+    expect(await db().transactions.get(other.transaction.id)).toBeDefined();
     await restoreGoal(removed!);
     expect(await db().goals.get(r.goal.id)).toEqual(r.goal);
     expect((await db().transactions.get(a.transaction.id))?.goalId).toBe(r.goal.id);
+  });
+  it('finalizar conserva el objetivo y todo su historial', async () => {
+    const { finishGoal, reopenGoal } = await import('../src/data/goalsRepo');
+    const r = await addGoal(g, now);
+    if (!r.ok) throw new Error();
+    const a = await contributeToGoal(r.goal.id, { mode: 'add', amount: 20_000, date: '2026-11-10' }, now);
+    await finishGoal(r.goal.id, now);
+    expect((await db().goals.get(r.goal.id))?.finishedAt).toBe('2026-12-20');
+    expect(a.ok && (await db().transactions.get(a.transaction.id))?.goalId).toBe(r.goal.id);
+    await reopenGoal(r.goal.id, now);
+    expect((await db().goals.get(r.goal.id))?.finishedAt).toBeNull();
   });
   it('inválido no se guarda', async () => {
     expect((await addGoal({ ...g, target: null }, now)).ok).toBe(false);
@@ -328,7 +345,7 @@ describe('actualizar la base de datos de la versión 2 a la 3', () => {
     expect(d.transactions).toHaveLength(1);
     expect(d.recurring).toHaveLength(1);
     expect(d.goals).toEqual([]);
-    expect(d.profile.customSubcategories).toEqual({ oci: ['Teatro'] });
+    expect(d.profile.categories.find((c) => c.id === 'oci')!.subcategories.map((s) => s.key)).toContain('Teatro');
   });
 });
 
@@ -348,10 +365,15 @@ describe('ahorro total y migración de la base de datos', () => {
     old.close();
     useDatabaseForTests(new AppDB(name));
     await db().open();
-    expect(db().verno).toBe(5);
+    expect(db().verno).toBe(6);
     expect((await db().recurring.get('r'))?.skipped).toEqual([]);
     const row = await db().settings.get('profile');
-    expect(row?.value).toEqual({ ...profile, savingsBalance: null, savingsBalanceDate: null });
+    expect(row?.value).toMatchObject({ name: 'Olga', savingsBalance: null, savingsBalanceDate: null, monthStartDay: 1, currency: 'EUR', avatar: null });
+    expect(row?.value.categories.find((c) => c.id === 'oci')?.subcategories.map((s) => s.key)).toContain('Conciertos');
+    expect(row?.value.categories.find((c) => c.id === 'nec')?.subcategories.map((s) => s.key)).toEqual(expect.arrayContaining(['Ropa', 'Mascota']));
+    expect(row?.value).not.toHaveProperty('customSubcategories');
+    expect((await db().goals.get('g'))?.finishedAt).toBeNull();
+    expect((await db().recurring.get('r'))?.changes).toEqual([]);
     expect(await db().transactions.count()).toBe(1);
     expect(await db().goals.count()).toBe(1);
   });

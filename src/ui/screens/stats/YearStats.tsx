@@ -1,9 +1,8 @@
-import { BUCKETS } from '../../../core/categories';
 import { monthsElapsed } from '../../../core/dates';
 import { budgetLines, change, monthlySummaries, realAllocation, savingsLevel, summarize, topSubcategories, transactionsInPeriod, yearRecords } from '../../../core/stats';
 import { ratio } from '../../../core/money';
 import type { LiveState } from '../../../data';
-import { CATEGORY_COLOR, COLORS, SAVINGS_LEVEL_COLOR } from '../../../styles/palette';
+import { COLORS, SAVINGS_LEVEL_COLOR } from '../../../styles/palette';
 import { BarChart } from '../../charts/BarChart';
 import { StackBar } from '../../charts/StackBar';
 import { Card, Legend } from '../../components/Display';
@@ -52,22 +51,22 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
       </Card>
       <Card title={t('year.allocTitle')} subtitle={t('year.allocSub')}>
         <div className="stack-label"><span>{t('year.allocPlan')}</span></div>
-        <StackBar label={t('year.allocPlan')} parts={BUCKETS.map((b) => ({ name: i18n.category(b.id), color: CATEGORY_COLOR[b.id], value: profile.allocation[b.id] }))} />
+        <StackBar label={t('year.allocPlan')} parts={i18n.expenseCategories.map((b) => ({ name: i18n.category(b.id), color: i18n.categoryColor(b.id), value: profile.allocation[b.id] ?? 0 }))} />
         <div className="stack-label"><span>{t('year.allocReal')}</span></div>
-        <StackBar label={t('year.allocReal')} parts={BUCKETS.map((b) => ({ name: i18n.category(b.id), color: CATEGORY_COLOR[b.id], value: real[b.id] }))} />
+        <StackBar label={t('year.allocReal')} parts={i18n.expenseCategories.map((b) => ({ name: i18n.category(b.id), color: i18n.categoryColor(b.id), value: real[b.id] ?? 0 }))} />
         <div className="donut-legend">
-          {BUCKETS.map((b) => (
+          {i18n.expenseCategories.map((b) => (
             <div key={b.id}>
-              <i className="dot" style={{ background: CATEGORY_COLOR[b.id] }} />
+              <i className="dot" style={{ background: i18n.categoryColor(b.id) }} />
               <span>{i18n.category(b.id)}</span>
               <b className="num">
-                {i18n.percent(profile.allocation[b.id] / 100)} → {i18n.percent(real[b.id] / 100)}
+                {i18n.percent((profile.allocation[b.id] ?? 0) / 100)} → {i18n.percent((real[b.id] ?? 0) / 100)}
               </b>
             </div>
           ))}
         </div>
       </Card>
-      <SpendingCard title={t('donut.yearTitle', { year })} s={s} share={real} lines={budgetLines(s, profile.allocation)} />
+      <SpendingCard title={t('donut.yearTitle', { year })} s={s} share={real} lines={budgetLines(s, profile.allocation, profile.categories)} />
       {records && (
         <Card title={t('records.title')}>
           <div className="records num">
@@ -94,7 +93,7 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
           </div>
         </Card>
       )}
-      <TopSubcategories title={t('top.yearTitle', { year })} items={topSubcategories(transactionsInPeriod(txs, { year }))} />
+      <TopSubcategories title={t('top.yearTitle', { year })} items={topSubcategories(transactionsInPeriod(txs, { year, startDay: profile.monthStartDay }), profile.categories)} />
     </div>
   );
 }

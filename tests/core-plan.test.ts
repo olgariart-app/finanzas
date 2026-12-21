@@ -7,6 +7,7 @@ import { goalPace } from '../src/core/goals';
 import { monthInsights } from '../src/core/insights';
 import { DEFAULT_PROFILE } from '../src/core/profile';
 import type { RecurringRule, SavingsGoal, Transaction } from '../src/core/types';
+import { summarize } from '../src/core/stats';
 import { tx } from './helpers';
 
 const P = DEFAULT_PROFILE;
@@ -215,21 +216,20 @@ describe('observaciones del mes', () => {
   });
 });
 
-describe('ahorros: iniciales, desde el inicio y total', () => {
-  it('no cuenta dos veces: las aportaciones a objetivos forman parte de lo ahorrado desde el inicio', async () => {
+describe('ahorros: iniciales, neto desde el inicio y total', () => {
+  it('neto = ingresos − gastos (aportaciones incluidas); los iniciales van aparte y no son ingreso', async () => {
     const { savingsSummary } = await import('../src/core/savings');
     const goal: SavingsGoal = { id: 'g', name: 'Viaje', icon: 'plane', target: 500_000, saved: 50_000, targetDate: null, createdAt: '', updatedAt: '' };
     const txs = [
-      tx('2026-12-01', 'ingreso', 'ing', 'Salario', 2000), // no es ahorro
-      tx('2026-12-02', 'gasto', 'aho', 'Hucha', 100),
-      tx('2026-12-03', 'gasto', 'inv', 'Fondos', 200),
-      tx('2026-12-04', 'gasto', 'aho', 'Objetivo', 300, { goalId: 'g' }),
-      tx('2026-12-05', 'ingreso', 'ing', 'Ahorros', 50, { goalId: 'g' }), // retirada
+      tx('2026-12-01', 'ingreso', 'ing', 'Salario', 2000),
+      tx('2026-12-02', 'gasto', 'nec', 'Súper', 1300),
+      tx('2026-12-04', 'gasto', 'aho', 'Objetivo', 200, { goalId: 'g' }), // aportación: es gasto
     ];
     const s = savingsSummary({ ...P, savingsBalance: 1_000_000, savingsBalanceDate: '2026-12-01' }, txs, [goal]);
-    expect(s).toEqual({ initial: 1_000_000, sinceStart: 55_000, total: 1_055_000, inGoals: 50_000 + 25_000, free: 980_000, overAssigned: false });
-    // Cambiar los iniciales recalcula el total; sin indicarlos, el total es lo de la app.
-    expect(savingsSummary({ ...P, savingsBalance: 0, savingsBalanceDate: null }, txs, [goal]).total).toBe(55_000);
-    expect(savingsSummary(P, txs, [goal])).toMatchObject({ initial: null, total: 55_000, overAssigned: true });
+    expect(s).toEqual({ initial: 1_000_000, sinceStart: 50_000, total: 1_050_000, inGoals: 70_000 });
+    // Coincide con el ahorro neto del mes de Inicio: 2000 − 1300 − 200 = 500 €.
+    expect(summarize(txs, P, { year: 2026, month: 11 }, new Date(2026, 11, 20)).saved).toBe(50_000);
+    // Cambiar los iniciales recalcula el total; un objetivo finalizado no cuenta en «en objetivos».
+    expect(savingsSummary(P, txs, [{ ...goal, finishedAt: '2026-12-10' }])).toMatchObject({ initial: null, total: 50_000, inGoals: 0 });
   });
 });

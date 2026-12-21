@@ -1,6 +1,7 @@
 // Copias de seguridad: exportar, comprobar, importar y deshacer la última importación.
 import { backupFileName, buildBackup, checkBackup, type BackupError, type BackupSummary } from '../core/backup/format';
 import type { AppData } from '../core/types';
+import { mergeData, type MergeCounts } from '../core/backup/merge';
 import { latestSnapshot, readAppData, replaceAppData, takeSnapshot } from './snapshots';
 import { setMeta } from './meta';
 
@@ -18,11 +19,20 @@ export type ImportPreview = { ok: true; summary: BackupSummary; data: AppData } 
 /** Comprueba la copia sin tocar nada. */
 export const previewImport = (text: string): Promise<ImportPreview> => checkBackup(text);
 
-/** Sustituye los datos por los de la copia ya comprobada. Antes guarda una instantánea. */
-export async function applyImport(preview: Extract<ImportPreview, { ok: true }>, now = new Date()): Promise<void> {
+/**
+ * Aplica una copia ya comprobada. 'replace': sustituye todos los datos. 'merge': añade solo lo
+ * que no existe (por id), sin duplicar ni pisar nada. Antes guarda una instantánea (deshacer).
+ */
+export async function applyImport(preview: Extract<ImportPreview, { ok: true }>, now = new Date(), mode: 'replace' | 'merge' = 'replace'): Promise<MergeCounts> {
   await takeSnapshot('antes-de-importar', now);
+  if (mode === 'merge') {
+    const r = mergeData(await readAppData(), preview.data);
+    await replaceAppData(r.data);
+    return r.added;
+  }
   await replaceAppData(preview.data);
   await setMeta('sampleDismissed', !preview.data.transactions.some((t) => t.isSample));
+  return { transactions: preview.data.transactions.length, recurring: preview.data.recurring.length, goals: preview.data.goals.length };
 }
 
 /** Vuelve a como estaba todo antes de la última importación o borrado. */

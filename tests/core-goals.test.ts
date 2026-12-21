@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyContribution, createGoal, goalProgress, sortGoals, validateGoal } from '../src/core/goals';
 import { monthlyActivity, mostActiveMonths } from '../src/core/stats';
-import { INCOME_CATEGORY } from '../src/core/categories';
+import { defaultCategories, subcategoriesOf } from '../src/core/categories';
+import { addSubcategory } from '../src/core/categoryEdit';
 import { validateTransaction } from '../src/core/transactions';
 import { tx } from './helpers';
 
@@ -44,10 +45,12 @@ describe('objetivos de ahorro', () => {
 
 describe('ingresos', () => {
   it('Salario, Extra y Ahorros (retiradas) por defecto; las propias se pueden añadir', () => {
-    expect(INCOME_CATEGORY.subcategories).toEqual(['Salario', 'Extra', 'Ahorros']);
+    const cats = defaultCategories();
+    expect(subcategoriesOf(cats, 'ing')).toEqual(['Salario', 'Extra', 'Ahorros']);
     const base = { type: 'ingreso' as const, categoryId: 'ing' as const, amount: 100, date: '2026-12-20', description: '' };
-    expect(validateTransaction({ ...base, subcategory: 'Freelance' }).subcategory).toBeDefined();
-    expect(validateTransaction({ ...base, subcategory: 'Freelance' }, { ing: ['Freelance'] })).toEqual({});
+    expect(validateTransaction({ ...base, subcategory: 'Freelance' }, cats).subcategory).toBeDefined();
+    const r = addSubcategory(cats, 'ing', 'Freelance', (k) => k);
+    expect(r.ok && validateTransaction({ ...base, subcategory: 'Freelance' }, r.categories)).toEqual({});
   });
 });
 

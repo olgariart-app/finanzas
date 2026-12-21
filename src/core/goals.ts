@@ -134,3 +134,8 @@ export function goalMovementsNet(goalId: string, txs: readonly Transaction[]): C
  */
 export const withContributions = (goals: readonly SavingsGoal[], txs: readonly Transaction[]): SavingsGoal[] =>
   goals.map((g) => ({ ...g, saved: Math.max(0, g.saved + goalMovementsNet(g.id, txs)) }));
+
+/** Objetivos activos (no finalizados). */
+export const activeGoals = (goals: readonly SavingsGoal[]) => goals.filter((g) => !g.finishedAt);
+/** Objetivos finalizados, del más reciente al más antiguo. */
+export const finishedGoals = (goals: readonly SavingsGoal[]) => goals.filter((g) => g.finishedAt).sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? ''));

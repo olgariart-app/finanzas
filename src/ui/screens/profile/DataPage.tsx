@@ -1,0 +1,148 @@
+// «Tus datos»: copia completa (JSON), recuperar una copia (sustituir o combinar), exportar
+// movimientos y objetivos a CSV, informes PDF mensual y anual, y borrar todo.
+import { useState } from 'react';
+import { goalsToCsv, transactionsToCsv } from '../../../core/csv';
+import { financialMonthOf, toISODate } from '../../../core/dates';
+import { withContributions } from '../../../core/goals';
+import { monthReport, yearReport } from '../../../core/report';
+import { deleteAllTransactions, exportBackup, undoLastChange, type LiveState } from '../../../data';
+import { shareOrDownload } from '../../../platform/files';
+import { Card } from '../../components/Display';
+import { useToast } from '../../components/Feedback';
+import { Icon } from '../../components/Icon';
+import { ConfirmSheet } from '../../components/Sheet';
+import { SubPage } from '../../components/SubPage';
+import { useI18n } from '../../i18n';
+import { ImportSheet } from '../ImportSheet';
+import type { ReportText } from '../../reports/pdf';
+
+export function DataPage({ data, onClose }: { data: LiveState; onClose: () => void }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const toast = useToast();
+  const [sheet, setSheet] = useState<'import' | 'reset' | null>(null);
+  const now = new Date();
+  const cur = financialMonthOf(toISODate(now), data.profile.monthStartDay);
+  const [month, setMonth] = useState(`${cur.year}-${cur.month}`);
+  const [year, setYear] = useState(cur.year);
+  const [busy, setBusy] = useState(false);
+  const years = [...new Set([cur.year, ...data.transactions.map((x) => Number(x.date.slice(0, 4)))])].sort((a, b) => b - a);
+  const started = (x: { y: number; m: number }) => x.y * 12 + x.m <= cur.year * 12 + cur.month;
+  const months = years.flatMap((y) => Array.from({ length: 12 }, (_, m) => ({ y, m })).filter(started)).sort((a, b) => b.y - a.y || b.m - a.m);
+
+  const exportFile = async () => {
+    const b = await exportBackup();
+    const r = await shareOrDownload(b.fileName, b.text);
+    if (r !== 'cancelado') toast(t('profile.backupDone', { n: b.transactions }));
+  };
+  const exportCsv = async () => {
+    const csv = transactionsToCsv(data.transactions, {
+      headers: [t('csv.date'), t('csv.type'), t('csv.category'), t('csv.subcategory'), t('csv.description'), t('csv.amount')],
+      type: (x) => t(`type.${x}`),
+      category: i18n.category,
+      subcategory: i18n.sub,
+      decimalSeparator: i18n.decimalSeparator,
+    });
+    const r = await shareOrDownload('finanzas-movimientos.csv', csv, 'text/csv');
+    if (r !== 'cancelado') toast(t('profile.csvDone'));
+  };
+  const exportGoalsCsv = async () => {
+    const csv = goalsToCsv(withContributions(data.goals, data.transactions), {
+      headers: [t('goalsCsv.name'), t('goalsCsv.saved'), t('goalsCsv.target'), t('goalsCsv.progress'), t('goalsCsv.date'), t('goalsCsv.status'), t('goalsCsv.finishedAt')],
+      status: (f) => t(f ? 'goalsCsv.finished' : 'goalsCsv.active'),
+      decimalSeparator: i18n.decimalSeparator,
+    });
+    const r = await shareOrDownload('finanzas-objetivos.csv', csv, 'text/csv');
+    if (r !== 'cancelado') toast(t('profile.csvDone'));
+  };
+  const text: ReportText = {
+    t: (k, p) => t(k as never, p),
+    euros: i18n.euros,
+    percent: i18n.percent,
+    category: i18n.category,
+    categoryColor: i18n.categoryColor,
+    description: i18n.description,
+    shortDate: i18n.shortDate,
+    fullDate: i18n.fullDate,
+    monthYear: i18n.monthYear,
+    monthShort: i18n.monthShort,
+    appVersion: __APP_VERSION__,
+    today: i18n.fullDate(toISODate(now)),
+  };
+  const report = async (kind: 'month' | 'year') => {
+    setBusy(true);
+    try {
+      const pdf = await import('../../reports/pdf');
+      if (kind === 'month') {
+        const [y, m] = month.split('-').map(Number);
+        const blob = await pdf.monthPdf(monthReport(data, y, m, now), text);
+        await shareOrDownload(`finanzas-informe-${y}-${String(m + 1).padStart(2, '0')}.pdf`, blob, 'application/pdf');
+      } else {
+        const blob = await pdf.yearPdf(yearReport(data, year, now), text);
+        await shareOrDownload(`finanzas-informe-${year}.pdf`, blob, 'application/pdf');
+      }
+      toast(t('report.done'));
+    } catch {
+      toast(t('report.error'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = async () => {
+    await deleteAllTransactions();
+    toast(t('profile.allDeleted'), { label: t('common.undo'), run: () => void undoLastChange() });
+  };
+
+  return (
+    <SubPage title={t('profile.dataTitle')} onClose={onClose}>
+      <div className="stack">
+        <Card title={t('data.reportsTitle')} subtitle={t('data.reportsSub')}>
+          <label className="field-label" htmlFor="report-month" style={{ marginTop: 0 }}>{t('data.monthly')}</label>
+          <div className="chip-input">
+            <select className="field" id="report-month" value={month} onChange={(e) => setMonth(e.target.value)}>
+              {months.map(({ y, m }) => (
+                <option key={`${y}-${m}`} value={`${y}-${m}`}>{i18n.monthYear(y, m)}</option>
+              ))}
+            </select>
+            <button className="btn btn-brand" disabled={busy} onClick={() => void report('month')}>
+              <Icon name="file-text" size={17} /> {t('data.pdf')}
+            </button>
+          </div>
+          <label className="field-label" htmlFor="report-year">{t('data.yearly')}</label>
+          <div className="chip-input">
+            <select className="field" id="report-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {years.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+            <button className="btn btn-brand" disabled={busy} onClick={() => void report('year')}>
+              <Icon name="file-text" size={17} /> {t('data.pdf')}
+            </button>
+          </div>
+          <p className="card-sub">{t('data.reportsNote')}</p>
+        </Card>
+
+        <Card title={t('data.backupTitle')} subtitle={data.lastBackupAt ? t('profile.dataLast', { date: i18n.longDate(data.lastBackupAt.slice(0, 10)) }) : t('profile.dataNone')}>
+          <div className="btn-grid">
+            <button className="btn" onClick={() => void exportFile()}><Icon name="share" size={18} /><span>{t('profile.export')}</span></button>
+            <button className="btn" onClick={() => setSheet('import')}><Icon name="upload" size={18} /><span>{t('profile.restore')}</span></button>
+          </div>
+          <p className="card-sub">{t('data.backupNote')}</p>
+        </Card>
+
+        <Card title={t('data.exportTitle')} subtitle={t('data.exportSub')}>
+          <div className="btn-grid">
+            <button className="btn" onClick={() => void exportCsv()}><Icon name="sheet" size={18} /><span>{t('data.csvMovements')}</span></button>
+            <button className="btn" onClick={() => void exportGoalsCsv()}><Icon name="target" size={18} /><span>{t('data.csvGoals')}</span></button>
+          </div>
+        </Card>
+
+        <button className="btn btn-block btn-danger" onClick={() => setSheet('reset')}>
+          <Icon name="trash-2" size={18} /> {t('profile.deleteAll')}
+        </button>
+      </div>
+      {sheet === 'import' && <ImportSheet onClose={() => setSheet(null)} />}
+      {sheet === 'reset' && <ConfirmSheet title={t('profile.resetTitle')} text={t('profile.resetText')} confirmLabel={t('profile.deleteAll')} onConfirm={() => void reset()} onClose={() => setSheet(null)} />}
+    </SubPage>
+  );
+}

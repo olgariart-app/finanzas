@@ -13,6 +13,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   const toast = useToast();
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [mode, setMode] = useState<'replace' | 'merge'>('replace');
 
   const check = async (x: string) => setPreview(await previewImport(x));
   const pick = async () => {
@@ -21,9 +22,9 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   };
   const apply = async () => {
     if (!preview?.ok) return;
-    await applyImport(preview);
+    const added = await applyImport(preview, new Date(), mode);
     onClose();
-    toast(t('import.restored', { n: preview.summary.transactions }), { label: t('common.undo'), run: () => void undoLastChange() });
+    toast(mode === 'merge' ? t('import.merged', { n: added.transactions }) : t('import.restored', { n: preview.summary.transactions }), { label: t('common.undo'), run: () => void undoLastChange() });
   };
 
   if (preview?.ok) {
@@ -39,6 +40,18 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
           {s.firstDate && s.lastDate && <li>{t('import.range', { from: i18n.fullDate(s.firstDate), to: i18n.fullDate(s.lastDate) })}</li>}
           {s.fromLegacy && <li>{t('import.legacy')}</li>}
         </ul>
+        <p className="field-label">{t('import.mode')}</p>
+        <div className="choice-list" role="radiogroup" aria-label={t('import.mode')}>
+          {(['replace', 'merge'] as const).map((m) => (
+            <button key={m} role="radio" aria-checked={mode === m} className="choice-row choice-radio" onClick={() => setMode(m)}>
+              <i className="radio" aria-hidden="true" />
+              <span>
+                <b>{t(m === 'replace' ? 'import.replace' : 'import.merge')}</b>
+                <small>{t(m === 'replace' ? 'import.replaceHint' : 'import.mergeHint')}</small>
+              </span>
+            </button>
+          ))}
+        </div>
         <div className="sheet-actions">
           <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button className="btn btn-primary" onClick={() => void apply()}>{t('common.restore')}</button>

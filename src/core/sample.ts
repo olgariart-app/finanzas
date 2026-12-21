@@ -31,7 +31,7 @@ export function sampleTransactions(now: Date, year = now.getFullYear()): Transac
     add(D(10), 'gasto', 'oci', 'Suscripciones', 12.99, 'Streaming');
     const dinners = 2 + Math.floor(r() * 4);
     for (let k = 0; k < dinners; k++) add(D(any()), 'gasto', 'oci', 'Restaurantes', 14 + r() * 35, ['Cena', 'Brunch', 'Tapas', 'Pizza'][k % 4]);
-    if (r() < 0.5) add(D(any()), 'gasto', 'oci', 'Ropa', 25 + r() * 60, 'Ropa');
+    if (r() < 0.5) add(D(any()), 'gasto', 'nec', 'Ropa', 25 + r() * 60, 'Ropa');
     if (r() < 0.6) add(D(any()), 'gasto', 'oci', 'Planes', 10 + r() * 30, ['Cine', 'Concierto', 'Museo'][Math.floor(r() * 3)]);
     if (m === 2) add(D(14), 'gasto', 'oci', 'Viajes', 326.59, 'Estrasburgo');
     if (m === 5) add(D(18), 'gasto', 'oci', 'Viajes', 300, 'Ibones');

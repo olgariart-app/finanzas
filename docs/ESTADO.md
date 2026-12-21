@@ -13,6 +13,7 @@
 | — | Disponible hasta fin de mes, próximos pagos, búsqueda, ritmo de objetivos, observaciones | 0.9.0 | Hecho |
 | — | Ahorro total opcional en Perfil | 0.10.0 | Hecho |
 | — | Aportaciones vinculadas a objetivos, fijos por confirmar, calendario editable, colores, ahorros | 0.11.0 | Hecho |
+| — | Perfil reorganizado, categorías editables, fijos editables, informes PDF, ahorro neto | 0.12.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -156,3 +157,32 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.12.0
+
+- **Ahorro neto** = ingresos − gastos, aportaciones a objetivos incluidas (en Inicio, Progreso,
+  meta anual, informes y «Tus ahorros»). En Inicio es la cifra grande; la tercera cifra es lo
+  aportado a objetivos. «Ahorro neto desde el inicio» suma lo mismo para todo el historial.
+- **Objetivos**: «Marcar como conseguido» (sale de los activos, conserva importe, fecha e
+  historial; se ve en «Objetivos conseguidos» y se puede reactivar) frente a «Eliminar» (borra
+  también sus aportaciones y retiradas, con confirmación y deshacer).
+- **Fijos**: editar desde un mes (nombre, importe, categoría, subcategoría y día) sin tocar los
+  meses anteriores ni lo confirmado; eliminar desde «Pendientes» y «Previstos» (se conservan los
+  movimientos confirmados). Los pendientes también aparecen en «Últimos movimientos» con su botón.
+- **Navegación**: al cambiar de pestaña principal, las demás vuelven arriba y al mes actual.
+- **Categorías**: «Ahorro» pasa a llamarse **Objetivos**; Ropa y Mascota en Necesidades; sin
+  Hogar (los movimientos antiguos de Hogar se conservan). Administrador completo en Perfil.
+- **Perfil** en tres bloques: Perfil personal (Tu perfil con foto o iniciales, Tus ahorros),
+  Personalización (Apariencia e idioma con tema automático y color de acento, Categorías y
+  etiquetas, Reparto del presupuesto con los modelos explicados, Preferencias financieras) y
+  Datos y soporte (Tus datos con informes PDF, copia JSON, CSV de movimientos y objetivos,
+  recuperar sustituyendo o combinando; Ayuda e información).
+- **Preferencias financieras**: moneda (EUR, USD, GBP, CHF; solo cambia cómo se muestran),
+  inicio del mes financiero (día 1 a 28; el calendario sigue con meses naturales), primer día de
+  la semana y formato de fecha.
+- **Informes PDF** mensual y anual generados en el dispositivo (jsPDF, se carga solo al usarlo).
+- Visual: etiqueta «Fijo» con texto blanco; título de las ventanas sin cortar la «g»; más aire
+  entre el selector de objetivo y la descripción.
+- Datos: **estructura 6**. Dexie versión 6 (categorías en el perfil a partir de las de serie y
+  las subcategorías propias; preferencias; objetivos `finishedAt`; fijos `changes`) y migración
+  5 → 6 de las copias. Ningún movimiento cambia.

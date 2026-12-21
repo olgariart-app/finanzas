@@ -3,7 +3,8 @@
 // la misma operación que «Gasto › Ahorro › Objetivo» desde el botón +.
 import { GOAL_CONTRIBUTION, GOAL_WITHDRAWAL } from '../core/categories';
 import { createGoal, validateGoal, type GoalErrors, type GoalInput } from '../core/goals';
-import type { Cents, ISODate, SavingsGoal } from '../core/types';
+import type { Cents, ISODate, SavingsGoal, Transaction } from '../core/types';
+import { toISODate } from '../core/dates';
 import { db } from './db';
 import { addTransaction, newId, type SaveResult } from './transactionsRepo';
 
@@ -47,30 +48,38 @@ export async function contributeToGoal(goalId: string, input: { mode: 'add' | 'w
   );
 }
 
-export type RemovedGoal = { goal: SavingsGoal; linked: string[] };
+export type RemovedGoal = { goal: SavingsGoal; movements: Transaction[] };
 
 /**
- * Borra un objetivo. Sus aportaciones siguen siendo dinero apartado a ahorro: los movimientos se
- * mantienen y solo se desvinculan. Devuelve lo necesario para deshacerlo.
+ * Elimina un objetivo que ya no interesa y, con él, sus aportaciones y retiradas (decisión 39):
+ * desaparecen de los meses en que se hicieron y todo se recalcula. Los demás movimientos no se
+ * tocan. Devuelve lo necesario para deshacerlo.
  */
 export async function deleteGoal(id: string): Promise<RemovedGoal | undefined> {
   return db().transaction('rw', db().goals, db().transactions, async () => {
     const goal = await db().goals.get(id);
     if (!goal) return undefined;
-    const linked = await db().transactions.filter((t) => t.goalId === id).toArray();
-    for (const t of linked) {
-      const { goalId: _drop, ...rest } = t;
-      await db().transactions.put(rest);
-    }
+    const movements = await db().transactions.where('goalId').equals(id).toArray();
+    await db().transactions.bulkDelete(movements.map((t) => t.id));
     await db().goals.delete(id);
-    return { goal, linked: linked.map((t) => t.id) };
+    return { goal, movements };
   });
 }
 
-/** Vuelve a guardar un objetivo borrado y a vincular sus movimientos (botón «Deshacer»). */
+/** Deshace el borrado: vuelven el objetivo y sus movimientos. */
 export async function restoreGoal(r: RemovedGoal): Promise<void> {
   await db().transaction('rw', db().goals, db().transactions, async () => {
     await db().goals.put(r.goal);
-    for (const id of r.linked) await db().transactions.update(id, { goalId: r.goal.id });
+    await db().transactions.bulkPut(r.movements);
   });
+}
+
+/** Finaliza un objetivo («Conseguido»): sale de los activos y conserva todo su historial. */
+export async function finishGoal(id: string, now = new Date()): Promise<void> {
+  await db().goals.update(id, { finishedAt: toISODate(now), updatedAt: now.toISOString() });
+}
+
+/** Lo vuelve a poner entre los activos. */
+export async function reopenGoal(id: string, now = new Date()): Promise<void> {
+  await db().goals.update(id, { finishedAt: null, updatedAt: now.toISOString() });
 }

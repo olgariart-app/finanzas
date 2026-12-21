@@ -2,7 +2,7 @@
 // pendiente hasta que la persona confirma que se ha producido; solo entonces se crea el
 // movimiento real (con id fijo por mes, así no se puede confirmar dos veces). Lógica pura.
 import { daysInMonth, isoDate, parseISODate } from './dates';
-import type { ISODate, ISODateTime, MonthKey, RecurringRule, Transaction } from './types';
+import type { ISODate, ISODateTime, MonthKey, RecurringChange, RecurringRule, Transaction } from './types';
 import type { TransactionInput } from './transactions';
 
 export const monthKeyOf = (year: number, month: number): MonthKey => `${year}-${String(month + 1).padStart(2, '0')}`;
@@ -13,10 +13,34 @@ export function addMonths(k: MonthKey, n: number): MonthKey {
   return monthKeyOf(Math.floor(total / 12), total % 12);
 }
 
+/** Configuración de una regla (lo que puede cambiar desde un mes). */
+export type RuleConfig = Omit<RecurringChange, 'fromMonth'>;
+
+/**
+ * Configuración vigente en un mes: el último cambio con `fromMonth` ≤ mes o, si no hay, la
+ * original. Así cada mes usa lo que tocaba entonces (ver decisión 38).
+ */
+export function configAt(rule: RecurringRule, k: MonthKey): RuleConfig {
+  const c = [...(rule.changes ?? [])].filter((x) => x.fromMonth <= k).sort((a, b) => a.fromMonth.localeCompare(b.fromMonth)).pop();
+  return c ?? { categoryId: rule.categoryId, subcategory: rule.subcategory, amount: rule.amount, description: rule.description, dayOfMonth: rule.dayOfMonth };
+}
+
+/**
+ * Cambia la configuración desde un mes (incluido). Los meses anteriores conservan la suya y los
+ * movimientos ya confirmados no se tocan. Un cambio desde el mes de inicio sustituye la
+ * configuración original. Los cambios posteriores a `from` se descartan (los sustituye este).
+ */
+export function changeRuleFrom(rule: RecurringRule, from: MonthKey, cfg: RuleConfig): RecurringRule {
+  if (from <= rule.startMonth) return { ...rule, ...cfg, changes: [] };
+  const changes = (rule.changes ?? []).filter((c) => c.fromMonth < from);
+  return { ...rule, changes: [...changes, { fromMonth: from, ...cfg }] };
+}
+
 /** Fecha del movimiento de una regla en un mes (último día si el mes es más corto). */
-export function occurrenceDate(rule: Pick<RecurringRule, 'dayOfMonth'>, k: MonthKey): ISODate {
+export function occurrenceDate(rule: Pick<RecurringRule, 'dayOfMonth'> & Partial<RecurringRule>, k: MonthKey): ISODate {
   const { year, month } = parseMonthKey(k);
-  return isoDate(year, month, Math.min(rule.dayOfMonth, daysInMonth(year, month)));
+  const day = rule.id !== undefined ? configAt(rule as RecurringRule, k).dayOfMonth : rule.dayOfMonth;
+  return isoDate(year, month, Math.min(day, daysInMonth(year, month)));
 }
 
 /** Identificador fijo de cada mes de una regla: es imposible registrar dos veces el mismo mes. */
@@ -24,14 +48,15 @@ export const occurrenceId = (ruleId: string, k: MonthKey) => `fijo:${ruleId}:${k
 
 export function occurrenceTransaction(rule: RecurringRule, k: MonthKey): Transaction {
   const date = occurrenceDate(rule, k);
+  const cfg = configAt(rule, k);
   return {
     id: occurrenceId(rule.id, k),
     date,
     type: rule.type,
-    categoryId: rule.categoryId,
-    subcategory: rule.subcategory,
-    amount: rule.amount,
-    description: rule.description,
+    categoryId: cfg.categoryId,
+    subcategory: cfg.subcategory,
+    amount: cfg.amount,
+    description: cfg.description,
     createdAt: `${date}T08:00:00.000Z`,
     recurringId: rule.id,
   };
@@ -51,6 +76,7 @@ export function createRule(input: TransactionInput, id: string, createdAt: ISODa
     startMonth: monthKeyOf(year, month),
     generatedThrough: null,
     skipped: [],
+    changes: [],
     active: true,
     createdAt,
   };
@@ -65,5 +91,7 @@ export function ruleProblem(r: RecurringRule): string | null {
   if (!/^\d{4}-\d{2}$/.test(r.startMonth)) return 'regla fija sin mes de inicio';
   if (r.generatedThrough !== null && !/^\d{4}-\d{2}$/.test(r.generatedThrough)) return 'regla fija con mes no válido';
   if (r.skipped !== undefined && (!Array.isArray(r.skipped) || r.skipped.some((k) => !/^\d{4}-\d{2}$/.test(k)))) return 'regla fija con meses omitidos no válidos';
+  if (r.changes !== undefined && (!Array.isArray(r.changes) || r.changes.some((c) => !/^\d{4}-\d{2}$/.test(c?.fromMonth) || !Number.isInteger(c.amount) || c.amount <= 0 || !Number.isInteger(c.dayOfMonth) || c.dayOfMonth < 1 || c.dayOfMonth > 31)))
+    return 'regla fija con cambios no válidos';
   return null;
 }

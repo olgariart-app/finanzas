@@ -1,67 +1,67 @@
-// Partidas del presupuesto, subcategorías y repartos predefinidos.
-import type { Allocation, BucketId, CategoryId } from './types';
+// Categorías y subcategorías (editables por la persona desde la 0.12), repartos predefinidos.
+//
+// Las categorías se guardan en el perfil. Las de serie conservan su id ('nec', 'oci', 'for',
+// 'sal', 'aho', 'inv' y 'ing') y su nombre traducido mientras no se renombren. Un movimiento
+// guarda el id de su categoría y la clave de su subcategoría: renombrar no toca los movimientos.
+import type { Allocation, CategoryDef, CategoryId, SubcategoryDef } from './types';
 
-export type Bucket = {
-  id: BucketId;
-  /** Nombre interno en español (para documentación y CSV de depuración); la interfaz usa la traducción por id. */
-  name: string;
-  subcategories: string[];
-  /** Ahorro e inversión: dinero que se aparta, no que se consume. */
-  isSaving: boolean;
-};
+const subs = (...keys: string[]): SubcategoryDef[] => keys.map((key) => ({ key, name: null }));
 
-export const BUCKETS: readonly Bucket[] = [
-  { id: 'nec', name: 'Necesidades', isSaving: false, subcategories: ['Alquiler', 'Súper', 'Suministros', 'Internet y móvil', 'Transporte', 'Seguros', 'Hogar', 'Otros'] },
-  { id: 'oci', name: 'Ocio y extras', isSaving: false, subcategories: ['Restaurantes', 'Viajes', 'Ropa', 'Suscripciones', 'Planes', 'Regalos', 'Caprichos'] },
-  { id: 'for', name: 'Formación', isSaving: false, subcategories: ['Cursos', 'Libros', 'Idiomas', 'Material'] },
-  { id: 'sal', name: 'Salud', isSaving: false, subcategories: ['Mutua', 'Farmacia', 'Deporte', 'Cuidado personal'] },
-  { id: 'aho', name: 'Ahorro', isSaving: true, subcategories: ['Fondo emergencia', 'Hucha', 'Objetivo'] },
-  { id: 'inv', name: 'Inversión', isSaving: true, subcategories: ['Fondos', 'Acciones', 'Plan pensiones', 'Cripto'] },
+/** Categorías de serie (en este orden). La 0.12 movió «Ropa» a Necesidades, añadió «Mascota» y quitó «Hogar». */
+export const DEFAULT_CATEGORIES: readonly CategoryDef[] = [
+  { id: 'nec', kind: 'gasto', name: null, icon: null, color: null, isSaving: false, subcategories: subs('Alquiler', 'Súper', 'Suministros', 'Internet y móvil', 'Transporte', 'Seguros', 'Ropa', 'Mascota', 'Otros') },
+  { id: 'oci', kind: 'gasto', name: null, icon: null, color: null, isSaving: false, subcategories: subs('Restaurantes', 'Viajes', 'Suscripciones', 'Planes', 'Regalos', 'Caprichos') },
+  { id: 'for', kind: 'gasto', name: null, icon: null, color: null, isSaving: false, subcategories: subs('Cursos', 'Libros', 'Idiomas', 'Material') },
+  { id: 'sal', kind: 'gasto', name: null, icon: null, color: null, isSaving: false, subcategories: subs('Mutua', 'Farmacia', 'Deporte', 'Cuidado personal') },
+  { id: 'aho', kind: 'gasto', name: null, icon: null, color: null, isSaving: true, subcategories: subs('Fondo emergencia', 'Hucha', 'Objetivo') },
+  { id: 'inv', kind: 'gasto', name: null, icon: null, color: null, isSaving: true, subcategories: subs('Fondos', 'Acciones', 'Plan pensiones', 'Cripto') },
+  { id: 'ing', kind: 'ingreso', name: null, icon: null, color: null, isSaving: false, subcategories: subs('Salario', 'Extra', 'Ahorros') },
 ];
 
-export const INCOME_CATEGORY = { id: 'ing' as const, name: 'Ingreso', subcategories: ['Salario', 'Extra', 'Ahorros'] };
+export const BUILTIN_IDS: readonly string[] = DEFAULT_CATEGORIES.map((c) => c.id);
+export const isBuiltin = (id: CategoryId) => BUILTIN_IDS.includes(id);
 
-/** Subcategoría de las aportaciones a objetivos (gasto en Ahorro) y de las retiradas (ingreso). */
-export const GOAL_CONTRIBUTION = { categoryId: 'aho' as const, subcategory: 'Objetivo' };
-export const GOAL_WITHDRAWAL = { categoryId: 'ing' as const, subcategory: 'Ahorros' };
+/** Aportaciones a objetivos (gasto «Objetivos › Objetivo») y retiradas (ingreso «Ahorros»). */
+export const GOAL_CONTRIBUTION = { categoryId: 'aho', subcategory: 'Objetivo' };
+export const GOAL_WITHDRAWAL = { categoryId: 'ing', subcategory: 'Ahorros' };
+/** Categorías y subcategorías que no se pueden borrar (los objetivos dependen de ellas). */
+export const REQUIRED: readonly { categoryId: string; subcategory: string }[] = [GOAL_CONTRIBUTION, GOAL_WITHDRAWAL];
+export const isRequiredCategory = (id: CategoryId) => REQUIRED.some((r) => r.categoryId === id);
+export const isRequiredSub = (id: CategoryId, key: string) => REQUIRED.some((r) => r.categoryId === id && r.subcategory === key);
 
 /** El movimiento puede ir a un objetivo: aportación (gasto) o retirada (ingreso). */
 export const isGoalMovement = (categoryId: CategoryId, subcategory: string): boolean =>
   (categoryId === GOAL_CONTRIBUTION.categoryId && subcategory === GOAL_CONTRIBUTION.subcategory) || (categoryId === GOAL_WITHDRAWAL.categoryId && subcategory === GOAL_WITHDRAWAL.subcategory);
 
-export const BUCKET_IDS: readonly BucketId[] = BUCKETS.map((b) => b.id);
+/** Copia nueva de las categorías de serie. */
+export const defaultCategories = (): CategoryDef[] => DEFAULT_CATEGORIES.map((c) => ({ ...c, subcategories: c.subcategories.map((s) => ({ ...s })) }));
 
-export function bucketById(id: BucketId): Bucket {
-  const b = BUCKETS.find((x) => x.id === id);
-  if (!b) throw new Error(`Partida desconocida: ${id}`);
-  return b;
-}
+export const findCategory = (cats: readonly CategoryDef[], id: CategoryId): CategoryDef | undefined => cats.find((c) => c.id === id);
+export const expenseCategories = (cats: readonly CategoryDef[]) => cats.filter((c) => c.kind === 'gasto');
+export const incomeCategories = (cats: readonly CategoryDef[]) => cats.filter((c) => c.kind === 'ingreso');
+/** Ahorro e inversión: dinero que se aparta, no que se consume. */
+export const isSavingCategory = (cats: readonly CategoryDef[], id: CategoryId): boolean => !!findCategory(cats, id)?.isSaving;
 
-export function categoryName(id: CategoryId): string {
-  return id === 'ing' ? INCOME_CATEGORY.name : bucketById(id).name;
-}
-
-/** Subcategorías de una categoría: las de siempre y, después, las añadidas por la persona. */
-export function subcategoriesOf(id: CategoryId, custom?: Partial<Record<CategoryId, string[]>>): string[] {
-  const base = id === 'ing' ? INCOME_CATEGORY.subcategories : bucketById(id).subcategories;
-  return [...base, ...(custom?.[id] ?? [])];
-}
+/** Claves de las subcategorías de una categoría, en su orden. */
+export const subcategoriesOf = (cats: readonly CategoryDef[], id: CategoryId): string[] => findCategory(cats, id)?.subcategories.map((s) => s.key) ?? [];
 
 export const MAX_SUBCATEGORY = 24;
+export const MAX_CATEGORY_NAME = 24;
 
 export type SubcategoryProblem = 'nameRequired' | 'nameTooLong' | 'nameExists';
 
-/** Comprueba el nombre de una subcategoría nueva. Devuelve el motivo (código) si no vale. */
-export function customSubcategoryProblem(id: CategoryId, name: string, custom?: Partial<Record<CategoryId, string[]>>): SubcategoryProblem | null {
+/**
+ * Comprueba el nombre de una subcategoría nueva o renombrada en una categoría. `ignoreKey`: la que
+ * se está renombrando. `display`: nombre visible de cada clave (traducido), para no repetir.
+ */
+export function subcategoryProblem(cats: readonly CategoryDef[], id: CategoryId, name: string, display: (key: string) => string = (k) => k, ignoreKey?: string): SubcategoryProblem | null {
   const n = name.trim();
   if (!n) return 'nameRequired';
   if (n.length > MAX_SUBCATEGORY) return 'nameTooLong';
-  if (subcategoriesOf(id, custom).some((s) => s.toLocaleLowerCase('es') === n.toLocaleLowerCase('es'))) return 'nameExists';
+  const low = n.toLocaleLowerCase();
+  const list = findCategory(cats, id)?.subcategories ?? [];
+  if (list.some((s) => s.key !== ignoreKey && ((s.name ?? display(s.key)).toLocaleLowerCase() === low || s.key.toLocaleLowerCase() === low))) return 'nameExists';
   return null;
-}
-
-export function isSavingCategory(id: CategoryId): boolean {
-  return id !== 'ing' && bucketById(id).isSaving;
 }
 
 export const ALLOCATION_PRESETS: Record<'excel' | 'regla503020', Allocation> = {
@@ -73,6 +73,11 @@ export const ALLOCATION_PRESETS: Record<'excel' | 'regla503020', Allocation> = {
 
 export const DEFAULT_ALLOCATION: Allocation = ALLOCATION_PRESETS.excel;
 
-export function allocationTotal(a: Allocation): number {
-  return BUCKET_IDS.reduce((s, id) => s + (a[id] ?? 0), 0);
+/** Aplica un reparto predefinido a las categorías de gasto actuales (las nuevas, a 0 %). */
+export const presetFor = (cats: readonly CategoryDef[], preset: Allocation): Allocation =>
+  Object.fromEntries(expenseCategories(cats).map((c) => [c.id, preset[c.id] ?? 0]));
+
+export function allocationTotal(a: Allocation, cats?: readonly CategoryDef[]): number {
+  const ids = cats ? expenseCategories(cats).map((c) => c.id) : Object.keys(a);
+  return ids.reduce((s, id) => s + (a[id] ?? 0), 0);
 }
