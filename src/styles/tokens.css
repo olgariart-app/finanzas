@@ -208,3 +208,15 @@
   --amb-2: rgb(240 140 40 / 0.24);
   --amb-3: rgb(255 180 120 / 0.06);
 }
+
+/* ---------- Color de acento (Perfil › Aparença). Turquesa = el de siempre. ---------- */
+[data-accent='verde'] { --brand: #5ccf8f; --brand-strong: #1c8a52; --brand-soft: #dcf5e7; --on-brand: #0f2a1c; }
+[data-accent='azul'] { --brand: #6fa8ff; --brand-strong: #2f63c8; --brand-soft: #e0ebff; --on-brand: #0f1d38; }
+[data-accent='coral'] { --brand: #ff8f7a; --brand-strong: #c4462f; --brand-soft: #ffe5df; --on-brand: #3a130b; }
+[data-theme='dark'][data-accent='verde'] { --brand: #6fd9a0; --brand-strong: #9ce9be; --brand-soft: #1f4432; --on-brand: #0e2419; --badge-fixed-bg: #2b5d45; }
+[data-theme='dark'][data-accent='azul'] { --brand: #86b5ff; --brand-strong: #b0cdff; --brand-soft: #1f3150; --on-brand: #0d1a30; --badge-fixed-bg: #2b4470; }
+[data-theme='dark'][data-accent='coral'] { --brand: #ff9d8a; --brand-strong: #ffc0b3; --brand-soft: #4a2620; --on-brand: #2e0f09; --badge-fixed-bg: #6a3127; }
+
+/* «Fijo»: texto blanco para que se lea bien (0.12). En claro, sobre el acento oscuro. */
+:root:not([data-theme='dark']) { --badge-fixed-fg: #ffffff; --badge-fixed-bg: var(--brand-strong); }
+[data-theme='dark'] { --badge-fixed-fg: #ffffff; }

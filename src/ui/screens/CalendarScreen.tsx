@@ -48,11 +48,12 @@ function MonthView({ data, now, year, month, onMove, onSelect, onAdd, onSeeMonth
   useEffect(() => {
     setSelected((cur) => (cur.startsWith(isoDate(year, month, 1).slice(0, 8)) ? cur : today.startsWith(isoDate(year, month, 1).slice(0, 8)) ? today : isoDate(year, month, 1)));
   }, [year, month, today]);
-  const s = summarize(data.transactions, data.profile, { year, month }, now);
-  const totals = dayTotals(data.transactions, year, month);
+  // El calendario usa meses naturales (su cuadrícula), aunque el mes financiero empiece otro día.
+  const s = summarize(data.transactions, data.profile, { year, month, startDay: 1 }, now);
+  const totals = dayTotals(data.transactions, data.profile.categories, year, month);
   const maxSpent = Math.max(0, ...[...totals.values()].map((d) => d.spent));
   const days = daysInMonth(year, month);
-  const blanks = weekdayMondayFirst(isoDate(year, month, 1));
+  const blanks = (weekdayMondayFirst(isoDate(year, month, 1)) + (i18n.weekStartsOn === 0 ? 1 : 0)) % 7;
   const dayList = sortRecentFirst(data.transactions.filter((x) => x.date === selected));
   const sel = totals.get(selected);
   const daySummary = [
@@ -132,9 +133,9 @@ function MonthView({ data, now, year, month, onMove, onSelect, onAdd, onSeeMonth
 function YearView({ data, now, year, onYear, onOpenMonth }: { data: LiveState; now: Date; year: number; onYear: (y: number) => void; onOpenMonth: (m: number) => void }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const months = monthlySummaries(data.transactions, data.profile, year, now);
+  const months = monthlySummaries(data.transactions, data.profile, year, now, 1);
   const activity = monthlyActivity(data.transactions, year);
-  const total = summarize(data.transactions, data.profile, { year }, now);
+  const total = summarize(data.transactions, data.profile, { year, startDay: 1 }, now);
   const hasData = activity.some((c) => c > 0);
 
   return (

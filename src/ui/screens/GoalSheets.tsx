@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { GOAL_ICONS, type GoalInput } from '../../core/goals';
 import { parseAmount } from '../../core/money';
 import { toISODate } from '../../core/dates';
-import type { SavingsGoal } from '../../core/types';
+import type { SavingsGoal, Transaction } from '../../core/types';
 import type { MessageKey } from '../../i18n';
 import { addGoal, contributeToGoal, deleteGoal, deleteTransaction, restoreGoal, updateGoal, updateProfile } from '../../data';
 import { Segmented } from '../components/Controls';
@@ -16,7 +16,12 @@ import { useI18n } from '../i18n';
 const toInput = (cents: number, sep: ',' | '.') => (cents ? String(cents / 100).replace('.', sep) : '');
 
 /** Crear o editar un objetivo. `goal` es el guardado (con lo que ya tenía, sin aportaciones). */
-export function GoalSheet({ goal, onClose, onCreated }: { goal?: SavingsGoal; onClose: () => void; onCreated?: (g: SavingsGoal) => void }) {
+/**
+ * Crear o editar un objetivo. `goal` es el guardado (con lo que ya tenía, sin aportaciones).
+ * Al editar: «Marcar como conseguido» (lo finaliza y conserva todo) o «Eliminar» (borra también
+ * sus aportaciones, `movements`, de los meses en que se hicieron; decisión 39).
+ */
+export function GoalSheet({ goal, movements = [], onClose, onCreated, onFinish }: { goal?: SavingsGoal; movements?: Transaction[]; onClose: () => void; onCreated?: (g: SavingsGoal) => void; onFinish?: () => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
@@ -41,11 +46,19 @@ export function GoalSheet({ goal, onClose, onCreated }: { goal?: SavingsGoal; on
     if (!goal) return;
     const removed = await deleteGoal(goal.id);
     onClose();
-    if (removed) toast(t('goal.deleted'), { label: t('common.undo'), run: () => void restoreGoal(removed) });
+    if (removed) toast(t('goal.deletedWith', { n: removed.movements.length }), { label: t('common.undo'), run: () => void restoreGoal(removed) });
   };
 
   if (confirmDelete && goal)
-    return <ConfirmSheet title={t('goal.deleteTitle', { name: goal.name })} text={t('goal.deleteText')} confirmLabel={t('common.delete')} onConfirm={() => void remove()} onClose={() => setConfirmDelete(false)} />;
+    return (
+      <ConfirmSheet
+        title={t('goal.deleteTitle', { name: goal.name })}
+        text={movements.length ? t('goal.deleteTextMovements', { n: movements.length, amount: i18n.euros(movements.reduce((a, x) => a + x.amount, 0), true) }) : t('goal.deleteTextEmpty')}
+        confirmLabel={t('common.delete')}
+        onConfirm={() => void remove()}
+        onClose={() => setConfirmDelete(false)}
+      />
+    );
 
   return (
     <Sheet title={goal ? t('goal.editTitle') : t('goal.newTitle')} onClose={onClose}>
@@ -85,12 +98,20 @@ export function GoalSheet({ goal, onClose, onCreated }: { goal?: SavingsGoal; on
       )}
       {error && <p className="error">{t(error)}</p>}
       {goal ? (
+        <>
         <div className="sheet-actions">
           <button className="btn btn-danger" onClick={() => setConfirmDelete(true)}>
             <Icon name="trash-2" size={18} /> {t('common.delete')}
           </button>
           <button className="btn btn-primary" onClick={() => void save()}>{t('common.save')}</button>
         </div>
+        {onFinish && !goal.finishedAt && (
+          <button className="btn btn-block" style={{ marginTop: 8 }} onClick={() => { onClose(); onFinish(); }}>
+            <Icon name="flag" size={17} /> {t('goals.finish')}
+          </button>
+        )}
+        <p className="note" style={{ marginTop: 10 }}>{t('goal.finishOrDelete')}</p>
+        </>
       ) : (
         <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('goal.create')}</button>
       )}

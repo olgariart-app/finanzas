@@ -1,7 +1,6 @@
 // Bloques compartidos por las estadísticas del mes y del año.
-import { BUCKETS } from '../../../core/categories';
 import type { BudgetLine, PeriodSummary, SubcategoryTotal } from '../../../core/stats';
-import { CATEGORY_COLOR, COLORS } from '../../../styles/palette';
+import { COLORS } from '../../../styles/palette';
 import { DonutChart } from '../../charts/DonutChart';
 import { BarRow, Card, Kpi } from '../../components/Display';
 import { useI18n } from '../../i18n';
@@ -26,20 +25,21 @@ export function SummaryKpis({ s, incomeChange, spentChange, rateNote }: { s: Per
 export function SpendingCard({ title, s, share, lines }: { title: string; s: PeriodSummary; share: Record<string, number>; lines: BudgetLine[] }) {
   const i18n = useI18n();
   const { t } = i18n;
-  const total = BUCKETS.reduce((a, b) => a + s.byBucket[b.id], 0);
+  const ids = Object.keys(s.byBucket);
+  const total = ids.reduce((a, id) => a + s.byBucket[id], 0);
   return (
     <Card className="card-primary" title={title} subtitle={t('spend.sub', { amount: i18n.euros(s.budgetBase) })}>
       <div className="spend-donut">
-        <DonutChart slices={BUCKETS.map((b) => ({ label: i18n.category(b.id), value: s.byBucket[b.id], color: CATEGORY_COLOR[b.id] }))} center={i18n.eurosShort(total)} caption={t('donut.caption')} />
+        <DonutChart slices={ids.map((id) => ({ label: i18n.category(id), value: s.byBucket[id], color: i18n.categoryColor(id) }))} center={i18n.eurosShort(total)} caption={t('donut.caption')} />
       </div>
       {lines.map((l) => (
         <BarRow
           key={l.bucketId}
-          icon={<i className="dot" style={{ background: CATEGORY_COLOR[l.bucketId] }} />}
+          icon={<i className="dot" style={{ background: i18n.categoryColor(l.bucketId) }} />}
           title={<>{i18n.category(l.bucketId)} {total > 0 && <span className="share">{t('spend.share', { pct: i18n.percent((share[l.bucketId] ?? 0) / 100) })}</span>}</>}
           value={`${i18n.euros(l.spent)} / ${i18n.euros(l.target)}`}
           fill={l.usage}
-          color={l.over ? COLORS.negative : CATEGORY_COLOR[l.bucketId]}
+          color={l.over ? COLORS.negative : i18n.categoryColor(l.bucketId)}
           badge={l.over ? <span className="tag neg">{t('budget.over')}</span> : l.reached ? <span className="tag pos">{t('budget.reached')}</span> : undefined}
         />
       ))}
@@ -53,7 +53,7 @@ export function TopSubcategories({ title, subtitle, items }: { title: string; su
   return (
     <Card title={title} subtitle={subtitle}>
       {items.length ? (
-        items.map((i) => <BarRow key={`${i.categoryId}${i.subcategory}`} title={i18n.sub(i.subcategory)} value={i18n.euros(i.amount)} fill={i.amount / max} color={CATEGORY_COLOR[i.categoryId]} />)
+        items.map((i) => <BarRow key={`${i.categoryId}${i.subcategory}`} title={i18n.sub(i.subcategory)} value={i18n.euros(i.amount)} fill={i.amount / max} color={i18n.categoryColor(i.categoryId)} />)
       ) : (
         <p className="empty">{i18n.t('top.empty')}</p>
       )}

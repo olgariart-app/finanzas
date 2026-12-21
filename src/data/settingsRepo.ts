@@ -1,9 +1,11 @@
 // Perfil y ajustes del presupuesto.
-import { customSubcategoryProblem, type SubcategoryProblem } from '../core/categories';
+import { addSubcategory, reassign, type Reassign } from '../core/categoryEdit';
+import type { SubcategoryProblem } from '../core/categories';
 import { DEFAULT_PROFILE, normalizeProfile, savingsBalanceProblem, type SavingsBalanceError } from '../core/profile';
 import { toISODate } from '../core/dates';
-import type { CategoryId, Cents, Profile } from '../core/types';
+import type { Allocation, CategoryDef, CategoryId, Cents, Profile, RecurringRule } from '../core/types';
 import { db } from './db';
+import { takeSnapshot } from './snapshots';
 
 export async function getProfile(): Promise<Profile> {
   const row = await db().settings.get('profile');
@@ -26,20 +28,48 @@ export async function setSavingsBalance(value: Cents | null, now = new Date()): 
   return { ok: true };
 }
 
-/** Añade una subcategoría propia. Devuelve el motivo si no se puede. */
-export async function addCustomSubcategory(categoryId: CategoryId, name: string): Promise<{ ok: true; name: string } | { ok: false; error: SubcategoryProblem }> {
-  return db().transaction('rw', db().settings, async () => {
-    const p = await getProfile();
-    const problem = customSubcategoryProblem(categoryId, name, p.customSubcategories);
-    if (problem) return { ok: false as const, error: problem };
-    const clean = name.trim();
-    await updateProfile({ customSubcategories: { ...p.customSubcategories, [categoryId]: [...(p.customSubcategories[categoryId] ?? []), clean] } });
-    return { ok: true as const, name: clean };
+/** Guarda las categorías y el reparto (cambios que no mueven movimientos). */
+export async function saveCategories(categories: CategoryDef[], allocation?: Allocation): Promise<Profile> {
+  return updateProfile(allocation ? { categories, allocation } : { categories });
+}
+
+/**
+ * Cambio de categorías que mueve movimientos (borrar una categoría o subcategoría con
+ * movimientos y reasignarlos). Todo en una transacción y con una instantánea antes, para
+ * poder deshacerlo. Mueve también los fijos que la usaban.
+ */
+export async function applyCategoryChange(change: { categories: CategoryDef[]; allocation?: Allocation; from: { categoryId: CategoryId; subcategory?: string }; target: Reassign | null }, now = new Date()): Promise<number> {
+  await takeSnapshot('antes-de-borrar', now);
+  return db().transaction('rw', db().settings, db().transactions, db().recurring, async () => {
+    let moved = 0;
+    if (change.target) {
+      const target = change.target;
+      const match = (c: { categoryId: CategoryId; subcategory: string }) => c.categoryId === change.from.categoryId && (change.from.subcategory === undefined || c.subcategory === change.from.subcategory);
+      const txs = await db().transactions.where('categoryId').equals(change.from.categoryId).toArray();
+      for (const t of txs.filter(match)) {
+        await db().transactions.put(reassign(t, target));
+        moved++;
+      }
+      for (const r of await db().recurring.toArray()) {
+        const next: RecurringRule = {
+          ...(match(r) ? { ...r, categoryId: target.categoryId, subcategory: target.subcategory } : r),
+          changes: (r.changes ?? []).map((c) => (match(c) ? { ...c, categoryId: target.categoryId, subcategory: target.subcategory } : c)),
+        };
+        await db().recurring.put(next);
+      }
+    }
+    await updateProfile(change.allocation ? { categories: change.categories, allocation: change.allocation } : { categories: change.categories });
+    return moved;
   });
 }
 
-/** Quita una subcategoría propia de la lista. Los movimientos que la usan no cambian. */
-export async function removeCustomSubcategory(categoryId: CategoryId, name: string): Promise<void> {
-  const p = await getProfile();
-  await updateProfile({ customSubcategories: { ...p.customSubcategories, [categoryId]: (p.customSubcategories[categoryId] ?? []).filter((s) => s !== name) } });
+/** Añade una subcategoría a una categoría. `display`: nombre visible de cada clave, para no repetir. */
+export async function addSubcategoryTo(id: CategoryId, name: string, display: (key: string) => string): Promise<{ ok: true; key: string } | { ok: false; error: SubcategoryProblem }> {
+  return db().transaction('rw', db().settings, async () => {
+    const p = await getProfile();
+    const r = addSubcategory(p.categories, id, name, display);
+    if (!r.ok) return r;
+    await updateProfile({ categories: r.categories });
+    return { ok: true as const, key: r.key };
+  });
 }

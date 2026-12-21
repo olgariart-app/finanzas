@@ -4,9 +4,9 @@ import type { IconName } from './iconPaths';
 
 export type MenuItem = { id: string; icon: IconName; title: string; summary?: string };
 
-export function MenuList({ items, onOpen }: { items: MenuItem[]; onOpen: (id: string) => void }) {
+export function MenuList({ items, onOpen, label }: { items: MenuItem[]; onOpen: (id: string) => void; label?: string }) {
   return (
-    <nav className="menu card">
+    <nav className="menu card" aria-label={label}>
       {items.map((it) => (
         <button key={it.id} className="menu-row" onClick={() => onOpen(it.id)}>
           <span className="acc-icon">

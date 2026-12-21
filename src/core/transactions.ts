@@ -1,7 +1,7 @@
 // Crear y validar movimientos.
-import { isGoalMovement, subcategoriesOf } from './categories';
+import { findCategory, isGoalMovement } from './categories';
 import { isValidISODate } from './dates';
-import type { CategoryId, Cents, ISODate, ISODateTime, Profile, Transaction, TransactionType } from './types';
+import type { CategoryDef, CategoryId, Cents, ISODate, ISODateTime, Transaction, TransactionType } from './types';
 
 export const MAX_AMOUNT: Cents = 100_000_000; // 1 millón de euros
 export const MAX_DESCRIPTION = 60;
@@ -23,14 +23,25 @@ export type ValidationCode = 'invalidType' | 'categoryMismatch' | 'invalidSubcat
 export type ValidationErrors = Partial<Record<keyof TransactionInput, ValidationCode>>;
 
 /**
+ * `cats`: categorías actuales; la categoría tiene que existir, ser del mismo tipo y contener la
+ * subcategoría. `keep`: la categoría y subcategoría que ya tenía un movimiento que se edita (se
+ * admiten aunque ya no existan, para no obligar a cambiar el historial).
  * `today`: si se indica, no se admiten fechas futuras (un movimiento es algo que ya ha pasado).
  * `goalIds`: si se indica, el objetivo del movimiento tiene que existir.
  */
-export function validateTransaction(input: TransactionInput, custom?: Profile['customSubcategories'], opts: { today?: ISODate; goalIds?: readonly string[] } = {}): ValidationErrors {
+export function validateTransaction(
+  input: TransactionInput,
+  cats: readonly CategoryDef[],
+  opts: { today?: ISODate; goalIds?: readonly string[]; keep?: { categoryId: CategoryId; subcategory: string } } = {},
+): ValidationErrors {
   const e: ValidationErrors = {};
   if (input.type !== 'gasto' && input.type !== 'ingreso') e.type = 'invalidType';
-  if ((input.type === 'ingreso') !== (input.categoryId === 'ing')) e.categoryId = 'categoryMismatch';
-  else if (!subcategoriesOf(input.categoryId, custom).includes(input.subcategory)) e.subcategory = 'invalidSubcategory';
+  const kept = opts.keep && opts.keep.categoryId === input.categoryId && opts.keep.subcategory === input.subcategory;
+  const cat = findCategory(cats, input.categoryId);
+  if (!kept) {
+    if (!cat || cat.kind !== input.type) e.categoryId = 'categoryMismatch';
+    else if (!cat.subcategories.some((s) => s.key === input.subcategory)) e.subcategory = 'invalidSubcategory';
+  }
   if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) e.amount = 'amountRequired';
   else if (input.amount > MAX_AMOUNT) e.amount = 'amountTooLarge';
   if (!isValidISODate(input.date)) e.date = 'invalidDate';

@@ -1,18 +1,17 @@
 // Panel desplegable del botón +: gasto o ingreso, categoría, subcategoría (con «Añadir»),
 // descripción, fecha y opción de repetirlo cada mes. Cerrar (X, fondo o Esc) descarta lo escrito.
 import { useRef, useState, type TouchEvent } from 'react';
-import { BUCKETS, isGoalMovement, subcategoriesOf } from '../../core/categories';
-import { sortGoals } from '../../core/goals';
+import { isGoalMovement, subcategoriesOf } from '../../core/categories';
+import { activeGoals, sortGoals } from '../../core/goals';
 import { toISODate } from '../../core/dates';
 import { parseAmount } from '../../core/money';
 import type { CategoryId, ISODate, Profile, SavingsGoal, TransactionType } from '../../core/types';
 import type { MessageKey } from '../../i18n';
-import { addCustomSubcategory, addRecurring, addTransaction } from '../../data';
-import { CATEGORY_COLOR } from '../../styles/palette';
-import { CATEGORY_ICON } from '../components/CategoryIcon';
+import { addRecurring, addSubcategoryTo, addTransaction } from '../../data';
 import { Segmented } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
+import type { IconName } from '../components/iconPaths';
 import { Sheet } from '../components/Sheet';
 import { GoalPicker } from '../components/GoalPicker';
 import { GoalSheet } from './GoalSheets';
@@ -31,10 +30,11 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
-  const custom = profile.customSubcategories;
+  const cats = profile.categories;
+  const firstOf = (kind: TransactionType) => cats.find((c) => c.kind === kind)?.id ?? (kind === 'ingreso' ? 'ing' : 'nec');
   const [type, setType] = useState<TransactionType>('gasto');
-  const [categoryId, setCategoryId] = useState<CategoryId>('nec');
-  const [subcategory, setSubcategory] = useState(subcategoriesOf('nec')[0]);
+  const [categoryId, setCategoryId] = useState<CategoryId>(() => firstOf('gasto'));
+  const [subcategory, setSubcategory] = useState(() => subcategoriesOf(cats, firstOf('gasto'))[0] ?? '');
   const [amountText, setAmountText] = useState('');
   const [description, setDescription] = useState('');
   const [date, setDate] = useState(initialDate);
@@ -44,7 +44,7 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
   const amountRef = useRef<HTMLInputElement>(null);
   // Aportación (Ahorro › Objetivo) o retirada (Ingreso › Ahorros): ¿a qué objetivo? Con un solo
   // objetivo se elige solo; con varios hay que elegirlo (no se asigna a ninguno por defecto).
-  const goals = sortGoals(allGoals);
+  const goals = sortGoals(activeGoals(allGoals));
   const [goalId, setGoalId] = useState<string | null>(null);
   const [creatingGoal, setCreatingGoal] = useState(false);
   const goalMove = !fixed && isGoalMovement(categoryId, subcategory);
@@ -53,7 +53,7 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
 
   const chooseCategory = (c: CategoryId) => {
     setCategoryId(c);
-    setSubcategory(subcategoriesOf(c, custom)[0]);
+    setSubcategory(subcategoriesOf(cats, c)[0] ?? '');
     setNewSub(null);
   };
   const [slide, setSlide] = useState<'' | 'from-right' | 'from-left'>('');
@@ -61,7 +61,7 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
     if (x === type) return;
     setSlide(x === 'ingreso' ? 'from-right' : 'from-left');
     setType(x);
-    chooseCategory(x === 'ingreso' ? 'ing' : 'nec');
+    chooseCategory(firstOf(x));
   };
   // Deslizar en horizontal cambia entre gasto (derecha) e ingreso (izquierda). No cuenta si
   // el gesto empieza en un campo de texto o si es más vertical que horizontal.
@@ -80,10 +80,10 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
     chooseType(dx < 0 ? 'ingreso' : 'gasto');
   };
   const saveSubcategory = async () => {
-    const r = await addCustomSubcategory(categoryId, newSub ?? '');
-    if (!r.ok) return setError(`error.${r.error}`);
+    const r = await addSubcategoryTo(categoryId, newSub ?? '', i18n.sub);
+    if (!r.ok) return setError(`error.${r.error}` as MessageKey);
     setError(null);
-    setSubcategory(r.name);
+    setSubcategory(r.key);
     setNewSub(null);
   };
 
@@ -123,14 +123,14 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
           onChange={(e) => setAmountText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void save()}
         />
-        <span>€</span>
+        <span>{i18n.currencySymbol}</span>
       </label>
-      {type === 'gasto' && (
+      {(type === 'gasto' || i18n.incomeCategories.length > 1) && (
         <div className="categories" role="group" aria-label={t('add.categoryLabel')}>
-          {BUCKETS.map((b) => (
+          {(type === 'gasto' ? i18n.expenseCategories : i18n.incomeCategories).map((b) => (
             <button key={b.id} className="category" aria-pressed={categoryId === b.id} onClick={() => chooseCategory(b.id)}>
-              <span className="category-icon" style={{ background: CATEGORY_COLOR[b.id], color: '#fff' }}>
-                <Icon name={CATEGORY_ICON[b.id]} size={16} />
+              <span className="category-icon" style={{ background: i18n.categoryColor(b.id), color: '#fff' }}>
+                <Icon name={i18n.categoryIcon(b.id) as IconName} size={16} />
               </span>
               <span className="category-name">{i18n.category(b.id)}</span>
             </button>
@@ -138,7 +138,7 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
         </div>
       )}
       <div className="subcategories chips" role="group" aria-label={t('add.subcategoryLabel')}>
-        {subcategoriesOf(categoryId, custom).map((o) => (
+        {subcategoriesOf(cats, categoryId).map((o) => (
           <button key={o} className="chip" aria-pressed={o === subcategory} onClick={() => setSubcategory(o)}>
             {i18n.sub(o)}
           </button>

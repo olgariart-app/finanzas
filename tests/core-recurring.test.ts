@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, createRule, occurrenceDate, occurrenceId } from '../src/core/recurring';
-import { customSubcategoryProblem, subcategoriesOf } from '../src/core/categories';
+import { defaultCategories, subcategoriesOf, subcategoryProblem } from '../src/core/categories';
+import { addSubcategory } from '../src/core/categoryEdit';
 import { validateTransaction } from '../src/core/transactions';
 
 const salary = createRule({ type: 'ingreso', categoryId: 'ing', subcategory: 'Salario', amount: 165_000, date: '2026-09-28', description: 'Nómina' }, 'r1', '2026-09-28T10:00:00Z');
@@ -19,17 +20,20 @@ describe('ingresos y gastos fijos', () => {
 });
 
 describe('subcategorías propias', () => {
-  const custom = { oci: ['Conciertos'] };
-  it('se añaden detrás de las de siempre', () => expect(subcategoriesOf('oci', custom).at(-1)).toBe('Conciertos'));
+  const display = (k: string) => k;
+  const base = defaultCategories();
+  const added = addSubcategory(base, 'oci', 'Conciertos', display);
+  const cats = added.ok ? added.categories : base;
+  it('se añaden detrás de las de la categoría', () => expect(subcategoriesOf(cats, 'oci').at(-1)).toBe('Conciertos'));
   it('se pueden usar en un movimiento', () => {
     const input = { type: 'gasto' as const, categoryId: 'oci' as const, subcategory: 'Conciertos', amount: 3000, date: '2026-12-20', description: '' };
-    expect(validateTransaction(input, custom)).toEqual({});
-    expect(validateTransaction(input).subcategory).toBeDefined();
+    expect(validateTransaction(input, cats)).toEqual({});
+    expect(validateTransaction(input, base).subcategory).toBeDefined();
   });
   it('sin nombres vacíos ni repetidos (sin distinguir mayúsculas)', () => {
-    expect(customSubcategoryProblem('oci', '  ', custom)).toBeTruthy();
-    expect(customSubcategoryProblem('oci', 'viajes', custom)).toBe('nameExists');
-    expect(customSubcategoryProblem('oci', 'conciertos', custom)).toBe('nameExists');
-    expect(customSubcategoryProblem('oci', 'Teatro', custom)).toBeNull();
+    expect(subcategoryProblem(cats, 'oci', '  ')).toBeTruthy();
+    expect(subcategoryProblem(cats, 'oci', 'viajes')).toBe('nameExists');
+    expect(subcategoryProblem(cats, 'oci', 'conciertos')).toBe('nameExists');
+    expect(subcategoryProblem(cats, 'oci', 'Teatro')).toBeNull();
   });
 });

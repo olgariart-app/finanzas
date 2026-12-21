@@ -9,10 +9,34 @@ export type ISODateTime = string;
 
 export type TransactionType = 'gasto' | 'ingreso';
 
-/** Partidas del presupuesto (las del Excel de referencia). */
-export type BucketId = 'nec' | 'oci' | 'for' | 'sal' | 'aho' | 'inv';
-/** Categoría de un movimiento: una partida de gasto o los ingresos. */
-export type CategoryId = BucketId | 'ing';
+/**
+ * Id de una categoría. Las de serie: 'nec', 'oci', 'for', 'sal', 'aho' (Objetivos), 'inv' y
+ * 'ing'; las creadas por la persona, 'c-…'. Desde la 0.12 las categorías son datos del perfil.
+ */
+export type CategoryId = string;
+/** Categoría de gasto (partida del presupuesto). */
+export type BucketId = CategoryId;
+
+export type SubcategoryDef = {
+  /** Lo que se guarda en los movimientos. No cambia al renombrar. */
+  key: string;
+  /** Nombre puesto por la persona; null = el de serie (traducido) o la propia clave. */
+  name: string | null;
+};
+
+export type CategoryDef = {
+  id: CategoryId;
+  kind: TransactionType;
+  /** Nombre puesto por la persona; null = el de serie, traducido. */
+  name: string | null;
+  /** Icono lineal de la interfaz; null = el de serie. */
+  icon: string | null;
+  /** Color sólido (#rrggbb); null = el de serie. */
+  color: string | null;
+  /** Dinero que se aparta (Objetivos, Inversión): cuenta aparte del consumo. */
+  isSaving: boolean;
+  subcategories: SubcategoryDef[];
+};
 
 export type Transaction = {
   id: string;
@@ -58,20 +82,47 @@ export type RecurringRule = {
   generatedThrough: MonthKey | null;
   /** Meses que no se produjeron y se han quitado de pendientes («Omitir este mes»). */
   skipped?: MonthKey[];
+  /**
+   * Cambios de configuración desde un mes (0.12): cada uno vale desde `fromMonth` hasta el
+   * siguiente. Antes del primero, los campos de la regla. Así un cambio de importe en julio no
+   * toca enero-junio ni los movimientos ya confirmados.
+   */
+  changes?: RecurringChange[];
   active: boolean;
   createdAt: ISODateTime;
 };
 
-/** Porcentaje de los ingresos que se asigna a cada partida (suma 100). */
-export type Allocation = Record<BucketId, number>;
+export type RecurringChange = {
+  fromMonth: MonthKey;
+  categoryId: CategoryId;
+  subcategory: string;
+  amount: Cents;
+  description: string;
+  dayOfMonth: number;
+};
+
+/** Porcentaje de los ingresos que se asigna a cada categoría de gasto (suma 100). */
+export type Allocation = Record<CategoryId, number>;
+
+export type Currency = 'EUR' | 'USD' | 'GBP' | 'CHF';
+/** Formato de las fechas: según el idioma o numérico. */
+export type DateFormat = 'auto' | 'dmy' | 'mdy' | 'ymd';
 
 export type Profile = {
   name: string;
   monthlyIncome: Cents; // ingreso previsto, se usa si aún no hay ingresos registrados
   annualSavingsGoal: Cents;
   allocation: Allocation;
-  /** Subcategorías añadidas por la persona, por categoría. */
-  customSubcategories: Partial<Record<CategoryId, string[]>>;
+  /** Categorías de gasto e ingreso, en su orden (0.12; antes eran fijas). */
+  categories: CategoryDef[];
+  /** Foto de perfil reducida (data URL JPEG); null = iniciales. */
+  avatar: string | null;
+  currency: Currency;
+  /** Día en que empieza el mes financiero (1-28). Cambiarlo no toca las fechas de los movimientos. */
+  monthStartDay: number;
+  /** 1 = lunes, 0 = domingo. */
+  weekStartsOn: 0 | 1;
+  dateFormat: DateFormat;
   /**
    * Todo el dinero ahorrado (cuentas, hucha, inversiones…), opcional y escrito a mano. Es solo
    * informativo: no crea movimientos ni cuenta como dinero disponible. null = no indicado.
@@ -97,6 +148,8 @@ export type SavingsGoal = {
   saved: Cents;
   /** Fecha límite opcional. */
   targetDate: ISODate | null;
+  /** Finalizado («Conseguido»): deja de estar entre los activos y conserva su historial. */
+  finishedAt?: ISODate | null;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 };
@@ -109,5 +162,8 @@ export type AppData = {
   profile: Profile;
 };
 
-/** Periodo de análisis: un año entero o un mes (0 = enero). */
-export type Period = { year: number; month?: number };
+/**
+ * Periodo de análisis: un año entero o un mes (0 = enero). `startDay`: día en que empieza el
+ * mes financiero (1 por defecto: meses naturales).
+ */
+export type Period = { year: number; month?: number; startDay?: number };

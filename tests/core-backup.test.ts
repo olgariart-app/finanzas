@@ -62,7 +62,8 @@ describe('copias de la estructura 1 (versiones 0.3 y 0.4)', () => {
     if (!r.ok) return;
     expect(r.data.transactions).toHaveLength(2);
     expect(r.data.recurring).toEqual([]);
-    expect(r.data.profile).toMatchObject({ name: 'Olga', customSubcategories: {} });
+    expect(r.data.profile).toMatchObject({ name: 'Olga', monthStartDay: 1, currency: 'EUR' });
+    expect(r.data.profile.categories.map((c) => c.id)).toEqual(['nec', 'oci', 'for', 'sal', 'aho', 'inv', 'ing']);
   });
   it('una copia de estructura 1 modificada se rechaza', async () => {
     const b = JSON.parse(readFileSync('tests/fixtures/copia-estructura-1.json', 'utf8'));
@@ -79,7 +80,7 @@ describe('copias de la estructura 2 (versiones 0.5 y 0.6)', () => {
     expect(r.data.transactions).toHaveLength(3);
     expect(r.data.recurring).toHaveLength(1);
     expect(r.data.goals).toEqual([]);
-    expect(r.data.profile.customSubcategories).toEqual({ oci: ['Conciertos'] });
+    expect((r.data.profile.categories.find((c) => c.id === 'oci')?.subcategories.map((s) => s.key) ?? [])).toContain('Conciertos');
     expect(r.data.transactions.find((t) => t.id === 'c')?.subcategory).toBe('Freelance');
   });
 });
@@ -104,7 +105,8 @@ describe('copias de la estructura 3 (versiones 0.7 a 0.9)', () => {
     expect(r.data.transactions).toHaveLength(3);
     expect(r.data.recurring[0].generatedThrough).toBe('2026-12');
     expect(r.data.goals[0]).toMatchObject({ id: 'g1', saved: 30_000 });
-    expect(r.data.profile).toMatchObject({ name: 'Olga', customSubcategories: { oci: ['Conciertos'] }, savingsBalance: null, savingsBalanceDate: null });
+    expect(r.data.profile).toMatchObject({ name: 'Olga', savingsBalance: null, savingsBalanceDate: null });
+    expect(r.data.profile.categories.find((c) => c.id === 'oci')!.subcategories.map((s) => s.key)).toContain('Conciertos');
   });
   it('las de estructura 1 y 2 también llegan con el ahorro total sin indicar', async () => {
     for (const f of ['copia-estructura-1.json', 'copia-estructura-2.json']) {
@@ -118,7 +120,7 @@ describe('ahorro total en la copia', () => {
   it('ida y vuelta con el valor y su fecha', async () => {
     const profile = { ...data.profile, savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' };
     const b = await buildBackup({ ...data, profile }, '0.10.0', '2026-12-20T10:00:00.000Z');
-    expect(b.schemaVersion).toBe(5);
+    expect(b.schemaVersion).toBe(6);
     const r = await checkBackup(JSON.stringify(b));
     expect(r.ok && r.data.profile).toMatchObject({ savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' });
   });

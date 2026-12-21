@@ -1,9 +1,11 @@
 // Navegación lateral entre pestañas. Es un contenedor con desplazamiento horizontal nativo:
 // la pantalla sigue al dedo, al soltar encaja en la pestaña más cercana (o vuelve a la
 // original si el gesto no llega a la mitad) y el navegador separa solo el gesto vertical
-// (cada pestaña tiene su propio desplazamiento vertical) del horizontal. Todas las pestañas
-// están montadas, así que no pierden su estado al cambiar.
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+// (cada pestaña tiene su propio desplazamiento vertical) del horizontal.
+// Al quedarse en otra pestaña principal, las demás vuelven arriba y a su estado inicial (por
+// ejemplo, al mes actual): así cada pestaña se abre siempre desde su encabezado. Abrir
+// ventanas, formularios o cambiar de mes dentro de una pestaña no lo provoca.
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SCREENS, type Screen } from '../hooks/useRoute';
 
 type Props = {
@@ -22,6 +24,16 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
    *  pestañas intermedias por las que pasa (evita el parpadeo). */
   const programmatic = useRef(false);
   const index = SCREENS.indexOf(screen);
+  const panelRefs = useRef<Partial<Record<Screen, HTMLDivElement | null>>>({});
+  const lastSettled = useRef<Screen>(screen);
+  const [epochs, setEpochs] = useState<Record<Screen, number>>(() => Object.fromEntries(SCREENS.map((s) => [s, 0])) as Record<Screen, number>);
+  /** Las pestañas que no se ven vuelven arriba y a su estado inicial. */
+  const resetOthers = (current: Screen) => {
+    if (current === lastSettled.current) return;
+    lastSettled.current = current;
+    for (const s of SCREENS) if (s !== current) panelRefs.current[s]?.scrollTo({ top: 0 });
+    setEpochs((e) => Object.fromEntries(SCREENS.map((s) => [s, s === current ? e[s] : e[s] + 1])) as Record<Screen, number>);
+  };
 
   // Al abrir: colocar sin animación en la pestaña de la dirección.
   useLayoutEffect(() => {
@@ -63,6 +75,7 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
       if (Math.abs(p - Math.round(p)) < 0.02) {
         programmatic.current = false;
         onVisible(SCREENS[Math.round(p)]);
+        resetOthers(SCREENS[Math.round(p)]);
         onSettle(SCREENS[Math.round(p)]);
       }
     }, 90);
@@ -71,8 +84,8 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
   return (
     <div className="pager" ref={ref} onScroll={onScroll} onTouchStart={() => (programmatic.current = false)}>
       {SCREENS.map((s) => (
-        <div key={s} className="panel" data-screen={s} inert={s !== screen}>
-          {panels[s]}
+        <div key={s} className="panel" data-screen={s} inert={s !== screen} ref={(el) => void (panelRefs.current[s] = el)}>
+          <Fragment key={epochs[s]}>{panels[s]}</Fragment>
         </div>
       ))}
     </div>

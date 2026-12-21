@@ -23,9 +23,9 @@ export function ConfirmFixedDialog({ occurrence: o, onClose }: { occurrence: Occ
   const today = toISODate(new Date());
   const income = o.rule.type === 'ingreso';
   const [date, setDate] = useState(suggestedDate(o, today));
-  const [amount, setAmount] = useState(String(o.rule.amount / 100).replace('.', i18n.decimalSeparator));
+  const [amount, setAmount] = useState(String(o.config.amount / 100).replace('.', i18n.decimalSeparator));
   const [error, setError] = useState<MessageKey | null>(null);
-  const name = nameOf(o.rule);
+  const name = nameOf(o.config);
 
   const confirm = async () => {
     const r = await confirmRecurring(o.rule.id, o.month, { date, amount: parseAmount(amount) });

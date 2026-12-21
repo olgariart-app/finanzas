@@ -44,9 +44,9 @@ describe('resumen de un mes', () => {
     expect(s.income).toBe(200_000);
     expect(s.spent).toBe(86_000);
     expect(s.setAside).toBe(30_000);
-    expect(s.saved).toBe(114_000); // 2000 − 860
-    expect(s.left).toBe(84_000); // 2000 − 860 − 300
-    expect(s.savingsRate).toBeCloseTo(0.57);
+    expect(s.saved).toBe(84_000); // ahorro neto: 2000 − 860 − 300 (lo apartado también es gasto del mes)
+    expect(s.left).toBe(84_000);
+    expect(s.savingsRate).toBeCloseTo(0.42);
     expect(s.byBucket).toEqual({ nec: 75_000, oci: 5_000, for: 0, sal: 6_000, aho: 20_000, inv: 10_000 });
   });
   it('sin ingresos usa el ingreso previsto como base del presupuesto', () => {
@@ -61,7 +61,7 @@ describe('resumen de un mes', () => {
 });
 
 describe('presupuesto por partida', () => {
-  const lines = budgetLines(summarize(all, profile, { year: 2026, month: 2 }, now), profile.allocation);
+  const lines = budgetLines(summarize(all, profile, { year: 2026, month: 2 }, now), profile.allocation, profile.categories);
   it('objetivo = % de los ingresos', () => {
     expect(lines.find((l) => l.bucketId === 'nec')).toMatchObject({ target: 80_000, spent: 75_000, over: false });
     expect(lines.find((l) => l.bucketId === 'oci')!.target).toBe(40_000);
@@ -70,16 +70,16 @@ describe('presupuesto por partida', () => {
     expect(lines.find((l) => l.bucketId === 'aho')).toMatchObject({ target: 20_000, reached: true, over: false });
     expect(lines.find((l) => l.bucketId === 'inv')).toMatchObject({ reached: false });
   });
-  it('presupuesto de consumo = 80 % de 2.000 €', () => expect(consumptionBudget(lines)).toBe(160_000));
+  it('presupuesto de consumo = 80 % de 2.000 €', () => expect(consumptionBudget(lines, profile.categories)).toBe(160_000));
   it('febrero se pasa en ocio (400 € de 320 €)', () => {
-    const f = budgetLines(summarize(all, profile, { year: 2026, month: 1 }, now), profile.allocation);
+    const f = budgetLines(summarize(all, profile, { year: 2026, month: 1 }, now), profile.allocation, profile.categories);
     expect(f.find((l) => l.bucketId === 'oci')).toMatchObject({ target: 32_000, over: true });
   });
 });
 
 describe('ritmo de gasto', () => {
   it('mes en curso: acumulado hasta hoy y previsión lineal', () => {
-    const p = spendingPace(all, 2026, 2, 160_000, now);
+    const p = spendingPace(all, profile.categories, 2026, 2, 160_000, now);
     expect(p.days).toBe(31);
     expect(p.isCurrentMonth).toBe(true);
     expect(p.spentSoFar).toBe(86_000);
@@ -89,7 +89,7 @@ describe('ritmo de gasto', () => {
     expect(p.ideal[30]).toBe(160_000);
   });
   it('mes futuro: sin acumulado', () => {
-    const p = spendingPace(all, 2026, 5, 100_000, now);
+    const p = spendingPace(all, profile.categories, 2026, 5, 100_000, now);
     expect(p.cumulative.every((v) => v === null)).toBe(true);
     expect(p.projection).toBe(0);
   });
@@ -98,15 +98,15 @@ describe('ritmo de gasto', () => {
 describe('rankings y calendario', () => {
   const m = all.filter((t) => t.date.startsWith('2026-03'));
   it('subcategorías de consumo de mayor a menor (sin ahorro)', () => {
-    expect(topSubcategories(m).map((x) => x.subcategory)).toEqual(['Alquiler', 'Súper', 'Mutua', 'Restaurantes']);
+    expect(topSubcategories(m, profile.categories).map((x) => x.subcategory)).toEqual(['Alquiler', 'Súper', 'Mutua', 'Restaurantes']);
   });
   it('día de la semana más caro: lunes 2 de marzo (alquiler)', () => {
-    const w = weekdaySpending(m);
+    const w = weekdaySpending(m, profile.categories);
     expect(w.maxIndex).toBe(0);
     expect(w.totals[0]).toBe(75_000); // 2 y 9 de marzo son lunes
   });
   it('totales por día', () => {
-    const d = dayTotals(all, 2026, 2);
+    const d = dayTotals(all, profile.categories, 2026, 2);
     expect(d.get('2026-03-02')).toEqual({ spent: 60_000, income: 0, count: 3 });
     expect(d.get('2026-03-01')).toEqual({ spent: 0, income: 180_000, count: 1 });
   });
@@ -126,12 +126,12 @@ describe('año', () => {
   const months = monthlySummaries(all, profile, 2026, now);
   const year = summarize(all, profile, { year: 2026 }, now);
   it('ahorro acumulado solo hasta el mes actual', () => {
-    expect(cumulativeSavings(months, 3)).toEqual([0, 60_000, 174_000, null, null, null, null, null, null, null, null, null]);
+    expect(cumulativeSavings(months, 3)).toEqual([0, 60_000, 144_000, null, null, null, null, null, null, null, null, null]);
   });
   it('camino al objetivo', () => expect(goalPath(1_200_000)[11]).toBe(1_200_000));
   it('récords entre meses con ingresos', () => {
     expect(yearRecords(months, year, 3)).toEqual({
-      bestMonth: { month: 2, saved: 114_000 },
+      bestMonth: { month: 2, saved: 84_000 },
       priciestMonth: { month: 1, spent: 100_000 },
       averageSpent: Math.round(186_000 / 3),
       averageIncome: Math.round(360_000 / 3),

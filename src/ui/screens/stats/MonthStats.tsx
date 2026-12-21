@@ -18,8 +18,8 @@ export function MonthStats({ data, year, month, now, onSeeTransactions }: Props)
   const { transactions: txs, profile } = data;
   const s = summarize(txs, profile, { year, month }, now);
   const ps = summarize(txs, profile, previousMonth(year, month), now);
-  const lines = budgetLines(s, profile.allocation);
-  const list = transactionsInPeriod(txs, { year, month });
+  const lines = budgetLines(s, profile.allocation, profile.categories);
+  const list = transactionsInPeriod(txs, { year, month, startDay: profile.monthStartDay });
   const insights = monthInsights(txs, profile, year, month, now);
   const period = { kind: 'month' as const, year, month };
 
@@ -28,7 +28,7 @@ export function MonthStats({ data, year, month, now, onSeeTransactions }: Props)
       <Insights items={insights} onSee={(f) => onSeeTransactions({ period, ...f })} />
       <SummaryKpis s={s} incomeChange={change(s.income, ps.income)} spentChange={change(s.spent, ps.spent)} rateNote={ps.income ? t('kpi.prevMonth', { pct: i18n.percent(ps.savingsRate) }) : ''} />
       <SpendingCard title={t('donut.monthTitle')} s={s} share={realAllocation(s)} lines={lines} />
-      <TopSubcategories title={t('top.monthTitle')} subtitle={t('top.monthSub')} items={topSubcategories(list)} />
+      <TopSubcategories title={t('top.monthTitle')} subtitle={t('top.monthSub')} items={topSubcategories(list, profile.categories)} />
     </div>
   );
 }

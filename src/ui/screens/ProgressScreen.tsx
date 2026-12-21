@@ -1,5 +1,6 @@
 // Progreso: estadísticas del mes y del año.
 import { useState } from 'react';
+import { financialMonthOf, toISODate } from '../../core/dates';
 import { nextMonth, previousMonth } from '../../core/dates';
 import type { TxFilter } from '../../core/search';
 import type { LiveState } from '../../data';
@@ -13,8 +14,10 @@ export function ProgressScreen({ data, now, onSeeTransactions }: { data: LiveSta
   const i18n = useI18n();
   const { t } = i18n;
   const [scope, setScope] = useState<'m' | 'y'>('m');
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth());
+  // Empieza en el mes financiero en curso (puede empezar otro día que el 1).
+  const start = financialMonthOf(toISODate(now), data.profile.monthStartDay);
+  const [year, setYear] = useState(start.year);
+  const [month, setMonth] = useState(start.month);
   const move = (dir: -1 | 1) => {
     if (scope === 'y') return setYear((y) => y + dir);
     const p = dir < 0 ? previousMonth(year, month) : nextMonth(year, month);

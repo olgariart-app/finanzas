@@ -1,6 +1,7 @@
 // Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde se guardan
 // los datos; el resto de la app usa los repositorios y servicios de esta carpeta.
 import Dexie, { type Table } from 'dexie';
+import { normalizeProfile } from '../core/profile';
 import type { Profile, RecurringRule, SavingsGoal, Transaction } from '../core/types';
 import type { Backup } from '../core/backup/format';
 
@@ -47,7 +48,8 @@ export class AppDB extends Dexie {
           .table('settings')
           .toCollection()
           .modify((row: SettingRow) => {
-            if (row.key === 'profile' && !row.value.customSubcategories) row.value.customSubcategories = {};
+            const v = row.value as Profile & { customSubcategories?: unknown };
+            if (row.key === 'profile' && !v.customSubcategories) v.customSubcategories = {};
           }),
       );
     // Versión 3: objetivos de ahorro (tabla nueva y vacía). Nada más cambia.
@@ -79,6 +81,35 @@ export class AppDB extends Dexie {
             if (!Array.isArray(r.skipped)) r.skipped = [];
           }),
       );
+    // Versión 6: las categorías pasan a ser datos del perfil (las de serie, con Ropa y Mascota
+    // en Necesidades y sin Hogar, más las subcategorías propias que hubiera) y se añaden las
+    // preferencias financieras y la foto con sus valores por defecto. Los objetivos pueden
+    // finalizarse (ninguno lo está) y los fijos guardan sus cambios de importe (ninguno).
+    // Ningún movimiento cambia: los antiguos de «Hogar» siguen con su subcategoría.
+    this.version(6)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table('settings')
+          .toCollection()
+          .modify((row: SettingRow) => {
+            if (row.key !== 'profile') return;
+            const next = normalizeProfile(row.value as Parameters<typeof normalizeProfile>[0]);
+            row.value = next;
+          });
+        await tx
+          .table('goals')
+          .toCollection()
+          .modify((g: SavingsGoal) => {
+            if (g.finishedAt === undefined) g.finishedAt = null;
+          });
+        await tx
+          .table('recurring')
+          .toCollection()
+          .modify((r: RecurringRule) => {
+            if (!Array.isArray(r.changes)) r.changes = [];
+          });
+      });
   }
 }
 

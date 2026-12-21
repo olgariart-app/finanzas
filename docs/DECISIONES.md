@@ -245,3 +245,57 @@ suma.
 
 La pantalla pinta un estado local al instante y guarda detrás; mientras hay guardados en curso
 no se pisa con lo leído de la base de datos. La barra de los controles no tiene transición.
+
+## 37. Ahorro neto = ingresos − todos los gastos (0.12.0, sustituye a la 35)
+
+Lo pidió la persona: las aportaciones a objetivos (y a Inversión) son gasto del mes. El ahorro
+neto mensual, la tasa de ahorro, la meta anual, «Ahorro neto desde el inicio» y los informes
+usan la misma fórmula. Los ahorros iniciales se suman aparte y no son un ingreso. Lo reunido en
+objetivos activos se muestra aparte, sin sumarlo al total.
+
+## 38. Fijos con cambios desde un mes
+
+Una regla guarda su configuración original y una lista `changes` (cada uno desde `fromMonth`).
+Cada mes usa la vigente entonces (`configAt`). Cambiar desde un mes descarta los cambios
+posteriores; cambiar desde el mes de inicio sustituye la original. Lo confirmado no cambia.
+Eliminar un fijo quita la regla (y con ella sus pendientes y previstos) y conserva los
+movimientos confirmados. Solo mensual (decisión de la persona).
+
+## 39. Eliminar o finalizar un objetivo (sustituye en parte a la 32)
+
+Finalizar pone `finishedAt`: sale de los activos y conserva todo. Eliminar borra el objetivo y
+sus movimientos vinculados (aportaciones y retiradas), con confirmación que dice cuántos y
+cuánto, y con deshacer. Ningún otro movimiento se toca.
+
+## 40. Categorías como datos
+
+Las categorías viven en el perfil (`categories`) con id, tipo, nombre (null = el de serie
+traducido), icono, color, si es dinero apartado y sus subcategorías (`key` + nombre visible). Los
+movimientos guardan el id y la clave: renombrar no los toca. Borrar algo con movimientos pide a
+dónde pasan (una subcategoría puede dejarlos como están) y guarda una instantánea para deshacer.
+«Objetivos › Objetivo» e «Ingreso › Ahorros» no se pueden borrar (los usan los objetivos).
+Si una copia trae un movimiento de una categoría desconocida, la categoría se recupera.
+
+## 41. Mes financiero
+
+`monthStartDay` (1-28) decide a qué mes pertenece cada movimiento en Inicio, Progreso, búsqueda,
+lo libre hasta fin de mes e informes. Las fechas no cambian. El calendario sigue con meses
+naturales porque es una cuadrícula de días.
+
+## 42. Preferencias de dispositivo y de datos
+
+Tema (claro, oscuro, automático), idioma, fondo y acento son del dispositivo (localStorage). Moneda,
+mes financiero, semana, formato de fecha y foto van en el perfil: viajan en las copias. La moneda
+solo cambia el símbolo y el formato; no convierte importes.
+
+## 43. Informes PDF en el dispositivo
+
+jsPDF (librería abierta, sin servidor) se carga solo al generar un informe. Las cifras salen de
+`core/report.ts` (solo movimientos registrados). Sus extras opcionales (HTML y SVG a PDF) no se
+guardan para el modo sin conexión porque la app no los usa.
+
+## 44. Volver arriba al cambiar de pestaña
+
+Al quedarse en una pestaña principal, las demás vuelven arriba y se vuelven a montar (vuelven a
+su mes actual). Abrir ventanas o formularios, cambiar de mes o editar no cambia de pestaña, así
+que no mueven nada.
