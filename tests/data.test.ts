@@ -163,7 +163,7 @@ describe('ingresos y gastos fijos', () => {
     const r = await addRecurring(salary, now);
     if (!r.ok) throw new Error();
     expect(await confirmRecurring(r.rule.id, '2026-12', { date: '2026-12-28', amount: 165_000 }, now)).toEqual({ ok: false, error: 'futureDate' });
-    expect(await confirmRecurring(r.rule.id, '2027-01', { date: '2026-12-20', amount: 165_000 }, now)).toEqual({ ok: false, error: 'futureMonth' });
+    expect(await confirmRecurring(r.rule.id, '2027-02', { date: '2026-12-20', amount: 165_000 }, now)).toEqual({ ok: false, error: 'futureMonth' });
     expect((await confirmRecurring(r.rule.id, '2026-12', { date: '2026-12-20', amount: 165_000 }, now)).ok).toBe(true); // adelantado a hoy
   });
   it('omitir un mes y deshacerlo', async () => {
@@ -365,7 +365,7 @@ describe('ahorro total y migración de la base de datos', () => {
     old.close();
     useDatabaseForTests(new AppDB(name));
     await db().open();
-    expect(db().verno).toBe(6);
+    expect(db().verno).toBe(7);
     expect((await db().recurring.get('r'))?.skipped).toEqual([]);
     const row = await db().settings.get('profile');
     expect(row?.value).toMatchObject({ name: 'Olga', savingsBalance: null, savingsBalanceDate: null, monthStartDay: 1, currency: 'EUR', avatar: null });
@@ -374,6 +374,7 @@ describe('ahorro total y migración de la base de datos', () => {
     expect(row?.value).not.toHaveProperty('customSubcategories');
     expect((await db().goals.get('g'))?.finishedAt).toBeNull();
     expect((await db().recurring.get('r'))?.changes).toEqual([]);
+    expect((await db().recurring.get('r'))?.stopFrom).toBeNull();
     expect(await db().transactions.count()).toBe(1);
     expect(await db().goals.count()).toBe(1);
   });

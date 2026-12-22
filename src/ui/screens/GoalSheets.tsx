@@ -6,7 +6,7 @@ import { toISODate } from '../../core/dates';
 import type { SavingsGoal, Transaction } from '../../core/types';
 import type { MessageKey } from '../../i18n';
 import { addGoal, contributeToGoal, deleteGoal, deleteTransaction, restoreGoal, updateGoal, updateProfile } from '../../data';
-import { Segmented } from '../components/Controls';
+import { Segmented, MoneyInput } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import { ConfirmSheet, Sheet } from '../components/Sheet';
@@ -75,11 +75,11 @@ export function GoalSheet({ goal, movements = [], onClose, onCreated, onFinish }
       <div className="field-pair">
         <div>
           <label className="field-label" htmlFor="goal-target">{t('goal.target')}</label>
-          <input className="field num" id="goal-target" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
+          <MoneyInput className="field num" id="goal-target" value={target} onChange={setTarget} />
         </div>
         <div>
           <label className="field-label" htmlFor="goal-saved">{t('goal.saved')}</label>
-          <input className="field num" id="goal-saved" inputMode="decimal" placeholder="0" value={saved} onChange={(e) => setSaved(e.target.value)} />
+          <MoneyInput className="field num" id="goal-saved" placeholder="0" value={saved} onChange={setSaved} />
         </div>
       </div>
       <button className="switch-row" role="switch" aria-checked={hasDate} onClick={() => setHasDate((v) => !v)}>
@@ -143,15 +143,13 @@ export function ContributeSheet({ goal, saved, onClose }: { goal: SavingsGoal; s
     <Sheet title={t('goal.contributeTitle', { name: goal.name })} subtitle={t('goal.contributeSub', { saved: i18n.euros(saved) })} onClose={onClose}>
       <Segmented label={t('goal.amount')} value={mode} onChange={setMode} options={[{ value: 'add', label: t('goals.contribute') }, { value: 'withdraw', label: t('goals.withdraw') }]} />
       <label className="amount">
-        <input
+        <MoneyInput
           id="contribution"
-          inputMode="decimal"
-          autoComplete="off"
           placeholder="0"
           aria-label={t('goal.amount')}
           value={amount}
           style={{ width: `${Math.max(1, amount.length) * 0.62 + 0.3}em` }}
-          onChange={(e) => setAmount(e.target.value)}
+          onChange={setAmount}
           onKeyDown={(e) => e.key === 'Enter' && void save()}
         />
         <span>€</span>
@@ -181,7 +179,7 @@ export function YearGoalSheet({ current, onClose }: { current: number; onClose: 
   return (
     <Dialog title={t('goals.yearTitle')} onClose={onClose}>
       <label className="field-label" htmlFor="year-goal" style={{ marginTop: 0 }}>{t('goals.yearLabel')}</label>
-      <input className="field num" id="year-goal" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+      <MoneyInput className="field num" id="year-goal" value={value} onChange={setValue} onKeyDown={(e) => e.key === 'Enter' && void save()} />
       {error && <p className="error">{t(error)}</p>}
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('common.save')}</button>
     </Dialog>

@@ -1,4 +1,5 @@
 // Editar o borrar un movimiento (con «Deshacer» al borrar). Los fijos se pueden dejar de repetir.
+import { MoneyInput } from '../components/Controls';
 import { useState } from 'react';
 import { isGoalMovement, subcategoriesOf } from '../../core/categories';
 import { sortGoals } from '../../core/goals';
@@ -63,7 +64,7 @@ export function EditTransactionSheet({ transaction: tx, profile, goals: allGoals
   return (
     <Sheet title={t('edit.title')} subtitle={tx.recurringId ? t('edit.fixedNote') : undefined} onClose={onClose}>
       <label className="field-label" htmlFor="edit-amount">{t('edit.amount')}</label>
-      <input className="field num" id="edit-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <MoneyInput className="field num" id="edit-amount" value={amount} onChange={setAmount} />
       <label className="field-label" htmlFor="edit-category">{t('edit.category')}</label>
       <select className="field" id="edit-category" value={cat} onChange={(e) => setCat(e.target.value)}>
         {groups.map((g) => (

@@ -6,7 +6,7 @@
 // - pendiente: en otro caso, desde el mes de inicio de la regla.
 // Las pendientes no cuentan en ningún total: solo el movimiento real, al confirmarlas.
 // Nada se guarda calculado: todo se deriva de los movimientos y las reglas.
-import { addMonths, configAt, monthKeyOf, occurrenceDate, occurrenceId, occurrenceTransaction, type RuleConfig } from './recurring';
+import { addMonths, configAt, monthKeyOf, occurrenceDate, occurrenceId, occurrenceTransaction, repeatsIn, type RuleConfig } from './recurring';
 import { daysBetweenISO, financialMonthOf, isValidISODate, parseISODate, periodRange } from './dates';
 import { MAX_AMOUNT } from './transactions';
 import { summarize } from './stats';
@@ -41,13 +41,14 @@ const firstOpenMonth = (rule: RecurringRule): MonthKey =>
   rule.generatedThrough && rule.generatedThrough >= rule.startMonth ? addMonths(rule.generatedThrough, 1) : rule.startMonth;
 
 export function isPending(rule: RecurringRule, k: MonthKey, registered: ReadonlySet<string>): boolean {
-  return rule.active && k >= firstOpenMonth(rule) && !registered.has(occurrenceId(rule.id, k)) && !(rule.skipped ?? []).includes(k);
+  return repeatsIn(rule, k) && k >= firstOpenMonth(rule) && !registered.has(occurrenceId(rule.id, k)) && !(rule.skipped ?? []).includes(k);
 }
 
 /** Meses pendientes de una regla hasta `lastMonth` (incluido). */
 export function pendingOccurrences(rule: RecurringRule, today: ISODate, lastMonth: MonthKey, registered: ReadonlySet<string>): Occurrence[] {
   if (!rule.active) return [];
   const out: Occurrence[] = [];
+  if (rule.stopFrom && rule.stopFrom <= lastMonth) lastMonth = addMonths(rule.stopFrom, -1);
   for (let k = firstOpenMonth(rule); k <= lastMonth; k = addMonths(k, 1)) {
     if (!isPending(rule, k, registered)) continue;
     const date = occurrenceDate(rule, k);
@@ -133,8 +134,11 @@ export function monthPlan(txs: readonly Transaction[], rules: readonly Recurring
   };
 }
 
-/** Se puede confirmar: está pendiente y es de este mes o de uno anterior. */
-export const canConfirm = (o: Occurrence, today: ISODate): boolean => o.month <= monthOf(today);
+/**
+ * Se puede confirmar cualquier pendiente de «Próximos pagos» (hasta el mes siguiente): si se paga
+ * o se cobra antes de la fecha prevista, el movimiento queda con la fecha de hoy.
+ */
+export const canConfirm = (o: Occurrence, today: ISODate): boolean => o.month <= addMonths(monthOf(today), 1);
 
 /** Fecha que se propone al confirmar: la prevista, o hoy si aún no ha llegado. */
 export const suggestedDate = (o: Pick<Occurrence, 'date'>, today: ISODate): ISODate => (o.date <= today ? o.date : today);
@@ -154,7 +158,7 @@ export function confirmOccurrence(
   now: ISODateTime,
 ): { ok: true; transaction: Transaction } | { ok: false; error: ConfirmError } {
   if (!isPending(rule, k, registeredIds(txs))) return { ok: false, error: 'notPending' };
-  if (k > monthOf(today)) return { ok: false, error: 'futureMonth' };
+  if (k > addMonths(monthOf(today), 1)) return { ok: false, error: 'futureMonth' };
   if (!isValidISODate(input.date)) return { ok: false, error: 'invalidDate' };
   if (input.date > today) return { ok: false, error: 'futureDate' };
   if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) return { ok: false, error: 'amountRequired' };

@@ -83,6 +83,11 @@ export type RecurringRule = {
   /** Meses que no se produjeron y se han quitado de pendientes («Omitir este mes»). */
   skipped?: MonthKey[];
   /**
+   * Deja de repetirse desde este mes (incluido): ese mes y los siguientes ya no quedan
+   * pendientes. null = sigue repitiéndose. Los meses anteriores y lo confirmado no cambian.
+   */
+  stopFrom?: MonthKey | null;
+  /**
    * Cambios de configuración desde un mes (0.12): cada uno vale desde `fromMonth` hasta el
    * siguiente. Antes del primero, los campos de la regla. Así un cambio de importe en julio no
    * toca enero-junio ni los movimientos ya confirmados.

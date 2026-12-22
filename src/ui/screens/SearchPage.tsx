@@ -6,7 +6,7 @@ import { parseAmount } from '../../core/money';
 import { filterTransactions, hasFilters, emptyFilter, lastMonth, listTotals, samePeriod, thisMonth, type PeriodFilter, type TxFilter } from '../../core/search';
 import type { CategoryId, Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
-import { Segmented } from '../components/Controls';
+import { Segmented, MoneyInput } from '../components/Controls';
 import { Card } from '../components/Display';
 import { Icon } from '../components/Icon';
 import { SubPage } from '../components/SubPage';
@@ -112,8 +112,8 @@ export function SearchPage({ data, now, initial, onSelect, onClose }: Props) {
             </div>
             <span className="field-label">{t('search.amount')}</span>
             <div className="amount-range">
-              <input className="field" inputMode="decimal" autoComplete="off" placeholder={t('search.min')} aria-label={t('search.min')} value={minText} onChange={(e) => setAmount('min', e.target.value)} />
-              <input className="field" inputMode="decimal" autoComplete="off" placeholder={t('search.max')} aria-label={t('search.max')} value={maxText} onChange={(e) => setAmount('max', e.target.value)} />
+              <MoneyInput className="field" placeholder={t('search.min')} aria-label={t('search.min')} value={minText} onChange={(v) => setAmount('min', v)} />
+              <MoneyInput className="field" placeholder={t('search.max')} aria-label={t('search.max')} value={maxText} onChange={(v) => setAmount('max', v)} />
             </div>
           </div>
         )}

@@ -622,3 +622,157 @@ a.btn { text-decoration: none; }
 .choice-radio small { font-weight: 400; color: var(--text-secondary); font-size: 13px; }
 .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--text-muted); flex: none; }
 .choice-radio[aria-checked='true'] .radio { border: 6px solid var(--brand); }
+
+/* ---------- 0.13 · Cristal mate ----------
+   Todas las tarjetas, paneles y superficies comparten el mismo acabado:
+   1. color translúcido moderado (--glass*) + desenfoque del fondo;
+   2. brillo suave arriba a la izquierda (--glass-sheen) y grano fino, sobre el color;
+   3. reflejo en el borde (::before con --glass-rim, recortado a 1 px);
+   4. sombras en capas para dar volumen.
+   Sin desenfoque (navegador que no lo admite) o con «reducir transparencia», el cristal pasa
+   a ser casi opaco: se mantiene la legibilidad. Los gradientes son solo luz blanca muy suave:
+   el color sigue siendo el de la paleta (decisión 45). */
+:root {
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    inset 0 -1px 0 rgb(var(--shadow-rgb) / 0.035),
+    0 0 0 1px var(--glass-hairline),
+    0 1px 2px rgb(var(--shadow-rgb) / 0.06),
+    0 10px 24px -10px rgb(var(--shadow-rgb) / 0.20),
+    0 30px 50px -26px rgb(var(--shadow-rgb) / 0.30);
+  --shadow-card-primary:
+    inset 0 1px 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 0 rgb(var(--shadow-rgb) / 0.04),
+    0 0 0 1px var(--glass-hairline),
+    0 1px 3px rgb(var(--shadow-rgb) / 0.08),
+    0 14px 30px -12px rgb(var(--shadow-rgb) / 0.26),
+    0 36px 60px -28px rgb(var(--shadow-rgb) / 0.36);
+}
+:root[data-theme='dark'] {
+  --shadow-card:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    inset 0 -1px 0 rgb(0 0 0 / 0.25),
+    0 0 0 1px var(--glass-hairline),
+    0 2px 4px rgb(0 0 0 / 0.30),
+    0 14px 30px -12px rgb(0 0 0 / 0.65);
+  --shadow-card-primary:
+    inset 0 1px 0 rgb(255 255 255 / 0.10),
+    inset 0 -1px 0 rgb(0 0 0 / 0.28),
+    0 0 0 1px var(--glass-hairline),
+    0 2px 5px rgb(0 0 0 / 0.35),
+    0 18px 38px -14px rgb(0 0 0 / 0.75);
+}
+
+.card, .kpi, .acc, .notice, .tabbar, .sheet, .dialog, .profile-card {
+  background-color: var(--glass);
+  background-image: var(--glass-sheen), var(--grain);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: transparent;
+}
+/* El reflejo del borde se coloca respecto a la superficie (la barra de pestañas ya es fija). */
+.card, .kpi, .acc, .notice, .sheet, .dialog, .profile-card { position: relative; }
+.card-primary, .kpi { background-color: var(--glass-primary); box-shadow: var(--shadow-card-primary); }
+.acc, .notice { box-shadow: var(--shadow-card); }
+.tabbar, .sheet, .dialog {
+  background-color: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+}
+.sheet { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 -10px 40px -12px rgb(var(--shadow-rgb) / 0.35); }
+:root[data-theme='dark'] .sheet { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 -10px 40px -12px rgb(0 0 0 / 0.7); }
+/* Reflejo del borde: un anillo de 1 px con degradado de luz. */
+.card::before, .kpi::before, .acc::before, .notice::before, .tabbar::before, .sheet::before, .dialog::before, .profile-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* Botones redondos y avatar: el mismo cristal, sin anillo (son pequeños). */
+.icon-btn, .avatar { background-color: var(--glass-strong); background-image: var(--glass-sheen); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+/* Ventanas a pantalla completa: fondo ambiental quieto, para que el cristal tenga algo que
+   difuminar (los halos animados están por debajo y quedan tapados). */
+.subpage {
+  background:
+    radial-gradient(closest-side, var(--amb-1), transparent) -30vmax -30vmax / 70vmax 70vmax no-repeat,
+    radial-gradient(closest-side, var(--amb-2), transparent) calc(100% + 28vmax) 12% / 64vmax 64vmax no-repeat,
+    radial-gradient(closest-side, var(--amb-3), transparent) 50% 30% / 60vmax 60vmax no-repeat,
+    radial-gradient(closest-side, var(--amb-1), transparent) calc(100% + 30vmax) calc(100% + 26vmax) / 76vmax 76vmax no-repeat,
+    var(--bg);
+}
+/* Sin desenfoque o con «reducir transparencia»: cristal casi opaco, mismo brillo y bordes. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .card, .kpi, .acc, .notice, .tabbar, .sheet, .dialog, .profile-card, .icon-btn, .avatar { background-color: var(--glass-fallback); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .card, .kpi, .acc, .notice, .tabbar, .sheet, .dialog, .profile-card, .icon-btn, .avatar {
+    background-color: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Movimiento del fondo aún más sutil. */
+@keyframes drift {
+  0% { transform: translate3d(-50%, -50%, 0) scale(1); }
+  33% { transform: translate3d(calc(-50% + 3vw), calc(-50% - 2vh), 0) scale(1.04); }
+  66% { transform: translate3d(calc(-50% - 2.5vw), calc(-50% + 2.5vh), 0) scale(0.97); }
+  100% { transform: translate3d(calc(-50% + 1.5vw), calc(-50% + 1.5vh), 0) scale(1.02); }
+}
+
+/* ---------- 0.13 · Fijos ---------- */
+.upcoming-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s3); }
+.upcoming-open { text-align: left; min-width: 0; padding: 0; background: none; color: inherit; }
+.upcoming-row .tx-amount { white-space: nowrap; }
+.tick-btn {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  color: var(--brand-strong); background: var(--brand-soft);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 0 0 1px rgb(var(--shadow-rgb) / 0.06), 0 4px 10px -6px rgb(var(--shadow-rgb) / 0.35);
+  transition: transform 0.15s, background 0.2s, color 0.2s;
+}
+.tick-btn:active { transform: scale(0.9); background: var(--brand); color: var(--on-brand); }
+.tick-btn:disabled { opacity: 0.5; }
+.fixed-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon text amount' 'icon text edit'; align-items: center; column-gap: var(--s3); row-gap: 6px; padding: var(--s3) 0; }
+.fixed-row + .fixed-row { border-top: 1px solid var(--divider); }
+.fixed-row > :first-child { grid-area: icon; align-self: start; }
+.fixed-row .tx-text { grid-area: text; }
+.fixed-row .tx-amount { grid-area: amount; justify-self: end; white-space: nowrap; }
+.fixed-row .fixed-edit { grid-area: edit; justify-self: end; min-height: 34px; }
+.fixed-row.is-ended { opacity: 0.62; }
+.fixed-actions-menu { display: flex; flex-direction: column; gap: var(--s2); }
+.menu-action { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); width: 100%; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface-muted); border: 1px solid var(--divider); text-align: left; color: var(--text); }
+.menu-action > svg:first-child { color: var(--brand-strong); align-self: start; margin-top: 2px; }
+.menu-action b { display: block; font-weight: 600; font-size: 15px; }
+.menu-action small { display: block; color: var(--text-muted); font-size: var(--fs-small); line-height: 1.3; }
+.menu-action-static { grid-template-columns: auto minmax(0, 1fr); }
+.menu-action-danger > svg:first-child, .menu-action-danger b { color: var(--terracotta-text); }
+.stop-row { display: flex; gap: var(--s2); margin-top: var(--s2); align-items: center; }
+.stop-row .field { flex: 1; min-width: 0; min-height: 40px; }
+
+/* ---------- 0.13 · Interacciones ---------- */
+/* El botón + aparece con un fundido al volver a Inicio. */
+.fab { animation: fab-in 0.32s ease both; }
+@keyframes fab-in { from { opacity: 0; scale: 0.92; } }
+/* Las palabras no se parten entre líneas (p. ej. «Suscripciones»): sin guiones automáticos y
+   solo se corta una palabra si no cabe sola en su línea. */
+h1, h2, .finding, .card-title, .sheet h2, .category-name { hyphens: manual; }
+.sub-name { overflow-wrap: break-word; }
+.chip, .tag, .badge-fixed { white-space: nowrap; }
+.fixed-row .tx-text > span { display: block; }
+/* Volver deslizando desde el borde izquierdo (ventanas de Perfil y similares). */
+.edge-swipe { position: absolute; left: 0; top: 0; bottom: 0; width: 18px; z-index: 2; touch-action: none; }
+.subpage, .subpage-body { overscroll-behavior: none; touch-action: pan-y pinch-zoom; } /* dentro no hay nada que se desplace en horizontal */
+@media (hover: hover) and (pointer: fine) { .edge-swipe { display: none; } }
+/* «Fijo»: blanco sobre turquesa también dentro de las filas (antes ganaba el gris de .tx-text span). */
+.tx-text .badge-fixed, .badge-fixed { color: var(--badge-fixed-fg); background: var(--badge-fixed-bg); font-weight: 700; }
+/* Botones de categoría estrechos (360 px): letra un poco menor y menos relleno para que
+   «Necesidades» o «Necessitats» quepan enteras. */
+@media (max-width: 380px) {
+  .category { padding: var(--s3) 10px; }
+  .category-name { font-size: 12px; letter-spacing: -0.01em; }
+}

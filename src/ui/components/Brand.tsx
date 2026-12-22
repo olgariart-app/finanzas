@@ -6,14 +6,14 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 }
 
 /** Iniciales de un nombre (hasta dos letras). */
-export const initialsOf = (name: string) =>
-  name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toLocaleUpperCase())
-    .join('');
+/**
+ * Letra del avatar: la primera letra del nombre, en mayúscula, sin contar espacios, emojis,
+ * símbolos ni cifras. Vacío si el nombre no tiene ninguna (se usa el avatar por defecto).
+ */
+export const initialsOf = (name: string) => {
+  const m = String(name ?? '').normalize('NFC').match(/\p{L}\p{M}*/u);
+  return m ? m[0].toLocaleUpperCase() : '';
+};
 
 /** Foto de perfil o, si no hay, las iniciales del nombre (o un icono si no hay nombre). */
 export function Avatar({ name, src = null, className = '' }: { name: string; src?: string | null; className?: string }) {

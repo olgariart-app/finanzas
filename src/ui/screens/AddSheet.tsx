@@ -8,7 +8,7 @@ import { parseAmount } from '../../core/money';
 import type { CategoryId, ISODate, Profile, SavingsGoal, TransactionType } from '../../core/types';
 import type { MessageKey } from '../../i18n';
 import { addRecurring, addSubcategoryTo, addTransaction } from '../../data';
-import { Segmented } from '../components/Controls';
+import { Segmented, MoneyInput } from '../components/Controls';
 import { useToast } from '../components/Feedback';
 import { Icon } from '../components/Icon';
 import type { IconName } from '../components/iconPaths';
@@ -111,16 +111,14 @@ export function AddSheet({ profile, goals: allGoals, initialDate, initialFixed =
       <div className={`swipe-area ${slide}`} key={type} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onAnimationEnd={() => setSlide('')}>
       <Segmented label={t('add.typeLabel')} value={type} onChange={chooseType} options={[{ value: 'gasto', label: t('type.gasto') }, { value: 'ingreso', label: t('type.ingreso') }]} />
       <label className="amount">
-        <input
+        <MoneyInput
           ref={amountRef}
           id="amount"
-          inputMode="decimal"
-          autoComplete="off"
           placeholder="0"
           aria-label={t('add.amountAria')}
           value={amountText}
           style={{ width: `${Math.max(1, amountText.length) * 0.62 + 0.3}em` }}
-          onChange={(e) => setAmountText(e.target.value)}
+          onChange={setAmountText}
           onKeyDown={(e) => e.key === 'Enter' && void save()}
         />
         <span>{i18n.currencySymbol}</span>

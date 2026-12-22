@@ -1,4 +1,6 @@
 // Controles básicos: selector segmentado, chips y botón de flecha.
+import type { InputHTMLAttributes, Ref } from 'react';
+import { cleanAmountInput } from '../../core/money';
 import { useI18n } from '../i18n';
 import { Icon } from './Icon';
 
@@ -40,5 +42,30 @@ export function PeriodNav({ label, onPrev, onNext }: { label: string; onPrev: ()
         <Icon name="chevron-right" />
       </button>
     </div>
+  );
+}
+
+/**
+ * Campo de importe: como mucho dos decimales al escribir y al pegar, con coma o punto. La
+ * comprobación final sigue en `parseAmount` (core) al guardar.
+ */
+export function MoneyInput({ value, onChange, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'onPaste'> & { value: string; onChange: (v: string) => void; ref?: Ref<HTMLInputElement> }) {
+  return (
+    <input
+      inputMode="decimal"
+      autoComplete="off"
+      {...rest}
+      value={value}
+      onChange={(e) => onChange(cleanAmountInput(e.target.value))}
+      onPaste={(e) => {
+        const text = e.clipboardData.getData('text');
+        if (!text) return;
+        e.preventDefault();
+        const el = e.currentTarget;
+        const start = el.selectionStart ?? value.length;
+        const end = el.selectionEnd ?? value.length;
+        onChange(cleanAmountInput(value.slice(0, start) + cleanAmountInput(text, true) + value.slice(end)));
+      }}
+    />
   );
 }

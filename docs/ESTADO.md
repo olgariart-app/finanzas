@@ -14,6 +14,7 @@
 | — | Ahorro total opcional en Perfil | 0.10.0 | Hecho |
 | — | Aportaciones vinculadas a objetivos, fijos por confirmar, calendario editable, colores, ahorros | 0.11.0 | Hecho |
 | — | Perfil reorganizado, categorías editables, fijos editables, informes PDF, ahorro neto | 0.12.0 | Hecho |
+| — | Cristal mate, PDF nuevo, importes con dos decimales, tick en próximos pagos, fijos unificados | 0.13.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -157,6 +158,36 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.13.0
+
+- **Cristal mate en toda la interfaz**: tarjetas, paneles, ventanas, barra de pestañas, botones
+  redondos y avatar con translucidez moderada, desenfoque del fondo, brillo suave arriba,
+  reflejo en el borde y sombras en capas. Misma paleta. En oscuro, más contraste con el fondo.
+  Sin desenfoque o con «reducir transparencia», cristal casi opaco. Los halos del fondo se mueven
+  aún menos y se quedan quietos con «reducir movimiento».
+- **Informe PDF nuevo** (mensual y anual, claro u oscuro según la app): resumen (balance, ingresos,
+  gastos, ahorro, saldo), indicadores (tasa de ahorro, categoría de mayor gasto y comparativa con
+  el periodo anterior solo si tiene movimientos), dona de gastos con importes y %, evolución
+  (barras de ingresos, gastos y ahorro, y línea de saldo), objetivos (acumulado, pendiente y
+  progreso) y movimientos (fecha, concepto, categoría, tipo e importe; en el anual, los 40 más
+  grandes). Todo vectorial, sin cortar tarjetas ni filas entre páginas y con estado vacío.
+- **Importes**: como mucho dos decimales al escribir y al pegar, con coma o punto, en todos los
+  campos de dinero; se vuelve a comprobar al guardar.
+- **Fijos**: se repiten el día elegido aunque ya haya pasado (29-31: último día de los meses
+  cortos, sin cambiar la regla). Tick ✓ en cada elemento de «Próximos pagos» para marcarlo como
+  pagado o cobrado (también el del mes siguiente, por adelantado, con fecha de hoy); un segundo
+  toque no duplica. «Ver todos» siempre visible. Una sola tarjeta «Tus fijos» con nombre, importe,
+  frecuencia y próxima fecha; «Editar» abre: modificar, dejar de repetir desde un mes (o volver a
+  repetir) y eliminar con confirmación. Lo confirmado se conserva siempre.
+- **Perfil**: «Fijo» en turquesa con texto blanco (contraste 5:1); guardar «Tus ahorros» vuelve a
+  Perfil (si el importe no vale, el formulario sigue abierto); avatar con la primera letra del
+  nombre (sin espacios, emojis ni símbolos) o el icono por defecto; volver deslizando desde el
+  borde izquierdo en las ventanas.
+- El botón + aparece con un fundido al volver a Inicio. Las palabras ya no se parten entre líneas.
+- Corregido: al saltar entre pestañas lejanas con la app lenta, podía quedarse en otra pestaña.
+- Estructura de datos 7: los fijos guardan desde qué mes dejan de repetirse (`stopFrom`), con su
+  migración en Dexie y en las copias.
 
 ## Cambios de la 0.12.0
 

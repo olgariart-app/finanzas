@@ -12,7 +12,7 @@ import { useToast } from '../../components/Feedback';
 import { Icon } from '../../components/Icon';
 import { ConfirmSheet } from '../../components/Sheet';
 import { SubPage } from '../../components/SubPage';
-import { useI18n } from '../../i18n';
+import { useI18n, usePreferences } from '../../i18n';
 import { ImportSheet } from '../ImportSheet';
 import type { ReportText } from '../../reports/pdf';
 
@@ -20,6 +20,7 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
+  const prefs = usePreferences();
   const [sheet, setSheet] = useState<'import' | 'reset' | null>(null);
   const now = new Date();
   const cur = financialMonthOf(toISODate(now), data.profile.monthStartDay);
@@ -68,6 +69,7 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
     monthShort: i18n.monthShort,
     appVersion: __APP_VERSION__,
     today: i18n.fullDate(toISODate(now)),
+    dark: prefs.resolvedTheme === 'dark', // el informe usa el tema de la app
   };
   const report = async (kind: 'month' | 'year') => {
     setBusy(true);

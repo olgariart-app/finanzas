@@ -128,7 +128,7 @@ describe('migración 5 → 6 y copias', () => {
     const rule = changeRuleFrom(createRule({ type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, date: '2026-01-05', description: '' }, 'r', ''), '2026-07', { categoryId: 'nec', subcategory: 'Alquiler', amount: 75_000, description: '', dayOfMonth: 5 });
     const goal = { id: 'g', name: 'Viaje', icon: 'plane' as const, target: 100, saved: 100, targetDate: null, finishedAt: '2026-12-01', createdAt: '', updatedAt: '' };
     const b = await buildBackup({ profile, transactions: [], recurring: [rule], goals: [goal] }, '0.12.0', '2026-12-21T10:00:00Z');
-    expect(b.schemaVersion).toBe(6);
+    expect(b.schemaVersion).toBe(7);
     const r = await checkBackup(JSON.stringify(b));
     if (!r.ok) throw new Error(r.error);
     expect(r.data.profile).toMatchObject({ currency: 'USD', monthStartDay: 25, avatar: 'data:image/jpeg;base64,AAAA' });
@@ -175,6 +175,7 @@ describe('informes', () => {
     const r = yearReport(data, 2026, now);
     expect(r).toMatchObject({ income: 400_000, expenses: 160_000, net: 240_000 });
     expect(r.months[10]).toEqual({ month: 10, income: 200_000, expenses: 150_000, net: 50_000 });
+    expect(r.evolution[10]).toMatchObject({ income: 200_000, spent: 130_000, saved: 20_000, net: 50_000, hasData: true });
     expect(r.cumulative[10]).toBe(50_000);
     expect(r.cumulative[11]).toBe(240_000);
     expect(r.bestMonth).toBe(11);
