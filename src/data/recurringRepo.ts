@@ -1,6 +1,6 @@
 // Ingresos y gastos fijos: crear, parar, confirmar u omitir cada mes.
 // Desde la 0.11 nada se apunta solo: cada mes queda pendiente hasta confirmarlo.
-import { changeRuleFrom, createRule, occurrenceTransaction, type RuleConfig } from '../core/recurring';
+import { changeRuleFrom, createRule, occurrenceTransaction, resumeRule, stopRuleFrom, type RuleConfig } from '../core/recurring';
 import { confirmOccurrence, skipOccurrence, unskipOccurrence, type ConfirmError } from '../core/monthPlan';
 import { isValid, validateTransaction, type TransactionInput, type ValidationErrors } from '../core/transactions';
 import { toISODate } from '../core/dates';
@@ -34,9 +34,25 @@ export async function stopRecurring(id: string): Promise<void> {
   await db().recurring.update(id, { active: false });
 }
 
-/** Vuelve a activar una regla parada (botón «Deshacer» o «Reanudar»). */
+/** Vuelve a repetir sin fin (botón «Deshacer» o «Volver a repetir»). */
 export async function resumeRecurring(id: string): Promise<void> {
-  await db().recurring.update(id, { active: true });
+  await db().transaction('rw', db().recurring, async () => {
+    const r = await db().recurring.get(id);
+    if (r) await db().recurring.put(resumeRule(r));
+  });
+}
+
+/**
+ * Deja de repetir desde un mes (incluido). Los meses anteriores siguen como estaban (pendientes
+ * o confirmados) y los movimientos ya confirmados no cambian. Devuelve la regla de antes, para
+ * poder deshacerlo.
+ */
+export async function stopRecurringFrom(id: string, from: MonthKey): Promise<RecurringRule | undefined> {
+  return db().transaction('rw', db().recurring, async () => {
+    const r = await db().recurring.get(id);
+    if (r) await db().recurring.put(stopRuleFrom(r, from));
+    return r;
+  });
 }
 
 export type ConfirmResult = { ok: true; transaction: Transaction } | { ok: false; error: ConfirmError };

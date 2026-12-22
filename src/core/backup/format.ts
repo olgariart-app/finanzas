@@ -10,7 +10,7 @@ import { isLegacyBackup, fromLegacyBackup } from './legacy';
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 6; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas
+export const SCHEMA_VERSION = 7; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas · 6: categorías editables · 7: fijos con fin
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -132,6 +132,8 @@ const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
     goals: (d.goals ?? []).map((g) => ({ ...g, finishedAt: g.finishedAt ?? null })),
     recurring: (d.recurring ?? []).map((r) => ({ ...r, changes: Array.isArray(r.changes) ? r.changes : [] })),
   }),
+  // 6 → 7: los fijos pueden dejar de repetirse desde un mes (ninguno tiene fin todavía).
+  6: (d) => ({ ...d, recurring: (d.recurring ?? []).map((r) => ({ ...r, stopFrom: r.stopFrom ?? null })) }),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {

@@ -110,6 +110,19 @@ export class AppDB extends Dexie {
             if (!Array.isArray(r.changes)) r.changes = [];
           });
       });
+
+    // Versión 7 (0.13): los fijos pueden dejar de repetirse desde un mes. Ninguno tiene fin
+    // todavía (los parados de antes siguen parados con `active: false`). Nada más cambia.
+    this.version(7)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx
+          .table('recurring')
+          .toCollection()
+          .modify((r: RecurringRule) => {
+            if (r.stopFrom === undefined) r.stopFrom = null;
+          });
+      });
   }
 }
 

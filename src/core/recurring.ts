@@ -36,6 +36,18 @@ export function changeRuleFrom(rule: RecurringRule, from: MonthKey, cfg: RuleCon
   return { ...rule, changes: [...changes, { fromMonth: from, ...cfg }] };
 }
 
+/** Se sigue repitiendo en ese mes: activa y antes de su fin, si lo tiene. */
+export const repeatsIn = (rule: Pick<RecurringRule, 'active' | 'stopFrom'>, k: MonthKey): boolean => rule.active && (!rule.stopFrom || k < rule.stopFrom);
+
+/** Deja de repetir desde un mes (incluido). Nunca antes del mes de inicio. */
+export const stopRuleFrom = (rule: RecurringRule, from: MonthKey): RecurringRule => ({ ...rule, stopFrom: from < rule.startMonth ? rule.startMonth : from });
+
+/** Vuelve a repetir sin fin. */
+export const resumeRule = (rule: RecurringRule): RecurringRule => ({ ...rule, active: true, stopFrom: null });
+
+/** Ha dejado de repetirse (parada de antes o fin ya alcanzado en `k`). */
+export const hasEnded = (rule: Pick<RecurringRule, 'active' | 'stopFrom'>, k: MonthKey): boolean => !repeatsIn(rule, k);
+
 /** Fecha del movimiento de una regla en un mes (último día si el mes es más corto). */
 export function occurrenceDate(rule: Pick<RecurringRule, 'dayOfMonth'> & Partial<RecurringRule>, k: MonthKey): ISODate {
   const { year, month } = parseMonthKey(k);
@@ -77,6 +89,7 @@ export function createRule(input: TransactionInput, id: string, createdAt: ISODa
     generatedThrough: null,
     skipped: [],
     changes: [],
+    stopFrom: null,
     active: true,
     createdAt,
   };
@@ -93,5 +106,6 @@ export function ruleProblem(r: RecurringRule): string | null {
   if (r.skipped !== undefined && (!Array.isArray(r.skipped) || r.skipped.some((k) => !/^\d{4}-\d{2}$/.test(k)))) return 'regla fija con meses omitidos no válidos';
   if (r.changes !== undefined && (!Array.isArray(r.changes) || r.changes.some((c) => !/^\d{4}-\d{2}$/.test(c?.fromMonth) || !Number.isInteger(c.amount) || c.amount <= 0 || !Number.isInteger(c.dayOfMonth) || c.dayOfMonth < 1 || c.dayOfMonth > 31)))
     return 'regla fija con cambios no válidos';
+  if (r.stopFrom !== undefined && r.stopFrom !== null && !/^\d{4}-\d{2}$/.test(r.stopFrom)) return 'regla fija con fin no válido';
   return null;
 }

@@ -139,11 +139,9 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
         <Card className="upcoming">
           <div className="card-head-row">
             <h2 className="card-title">{t('upcoming.title')}</h2>
-            {data.recurring.length > 0 && (
-              <button className="link-btn" onClick={() => setFixedOpen(true)}>
-                {t('upcoming.all')} <Icon name="chevron-right" size={16} />
-              </button>
-            )}
+            <button className="link-btn" onClick={() => setFixedOpen(true)}>
+              {t('upcoming.all')} <Icon name="chevron-right" size={16} />
+            </button>
           </div>
           {due.length > 0 && (
             <button className="pending-chip" onClick={() => setFixedOpen(true)}>

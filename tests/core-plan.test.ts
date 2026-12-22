@@ -116,12 +116,15 @@ describe('próximos pagos', () => {
     expect(confirmOccurrence(rules[0], '2026-12', [...txs, r.transaction], { date: '2026-12-20', amount: 70_000 }, '2026-12-20', '')).toEqual({ ok: false, error: 'notPending' });
     expect(monthPlan([...txs, r.transaction], rules, P, '2026-12-20').pendingFixed).toBe(0);
   });
-  it('no se confirma un mes futuro, con fecha futura o sin importe', () => {
+  it('el mes siguiente se puede marcar por adelantado (con fecha de hoy); más allá, no', () => {
     const { rules, txs } = upToDate([gym], '2026-12-20');
     const o = upcomingOccurrences(rules, txs, '2026-12-20')[0];
     expect(o.month).toBe('2027-01');
-    expect(canConfirm(o, '2026-12-20')).toBe(false);
-    expect(confirmOccurrence(rules[0], '2027-01', txs, { date: '2026-12-20', amount: 3_990 }, '2026-12-20', '')).toEqual({ ok: false, error: 'futureMonth' });
+    expect(canConfirm(o, '2026-12-20')).toBe(true);
+    expect(suggestedDate(o, '2026-12-20')).toBe('2026-12-20');
+    const early = confirmOccurrence(rules[0], '2027-01', txs, { date: '2026-12-20', amount: 3_990 }, '2026-12-20', '');
+    expect(early).toMatchObject({ ok: true, transaction: { id: 'fijo:gym:2027-01', date: '2026-12-20' } });
+    expect(confirmOccurrence(rules[0], '2027-02', txs, { date: '2026-12-20', amount: 3_990 }, '2026-12-20', '')).toEqual({ ok: false, error: 'futureMonth' });
     const { rules: r2, txs: t2 } = upToDate([rent], '2026-12-20');
     expect(confirmOccurrence(r2[0], '2026-12', t2, { date: '2026-12-21', amount: 1 }, '2026-12-20', '')).toEqual({ ok: false, error: 'futureDate' });
     expect(confirmOccurrence(r2[0], '2026-12', t2, { date: '2026-12-20', amount: null }, '2026-12-20', '')).toEqual({ ok: false, error: 'amountRequired' });

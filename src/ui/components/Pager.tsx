@@ -23,6 +23,8 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
   /** Desplazamiento iniciado al pulsar una pestaña: mientras dura, la barra no ilumina las
    *  pestañas intermedias por las que pasa (evita el parpadeo). */
   const programmatic = useRef(false);
+  /** Posición a la que va un desplazamiento pedido con la barra de pestañas. */
+  const target = useRef(0);
   const index = SCREENS.indexOf(screen);
   const panelRefs = useRef<Partial<Record<Screen, HTMLDivElement | null>>>({});
   const lastSettled = useRef<Screen>(screen);
@@ -45,10 +47,11 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const target = index * el.clientWidth;
-    if (Math.abs(el.scrollLeft - target) > 2) {
+    const left = index * el.clientWidth;
+    if (Math.abs(el.scrollLeft - left) > 2) {
       programmatic.current = true;
-      el.scrollTo({ left: target, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      target.current = left;
+      el.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
   }, [index]);
 
@@ -71,6 +74,14 @@ export function Pager({ screen, onVisible, onSettle, panels }: Props) {
     clearTimeout(settleTimer.current);
     // Cuando deja de moverse y está encajado en una pestaña, esa es la nueva pestaña.
     settleTimer.current = setTimeout(() => {
+      // Un salto pedido con la barra solo termina al llegar a su pestaña: si el navegador va
+      // lento, una pausa a mitad de camino no cuenta; si corta la animación, se completa.
+      if (programmatic.current && Math.abs(el.scrollLeft - target.current) > 2) {
+        settleTimer.current = setTimeout(() => {
+          if (programmatic.current && Math.abs(el.scrollLeft - target.current) > 2) el.scrollTo({ left: target.current });
+        }, 350);
+        return;
+      }
       const p = el.scrollLeft / el.clientWidth;
       if (Math.abs(p - Math.round(p)) < 0.02) {
         programmatic.current = false;

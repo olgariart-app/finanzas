@@ -8,6 +8,13 @@ import { monthlySummaries, summarize, transactionsInPeriod } from './stats';
 import type { AppData, CategoryId, Cents, SavingsGoal, Transaction } from './types';
 
 export type CategoryLine = { id: CategoryId; amount: Cents; share: number };
+
+/** Cifras de un tramo (mes o año): gastos = consumo; ahorro = lo apartado a objetivos, ahorro e inversión. */
+export type Figures = { income: Cents; spent: Cents; saved: Cents; net: Cents };
+/** Un punto de la evolución: un mes con sus cifras y el saldo al cerrarlo. */
+export type EvolutionPoint = Figures & { year: number; month: number; balance: Cents; hasData: boolean };
+/** Comparativa con el periodo anterior: solo si el anterior tiene movimientos (no se inventa). */
+export type Comparison = { previous: Figures; label: { year: number; month?: number } } | null;
 export type GoalLine = { goal: SavingsGoal; contributed: Cents; saved: Cents; progress: number };
 
 export type MonthReport = {
@@ -17,6 +24,10 @@ export type MonthReport = {
   to: string; // exclusivo
   income: Cents;
   expenses: Cents; // todos los gastos, aportaciones a objetivos incluidas
+  /** Consumo (sin lo apartado a objetivos, ahorro e inversión). */
+  spent: Cents;
+  /** Lo apartado a objetivos, ahorro e inversión en el periodo. */
+  saved: Cents;
   net: Cents; // ingresos − gastos
   /** Saldo acumulado al cerrar el periodo (ahorros iniciales + neto de todo hasta entonces). */
   balance: Cents;
@@ -24,17 +35,30 @@ export type MonthReport = {
   byCategory: CategoryLine[];
   /** Movimientos más grandes (gastos e ingresos). */
   top: Transaction[];
+  /** Todos los movimientos del periodo, por fecha. */
+  movements: Transaction[];
   count: number;
   goals: GoalLine[];
+  /** Los seis últimos meses hasta este (incluido), para la evolución. */
+  evolution: EvolutionPoint[];
+  comparison: Comparison;
 };
 
 export type YearReport = {
   year: number;
   income: Cents;
   expenses: Cents;
+  spent: Cents;
+  saved: Cents;
   net: Cents;
+  /** Saldo al cerrar el año (ahorros iniciales + neto de todo hasta entonces). */
+  balance: Cents;
   savingsRate: number;
   months: { month: number; income: Cents; expenses: Cents; net: Cents }[];
+  /** Los doce meses con sus cifras y el saldo al cerrar cada uno (hasData: falso si no hubo movimientos). */
+  evolution: EvolutionPoint[];
+  movements: Transaction[];
+  comparison: Comparison;
   /** Neto acumulado mes a mes (null en los meses que aún no han empezado). */
   cumulative: (Cents | null)[];
   byCategory: CategoryLine[];
@@ -62,6 +86,17 @@ function goalLines(d: AppData, from: string, to: string): GoalLine[] {
     .filter((l) => l.contributed !== 0 || !l.goal.finishedAt);
 }
 
+/** Cifras y saldo de un mes. */
+function monthPoint(d: AppData, year: number, month: number, now: Date): EvolutionPoint {
+  const S = d.profile.monthStartDay;
+  const s = summarize(d.transactions, d.profile, { year, month }, now);
+  const { to } = periodRange({ year, month }, S);
+  const count = transactionsInPeriod(d.transactions, { year, month, startDay: S }).length;
+  return { year, month, income: s.income, spent: s.spent, saved: s.setAside, net: s.income - s.spent - s.setAside, balance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, to), hasData: count > 0 };
+}
+
+const byDate = (a: Transaction, b: Transaction) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
+
 const netUntil = (txs: readonly Transaction[], to: string) => txs.reduce((s, t) => (t.date < to ? s + (t.type === 'ingreso' ? t.amount : -t.amount) : s), 0);
 
 export function monthReport(d: AppData, year: number, month: number, now: Date): MonthReport {
@@ -70,9 +105,19 @@ export function monthReport(d: AppData, year: number, month: number, now: Date):
   const s = summarize(d.transactions, d.profile, { year, month }, now);
   const list = transactionsInPeriod(d.transactions, { year, month, startDay: S });
   const expenses = s.spent + s.setAside;
+  const evolution = Array.from({ length: 6 }, (_, i) => {
+    const k = year * 12 + month - 5 + i;
+    return monthPoint(d, Math.floor(k / 12), k % 12, now);
+  });
+  const prev = evolution[4];
   return {
     year,
     month,
+    spent: s.spent,
+    saved: s.setAside,
+    movements: [...list].sort(byDate),
+    evolution,
+    comparison: prev.hasData ? { previous: { income: prev.income, spent: prev.spent, saved: prev.saved, net: prev.net }, label: { year: prev.year, month: prev.month } } : null,
     from,
     to,
     income: s.income,
@@ -99,10 +144,19 @@ export function yearReport(d: AppData, year: number, now: Date): YearReport {
   const best = withData.length ? withData.reduce((a, b) => (b.net > a.net ? b : a)) : null;
   const worst = withData.length ? withData.reduce((a, b) => (b.net < a.net ? b : a)) : null;
   const expenses = s.spent + s.setAside;
+  const evolution = Array.from({ length: 12 }, (_, i) => monthPoint(d, year, i, now));
+  const ps = summarize(d.transactions, d.profile, { year: year - 1 }, now);
+  const prevCount = transactionsInPeriod(d.transactions, { year: year - 1, startDay: S }).length;
   return {
     year,
     income: s.income,
     expenses,
+    spent: s.spent,
+    saved: s.setAside,
+    balance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, to),
+    evolution,
+    movements: [...transactionsInPeriod(d.transactions, { year, startDay: S })].sort(byDate),
+    comparison: prevCount ? { previous: { income: ps.income, spent: ps.spent, saved: ps.setAside, net: ps.income - ps.spent - ps.setAside }, label: { year: year - 1 } } : null,
     net: s.income - expenses,
     savingsRate: ratio(s.income - expenses, s.income),
     months,

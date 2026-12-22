@@ -299,3 +299,52 @@ guardan para el modo sin conexión porque la app no los usa.
 Al quedarse en una pestaña principal, las demás vuelven arriba y se vuelven a montar (vuelven a
 su mes actual). Abrir ventanas o formularios, cambiar de mes o editar no cambia de pestaña, así
 que no mueven nada.
+
+## 45. Cristal mate con brillo
+
+Desde la 0.13 las superficies llevan un brillo blanco muy suave (degradado de luz) y un reflejo en
+el borde, como pidió la dueña del proyecto. El color sigue siendo el de la paleta: los degradados
+de color siguen siendo solo del fondo. Translucidez moderada para no perder legibilidad; sin
+desenfoque (navegadores que no lo admiten) o con «reducir transparencia», el cristal es casi
+opaco.
+
+## 46. Fijos: fin desde un mes y tick
+
+`stopFrom` (estructura 7) marca desde qué mes un fijo deja de repetirse: ese mes y los siguientes
+dejan de estar pendientes; los anteriores y lo confirmado no cambian. «Volver a repetir» lo
+quita. Las reglas paradas antes de la 0.13 (`active: false`) siguen igual. El tick confirma con la
+fecha y el importe previstos (o la fecha de hoy si aún no ha llegado; vale hasta el mes
+siguiente); tocar el nombre abre la confirmación detallada. Contra duplicados: el botón se
+desactiva mientras guarda y el id fijo de cada mes impide registrarlo dos veces. Al crear un fijo
+con una fecha que ya ha llegado, ese primer movimiento se apunta (es lo que se está registrando)
+y los meses siguientes quedan pendientes, como desde la 0.11.
+
+## 47. Importes con dos decimales
+
+`cleanAmountInput` (core) limpia lo que se escribe o se pega: un solo separador (coma o punto) y
+dos decimales como mucho; al pegar entiende los miles («1.250,50 €»). `parseAmount` rechaza más
+de dos decimales al guardar. `MoneyInput` (ui) se usa en todos los campos de dinero.
+
+## 48. Informe PDF con el tema de la app
+
+El PDF usa el tema que se ve en la app (claro u oscuro) y el turquesa de acento. Ahorro = lo
+apartado a objetivos, ahorro e inversión; gastos = el resto; balance = ingresos − gastos − ahorro;
+saldo = ahorros iniciales + todo lo registrado hasta el cierre. La comparativa solo aparece si el
+periodo anterior tiene movimientos. En el anual se listan los 40 movimientos más grandes para no
+generar decenas de páginas (el total aparece en el título).
+
+## 49. Volver deslizando desde el borde
+
+Una franja invisible de 18 px en el borde izquierdo de las ventanas recoge el gesto (no deja al
+navegador desplazar ni navegar con ese toque). Dentro de las ventanas solo se permite el gesto
+vertical nativo (`touch-action: pan-y`), porque no hay nada que se desplace en horizontal; así un
+deslizamiento lateral no activa el «atrás» del navegador. En Safari (no instalada) el gesto del
+sistema desde el borde puede tener prioridad; en la app instalada no existe ese gesto.
+
+## 50. Saltos de pestaña que terminan donde deben
+
+Al pulsar una pestaña lejana, el carrusel se desplaza con animación. Si el dispositivo va lento,
+podía haber una pausa a mitad de camino que se tomaba por el final y dejaba la app en otra pestaña
+(visto al pasar de Perfil a Progreso). Ahora un salto pedido con la barra solo termina al llegar a
+su pestaña, y si el navegador corta la animación se completa sin ella. Los gestos con el dedo no
+cambian.

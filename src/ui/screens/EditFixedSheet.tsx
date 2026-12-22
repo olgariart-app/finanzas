@@ -1,6 +1,7 @@
 // Editar un ingreso o gasto fijo desde un mes: nombre, importe, categoría, subcategoría y día.
 // Los meses anteriores conservan su configuración y los movimientos confirmados no cambian
 // (decisión 38). Ej.: salario de 1500 € hasta junio y de 1700 € desde julio.
+import { MoneyInput } from '../components/Controls';
 import { useState } from 'react';
 import { subcategoriesOf } from '../../core/categories';
 import { parseAmount } from '../../core/money';
@@ -58,7 +59,7 @@ export function EditFixedSheet({ data, rule, from: initialFrom, today, onClose }
         })}
       </select>
       <label className="field-label" htmlFor="fx-amount">{t('confirm.amount')}</label>
-      <input className="field num" id="fx-amount" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <MoneyInput className="field num" id="fx-amount" value={amount} onChange={setAmount} />
       <label className="field-label" htmlFor="fx-name">{t('fixed.name')}</label>
       <input className="field" id="fx-name" maxLength={60} autoComplete="off" placeholder={i18n.sub(selSub)} value={description} onChange={(e) => setDescription(e.target.value)} />
       <label className="field-label" htmlFor="fx-cat">{t('edit.category')}</label>

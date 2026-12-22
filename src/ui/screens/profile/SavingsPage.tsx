@@ -1,4 +1,5 @@
 // «Tus ahorros»: ahorros iniciales (opcional), lo que ya tenías al empezar a usar la app.
+import { MoneyInput } from '../../components/Controls';
 import { useState } from 'react';
 import { parseAmount } from '../../../core/money';
 import { setSavingsBalance } from '../../../data';
@@ -21,6 +22,7 @@ export function SavingsPage({ current, date, onClose }: { current: number | null
     if (!r.ok) return setError(t(`error.${r.error}`));
     setError(null);
     toast(value === null ? t('profile.savingsRemoved') : t('common.saved'));
+    onClose(); // vuelve a Perfil, ya con los cálculos actualizados
   };
   const remove = async () => {
     const previous = current;
@@ -32,7 +34,7 @@ export function SavingsPage({ current, date, onClose }: { current: number | null
     <SubPage title={t('profile.savingsTitle')} onClose={onClose}>
       <div className="card">
         <label className="field-label" htmlFor="savings-balance" style={{ marginTop: 0 }}>{t('profile.savingsLabel')}</label>
-        <input className="field num" id="savings-balance" inputMode="decimal" autoComplete="off" placeholder="0" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+        <MoneyInput className="field num" id="savings-balance" placeholder="0" value={text} onChange={setText} onKeyDown={(e) => e.key === 'Enter' && void save()} />
         {error && <p className="error">{error}</p>}
         {date && current !== null && <p className="card-sub">{t('profile.savingsUpdated', { date: i18n.fullDate(date) })}</p>}
         <p className="card-sub">{t('profile.savingsHint')}</p>
