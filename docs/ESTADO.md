@@ -15,6 +15,7 @@
 | — | Aportaciones vinculadas a objetivos, fijos por confirmar, calendario editable, colores, ahorros | 0.11.0 | Hecho |
 | — | Perfil reorganizado, categorías editables, fijos editables, informes PDF, ahorro neto | 0.12.0 | Hecho |
 | — | Cristal mate, PDF nuevo, importes con dos decimales, tick en próximos pagos, fijos unificados | 0.13.0 | Hecho |
+| — | Fijos arrastrados, encuadre de foto, borrar todo, animaciones de temporada (prueba) | 0.14.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -158,6 +159,33 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.14.0
+
+- **Fijos arrastrados** (reglas acordadas, decisión 51): «Próximos pagos» muestra todos los fijos
+  del mes y, aparte y en ámbar, los de meses anteriores sin confirmar («Sin pagar» / «Sin
+  cobrar»). Al confirmar uno arrastrado cuenta en su mes original (se recalcula) y queda marcado
+  «pagado/cobrado más tarde · fecha». Los gastos arrastrados restan de «Libre para gastar»; los
+  ingresos arrastrados solo se avisan («Te deben…»). La repetición mensual sigue sola. Se pueden
+  quitar desde el detalle («Quitar de pendientes: ya no corresponde»). Nunca cuentan solos.
+- **Foto de perfil**: antes de guardarla se encuadra (arrastrar, pellizcar o barra para ampliar).
+- **Línea blanca** sobre el botón de guardar (Formación, Salud, Objetivos, Inversión): venía del
+  reflejo del borde de los paneles (0.13); ahora es una sombra interior que no se desplaza.
+- La burbuja con «Deshacer» siempre cabe en pantalla (dos líneas si hace falta).
+- El botón + se va hacia la derecha al cambiar de pestaña.
+- «Últimos movimientos» solo muestra los del mes en curso (hasta 10; el resto, en la búsqueda).
+- Calendario mensual: la tercera cifra es el ahorro = ingresos − gastos.
+- Perfil: títulos de los apartados más oscuros; en oscuro, círculos de icono claros con un toque
+  del acento.
+- Progreso: sin ingresos en el mes, la descripción de «¿En qué se va el dinero?» ya no muestra una
+  cifra inventada.
+- «Suscripciones» (y cualquier subcategoría) ya no se parte en el gestor de categorías.
+- **Borrar todo** elimina la base de datos completa y todas las preferencias: la app queda como
+  recién instalada. Pide escribir BORRAR y ofrece guardar antes una copia.
+- **Animaciones de temporada (prueba)**: activables en Apariencia; por la fecha o una época fija.
+  Invierno: nieve detrás del contenido que se acumula sobre la barra de pestañas.
+- Estructura de datos 8: `confirmedLate` en los movimientos (opcional), con su versión de Dexie y
+  su migración en las copias.
 
 ## Cambios de la 0.13.0
 

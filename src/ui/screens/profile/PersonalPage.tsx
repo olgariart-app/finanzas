@@ -1,8 +1,9 @@
 // «Tu perfil»: nombre y foto (del dispositivo) o iniciales. Sin correo ni teléfono: no hay cuentas.
 import { useEffect, useState } from 'react';
-import { MAX_AVATAR_LENGTH, MAX_NAME } from '../../../core/profile';
+import { MAX_NAME } from '../../../core/profile';
 import { updateProfile, type LiveState } from '../../../data';
-import { pickImage, squareThumbnail } from '../../../platform/images';
+import { loadImage, pickImage } from '../../../platform/images';
+import { PhotoCropper } from './PhotoCropper';
 import { Avatar } from '../../components/Brand';
 import { useToast } from '../../components/Feedback';
 import { Icon } from '../../components/Icon';
@@ -16,17 +17,23 @@ export function PersonalPage({ data, onClose }: { data: LiveState; onClose: () =
   const [name, setName] = useState(p.name);
   useEffect(() => setName(p.name), [p.name]);
 
+  // Foto elegida, pendiente de encuadrar (no se guarda hasta pulsar Guardar).
+  const [picked, setPicked] = useState<{ img: HTMLImageElement; release: () => void } | null>(null);
+  useEffect(() => () => picked?.release(), [picked]);
   const choose = async () => {
     const file = await pickImage();
     if (!file) return;
     try {
-      const avatar = await squareThumbnail(file);
-      if (avatar.length > MAX_AVATAR_LENGTH) return toast(t('personal.photoError'));
-      await updateProfile({ avatar });
-      toast(t('personal.photoSaved'));
+      setPicked(await loadImage(file));
     } catch {
       toast(t('personal.photoError'));
     }
+  };
+  const saveCropped = async (avatar: string) => {
+    const previous = p.avatar;
+    setPicked(null);
+    await updateProfile({ avatar });
+    toast(t('personal.photoSaved'), previous ? { label: t('common.undo'), run: () => void updateProfile({ avatar: previous }) } : undefined);
   };
   const remove = async () => {
     const previous = p.avatar;
@@ -36,6 +43,7 @@ export function PersonalPage({ data, onClose }: { data: LiveState; onClose: () =
 
   return (
     <SubPage title={t('profile.sectionProfile')} onClose={onClose}>
+      {picked && <PhotoCropper img={picked.img} onCancel={() => setPicked(null)} onSave={(url) => void saveCropped(url)} />}
       <div className="card personal">
         <Avatar name={name} src={p.avatar} className="avatar-xl" />
         <div className="btn-row">

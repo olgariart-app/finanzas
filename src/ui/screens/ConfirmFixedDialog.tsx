@@ -3,7 +3,8 @@
 import { MoneyInput } from '../components/Controls';
 import { useState } from 'react';
 import { parseAmount } from '../../core/money';
-import { suggestedDate, type Occurrence } from '../../core/monthPlan';
+import { monthOf, suggestedDate, type Occurrence } from '../../core/monthPlan';
+import { parseMonthKey } from '../../core/recurring';
 import { toISODate } from '../../core/dates';
 import type { MessageKey } from '../../i18n';
 import { confirmRecurring, skipRecurring, undoConfirmRecurring, unskipRecurring } from '../../data';
@@ -76,6 +77,9 @@ export function ConfirmFixedDialog({ occurrence: o, onClose }: { occurrence: Occ
       <p className="dialog-sub">
         <b>{name}</b> · {t('confirm.sub', { date: i18n.fullDate(o.date) })}
       </p>
+      {o.month < monthOf(today) && (
+        <p className="note confirm-late">{t('confirm.lateNote', { month: (() => { const { year, month } = parseMonthKey(o.month); return i18n.monthYear(year, month); })() })}</p>
+      )}
       <label className="field-label" htmlFor="confirm-amount">{t('confirm.amount')}</label>
       <MoneyInput className="field num" id="confirm-amount" value={amount} onChange={setAmount} />
       <label className="field-label" htmlFor="confirm-date">{t('confirm.date')}</label>

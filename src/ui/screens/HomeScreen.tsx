@@ -2,7 +2,8 @@
 // últimos movimientos (con acceso a buscar en todos). Añadir se hace con el botón +.
 import { useState } from 'react';
 import { toISODate } from '../../core/dates';
-import { currentPeriod, isDue, monthPlan, upcomingOccurrences, type Occurrence } from '../../core/monthPlan';
+import { periodRange } from '../../core/dates';
+import { currentPeriod, homeOccurrences, isDue, monthPlan, type Occurrence } from '../../core/monthPlan';
 import { GOAL_CONTRIBUTION } from '../../core/categories';
 import { summarize, sortRecentFirst } from '../../core/stats';
 import type { Transaction } from '../../core/types';
@@ -22,6 +23,9 @@ import { useI18n } from '../i18n';
 
 type Props = { data: LiveState; now: Date; onSelect: (t: Transaction) => void; onProfile: () => void; onSearch: () => void; onAddFixed: () => void };
 
+/** Movimientos del mes que se ven en Inicio (el resto, en la búsqueda). */
+const RECENT = 10;
+
 export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixed }: Props) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -32,10 +36,13 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
   const [confirming, setConfirming] = useState<Occurrence | null>(null);
   const today = toISODate(now);
   const plan = monthPlan(data.transactions, data.recurring, data.profile, today);
-  const pending = upcomingOccurrences(data.recurring, data.transactions, today);
-  const upcoming = pending.slice(0, 3);
-  const due = pending.filter(isDue);
+  // Próximos pagos (decisión 51): todos los de este mes y, aparte, los arrastrados.
+  const { carried, current } = homeOccurrences(data.recurring, data.transactions, today, data.profile.monthStartDay);
+  const due = [...carried, ...current].filter(isDue);
   const period = currentPeriod(today, data.profile.monthStartDay);
+  const { from: periodFrom, to: periodTo } = periodRange(period, data.profile.monthStartDay);
+  // Últimos movimientos: solo los del mes en curso.
+  const monthTxs = sortRecentFirst(data.transactions.filter((x) => x.date >= periodFrom && x.date < periodTo));
   const s = summarize(data.transactions, data.profile, period, now);
   // Ahorro neto = ingresos − todos los gastos, aportaciones a objetivos incluidas (decisión 37).
   const toGoals = s.byBucket[GOAL_CONTRIBUTION.categoryId] ?? 0;
@@ -116,11 +123,18 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
                     <dt>{t('plan.pendingFixed')}</dt>
                     <dd className={plan.pendingFixed ? 'neg' : ''}>{plan.pendingFixed ? `−${i18n.euros(plan.pendingFixed)}` : i18n.euros(0)}</dd>
                   </div>
+                  {plan.overdueFixed > 0 && (
+                    <div>
+                      <dt>{t('plan.overdueFixed')}</dt>
+                      <dd className="neg">−{i18n.euros(plan.overdueFixed)}</dd>
+                    </div>
+                  )}
                   <div className="plan-total">
                     <dt>{t('plan.free')}</dt>
                     <dd className={plan.margin < 0 ? 'neg' : 'pos'}>{i18n.euros(plan.margin)}</dd>
                   </div>
                 </dl>
+                {plan.overdueIncome > 0 && <p className="plan-owed num">{t('plan.overdueIncome', { amount: i18n.euros(plan.overdueIncome) })}</p>}
                 {plan.status === 'justo' ? (
                   <p className="plan-foot neg">
                     <Icon name="circle-alert" size={16} /> {t('plan.short')}
@@ -150,12 +164,31 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
               <Icon name="chevron-right" size={15} />
             </button>
           )}
-          {upcoming.length ? (
-            <div className="upcoming-list">
-              {upcoming.map((o) => (
-                <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
-              ))}
-            </div>
+          {carried.length + current.length ? (
+            <>
+              {carried.length > 0 && (
+                <div className="upcoming-group is-carried">
+                  <h3 className="upcoming-group-title">{t('upcoming.carriedTitle')}</h3>
+                  <div className="upcoming-list">
+                    {carried.map((o) => (
+                      <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
+                    ))}
+                  </div>
+                </div>
+              )}
+              {current.length > 0 && (
+                <div className="upcoming-group">
+                  {carried.length > 0 && <h3 className="upcoming-group-title">{t('upcoming.thisMonthTitle')}</h3>}
+                  <div className="upcoming-list">
+                    {current.map((o) => (
+                      <OccurrenceRow key={`${o.rule.id}:${o.month}`} o={o} today={today} onConfirm={setConfirming} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : data.recurring.length ? (
+            <p className="empty">{t('upcoming.allDone')}</p>
           ) : (
             <div className="empty-state">
               <p className="empty">{t('upcoming.empty')}</p>
@@ -190,7 +223,12 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
               )}
             </div>
           )}
-          <TransactionList items={sortRecentFirst(data.transactions).slice(0, 8)} onSelect={onSelect} empty={due.length ? '' : t('home.empty')} />
+          <TransactionList items={monthTxs.slice(0, RECENT)} onSelect={onSelect} empty={due.length ? '' : t('home.emptyMonth')} />
+          {monthTxs.length > RECENT && (
+            <button className="link-btn recent-more" onClick={onSearch}>
+              {t('home.recentMore', { n: monthTxs.length })} <Icon name="chevron-right" size={16} />
+            </button>
+          )}
         </Card>
       </div>
 

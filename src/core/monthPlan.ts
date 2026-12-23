@@ -72,6 +72,20 @@ export function upcomingOccurrences(rules: readonly RecurringRule[], txs: readon
 /** Su fecha ya ha llegado (hoy o antes) y sigue sin confirmar. */
 export const isDue = (o: Pick<Occurrence, 'daysUntil'>): boolean => o.daysUntil <= 0;
 
+/**
+ * «Próximos pagos» de Inicio (decisión 51): todos los fijos del mes en curso (pendientes) y,
+ * aparte, los arrastrados de meses anteriores sin confirmar. Los del mes siguiente no.
+ */
+export function homeOccurrences(rules: readonly RecurringRule[], txs: readonly Transaction[], today: ISODate, startDay: number): { carried: Occurrence[]; current: Occurrence[] } {
+  const { from, to } = periodRange(currentPeriod(today, startDay), startDay);
+  // Cubre hasta el mes siguiente: basta aunque el mes financiero termine en él.
+  const all = upcomingOccurrences(rules, txs, today);
+  return { carried: all.filter((o) => o.date < from), current: all.filter((o) => o.date >= from && o.date < to) };
+}
+
+/** Arrastrado: de un mes anterior al periodo en curso y aún sin confirmar. */
+export const isCarried = (o: Pick<Occurrence, 'date'>, today: ISODate, startDay: number): boolean => o.date < periodRange(currentPeriod(today, startDay), startDay).from;
+
 /** Pendientes cuya fecha ya ha llegado: las que hay que confirmar (u omitir). */
 export const dueOccurrences = (rules: readonly RecurringRule[], txs: readonly Transaction[], today: ISODate): Occurrence[] =>
   upcomingOccurrences(rules, txs, today).filter(isDue);
@@ -86,6 +100,10 @@ export type MonthPlan = {
   /** Gastos fijos de este mes aún sin confirmar. */
   pendingFixed: Cents;
   pendingCount: number;
+  /** Gastos fijos de meses anteriores aún sin pagar (arrastrados): también restan del margen. */
+  overdueFixed: Cents;
+  /** Ingresos fijos de meses anteriores aún sin cobrar: no suman hasta que se cobren. */
+  overdueIncome: Cents;
   /** Margen: lo disponible después de cubrir los gastos fijos pendientes. */
   margin: Cents;
   /** Días que quedan del mes, hoy incluido. */
@@ -108,9 +126,17 @@ export function monthPlan(txs: readonly Transaction[], rules: readonly Recurring
   let expectedIncome = 0;
   let pendingFixed = 0;
   let pendingCount = 0;
+  let overdueFixed = 0;
+  let overdueIncome = 0;
   for (const r of rules)
     for (const o of pendingOccurrences(r, today, lastMonth, registered)) {
-      if (o.date < from || o.date >= to) continue; // solo los de este periodo
+      if (o.date < from) {
+        // Arrastrados (decisión 51): los gastos restan; los ingresos solo se informan.
+        if (o.rule.type === 'ingreso') overdueIncome += o.config.amount;
+        else overdueFixed += o.config.amount;
+        continue;
+      }
+      if (o.date >= to) continue; // los del periodo siguiente, no
       if (o.rule.type === 'ingreso') expectedIncome += o.config.amount;
       else {
         pendingFixed += o.config.amount;
@@ -118,7 +144,7 @@ export function monthPlan(txs: readonly Transaction[], rules: readonly Recurring
       }
     }
   const available = s.left + expectedIncome;
-  const margin = available - pendingFixed;
+  const margin = available - pendingFixed - overdueFixed;
   const daysLeft = daysBetweenISO(today, to);
   const noData = s.income === 0 && expectedIncome === 0;
   return {
@@ -127,6 +153,8 @@ export function monthPlan(txs: readonly Transaction[], rules: readonly Recurring
     available,
     pendingFixed,
     pendingCount,
+    overdueFixed,
+    overdueIncome,
     margin,
     daysLeft,
     perDay: !noData && margin > 0 ? Math.floor(margin / daysLeft) : null,
@@ -163,7 +191,10 @@ export function confirmOccurrence(
   if (input.date > today) return { ok: false, error: 'futureDate' };
   if (input.amount === null || !Number.isInteger(input.amount) || input.amount <= 0) return { ok: false, error: 'amountRequired' };
   if (input.amount > MAX_AMOUNT) return { ok: false, error: 'amountTooLarge' };
-  return { ok: true, transaction: { ...occurrenceTransaction(rule, k), date: input.date, amount: input.amount, createdAt: now } };
+  const tx: Transaction = { ...occurrenceTransaction(rule, k), date: input.date, amount: input.amount, createdAt: now };
+  // Arrastrado de un mes anterior: cuenta en su mes (su fecha) y queda marcado como tardío.
+  if (monthOf(today) > k) tx.confirmedLate = today;
+  return { ok: true, transaction: tx };
 }
 
 /** «Omitir este mes»: ese mes no se produjo y deja de estar pendiente. */

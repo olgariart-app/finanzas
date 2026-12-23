@@ -348,3 +348,35 @@ podía haber una pausa a mitad de camino que se tomaba por el final y dejaba la 
 (visto al pasar de Perfil a Progreso). Ahora un salto pedido con la barra solo termina al llegar a
 su pestaña, y si el navegador corta la animación se completa sin ella. Los gestos con el dedo no
 cambian.
+
+## 51. Fijos arrastrados (reglas acordadas con la dueña del proyecto, 0.14)
+
+1. Un fijo sin confirmar sigue pendiente aunque acabe su mes; nunca cuenta solo.
+2. Al confirmarlo más tarde cuenta en su mes original (fecha prevista por defecto) y el
+   movimiento guarda `confirmedLate` (día en que se confirmó) para mostrar «pagado más tarde».
+3. «Próximos pagos» enseña todos los del mes en curso y, aparte, los arrastrados; los del mes
+   siguiente solo en «Ver todos».
+4. Los gastos arrastrados restan de «Libre para gastar»; los ingresos arrastrados no suman hasta
+   cobrarse (solo se informa de lo que te deben).
+5. La repetición mensual continúa sola, haya o no meses anteriores pendientes. Para dejar de
+   repetir, «Editar › Dejar de repetir desde». Para quitar un mes concreto, «Quitar de pendientes».
+
+## 52. Borrar todo es de verdad todo
+
+«Borrar todo» elimina la base de datos IndexedDB entera (incluidas las instantáneas para
+deshacer) y las preferencias del dispositivo con prefijo `finanzas.`, y recarga la app. No se
+puede deshacer: se pide escribir una palabra y se ofrece guardar una copia antes. El código de la
+app que guarda el navegador para funcionar sin conexión no son datos y se mantiene.
+
+## 53. Animaciones de temporada (prueba)
+
+Opcionales, en Apariencia (activadas por la fecha mientras dura la prueba). Pocas partículas,
+lentas, detrás del contenido (nunca encima de cifras), a ~30 fps y en pausa en segundo plano;
+apagadas con «reducir movimiento». En invierno, la nieve se acumula como mucho 6 px sobre la
+barra de pestañas y no se guarda. Si no encaja, se quita borrando `Seasonal.tsx` y su opción.
+
+## 54. Encuadre de la foto
+
+La foto se carga en un visor cuadrado con el círculo final marcado; se mueve y se amplía (hasta
+×4) sin dejar huecos, y se guarda lo que queda dentro (256 px, JPEG). Las cuentas del encuadre
+están en `platform/images.ts`.

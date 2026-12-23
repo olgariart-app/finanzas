@@ -123,6 +123,10 @@ export class AppDB extends Dexie {
             if (r.stopFrom === undefined) r.stopFrom = null;
           });
       });
+
+    // Versión 8 (0.14): los fijos confirmados en un mes posterior al suyo guardan el día en que
+    // se confirmaron (`confirmedLate`, opcional). Los datos existentes no cambian.
+    this.version(8).stores({});
   }
 }
 
@@ -137,4 +141,17 @@ export function db(): AppDB {
 /** Solo para tests: usa otra base de datos. */
 export function useDatabaseForTests(instance: AppDB): void {
   current = instance;
+}
+
+/**
+ * «Borrar todo» (0.14): elimina la base de datos entera (movimientos, fijos, objetivos,
+ * perfil, ajustes, avisos internos e instantáneas para deshacer). No se puede deshacer.
+ * Después la app debe recargarse: al abrirla de nuevo se crea vacía, como recién instalada.
+ */
+export async function wipeDatabase(): Promise<void> {
+  const d = db();
+  const name = d.name;
+  d.close();
+  current = null;
+  await Dexie.delete(name);
 }
