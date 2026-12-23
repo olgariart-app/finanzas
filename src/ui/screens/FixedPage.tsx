@@ -31,6 +31,8 @@ export function OccurrenceRow({ o, today, onConfirm }: { o: Occurrence; today: s
   const name = nameOf(o.config);
   const income = o.rule.type === 'ingreso';
   const due = isDue(o);
+  // Arrastrado: de un mes anterior y aún sin confirmar (se distingue de los de este mes).
+  const carried = o.month < monthOf(today);
   const n = o.daysUntil;
   const when = n < 0 ? '' : n === 0 ? t('upcoming.today') : n === 1 ? t('upcoming.tomorrow') : t('upcoming.inDays', { n });
   const tick = async () => {
@@ -40,14 +42,18 @@ export function OccurrenceRow({ o, today, onConfirm }: { o: Occurrence; today: s
     setBusy(false);
   };
   return (
-    <div className={`upcoming-row${due ? ' is-due' : ''}`}>
+    <div className={`upcoming-row${due ? ' is-due' : ''}${carried ? ' is-carried' : ''}`}>
       <CategoryIcon id={o.config.categoryId} />
       <button className="tx-text upcoming-open" onClick={() => onConfirm(o)} aria-label={t('upcoming.adjustAria', { name })}>
         <b>{name}</b>
         <span>
           {i18n.shortDate(o.date)}
           {when && ` · ${when}`}
-          {due && <span className="tag tag-pending">{t('upcoming.pendingTag')}</span>}
+          {carried ? (
+            <span className="tag tag-carried">{t(income ? 'upcoming.carriedIncome' : 'upcoming.carriedExpense')}</span>
+          ) : (
+            due && <span className="tag tag-pending">{t('upcoming.pendingTag')}</span>
+          )}
         </span>
       </button>
       <span className={`tx-amount num ${income ? 'pos' : 'neg'}`}>{i18n.signedEuros(o.config.amount, o.rule.type)}</span>

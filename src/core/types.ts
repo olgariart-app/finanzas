@@ -57,6 +57,11 @@ export type Transaction = {
    * el objetivo suma lo que le aportan sus movimientos (ver decisión 32).
    */
   goalId?: string;
+  /**
+   * Fijo confirmado en un mes posterior al suyo (arrastrado): día en que se confirmó. El
+   * movimiento cuenta en su mes original (su `date`); esto solo deja constancia del retraso.
+   */
+  confirmedLate?: ISODate;
 };
 
 /** Mes en formato AAAA-MM. */

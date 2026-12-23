@@ -365,7 +365,7 @@ describe('ahorro total y migración de la base de datos', () => {
     old.close();
     useDatabaseForTests(new AppDB(name));
     await db().open();
-    expect(db().verno).toBe(7);
+    expect(db().verno).toBe(8);
     expect((await db().recurring.get('r'))?.skipped).toEqual([]);
     const row = await db().settings.get('profile');
     expect(row?.value).toMatchObject({ name: 'Olga', savingsBalance: null, savingsBalanceDate: null, monthStartDay: 1, currency: 'EUR', avatar: null });

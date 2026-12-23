@@ -17,6 +17,7 @@ export function TransactionList({ items, onSelect, empty }: { items: Transaction
             </b>
             <span>
               {i18n.sub(t.subcategory)} · {i18n.shortDate(t.date)}
+              {t.confirmedLate && <span className="tag tag-late">{i18n.t(t.type === 'ingreso' ? 'tx.receivedLate' : 'tx.paidLate', { date: i18n.shortDate(t.confirmedLate) })}</span>}
             </span>
           </span>
           <span className={`tx-amount num ${t.type === 'ingreso' ? 'pos' : 'neg'}`}>{i18n.signedEuros(t.amount, t.type)}</span>

@@ -28,7 +28,7 @@ export function SpendingCard({ title, s, share, lines }: { title: string; s: Per
   const ids = Object.keys(s.byBucket);
   const total = ids.reduce((a, id) => a + s.byBucket[id], 0);
   return (
-    <Card className="card-primary" title={title} subtitle={t('spend.sub', { amount: i18n.euros(s.budgetBase) })}>
+    <Card className="card-primary" title={title} subtitle={s.income > 0 ? t('spend.sub', { amount: i18n.euros(s.budgetBase) }) : t('spend.subGeneric')}>
       <div className="spend-donut">
         <DonutChart slices={ids.map((id) => ({ label: i18n.category(id), value: s.byBucket[id], color: i18n.categoryColor(id) }))} center={i18n.eurosShort(total)} caption={t('donut.caption')} />
       </div>

@@ -7,8 +7,9 @@ import type { ISODate, Transaction } from '../core/types';
 import { requestPersistentStorage } from '../platform/files';
 import { Ambient } from './components/Ambient';
 import { ToastProvider } from './components/Feedback';
-import { Icon } from './components/Icon';
 import { Pager } from './components/Pager';
+import { Fab } from './components/Fab';
+import { Seasonal } from './components/Seasonal';
 import { TabBar } from './components/TabBar';
 import { useAppData } from './hooks/useAppData';
 import { useRoute, type Screen } from './hooks/useRoute';
@@ -68,6 +69,7 @@ function Shell() {
   return (
     <>
       <Ambient screen={visible} />
+      <Seasonal />
       <Pager
         screen={screen}
         onVisible={setVisible}
@@ -84,11 +86,7 @@ function Shell() {
       {editing && <EditTransactionSheet transaction={editing} profile={data.profile} goals={data.goals} onClose={() => setEditing(null)} />}
       {adding && <AddSheet profile={data.profile} goals={data.goals} initialDate={adding.date} initialFixed={adding.fixed} onClose={() => setAdding(null)} />}
       {/* El botón + para añadir movimientos solo está en Inicio. */}
-      {visible === 'home' && !adding && !editing && (
-        <button className="fab" aria-label={t('fab.add')} onClick={() => setAdding({ date: toISODate(new Date()), fixed: false })}>
-          <Icon name="plus" size={30} strokeWidth={2.2} />
-        </button>
-      )}
+      <Fab onHome={visible === 'home'} blocked={!!adding || !!editing} label={t('fab.add')} onClick={() => setAdding({ date: toISODate(new Date()), fixed: false })} />
       <TabBar current={visible} onSelect={go} />
     </>
   );

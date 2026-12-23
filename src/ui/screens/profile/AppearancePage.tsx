@@ -1,7 +1,8 @@
 // «Apariencia e idioma»: tema (claro, oscuro o automático), idioma, fondo y color de acento.
 // Se aplican a toda la app y se guardan en este dispositivo.
 import { LANGUAGES } from '../../../i18n';
-import { ACCENTS, AMBIENT_PRESETS } from '../../../platform/preferences';
+import { ACCENTS, AMBIENT_PRESETS, SEASONS, seasonOf, type SeasonalSetting } from '../../../platform/preferences';
+import { Icon } from '../../components/Icon';
 import { Segmented } from '../../components/Controls';
 import { SubPage } from '../../components/SubPage';
 import { useI18n, usePreferences } from '../../i18n';
@@ -45,6 +46,28 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+      </div>
+      <div className="card seasonal-card">
+        <button className="switch-row" role="switch" aria-checked={prefs.seasonal !== 'off'} onClick={() => prefs.setSeasonal(prefs.seasonal === 'off' ? 'auto' : 'off')}>
+          <Icon name="sparkles" size={20} />
+          <span>
+            <b>{t('seasonal.title')}</b>
+            <small>{t('seasonal.hint')}</small>
+          </span>
+          <i className="switch" data-on={prefs.seasonal !== 'off'} />
+        </button>
+        {prefs.seasonal !== 'off' && (
+          <>
+            <label className="field-label" htmlFor="season">{t('seasonal.which')}</label>
+            <select className="field" id="season" value={prefs.seasonal} onChange={(e) => prefs.setSeasonal(e.target.value as SeasonalSetting)}>
+              <option value="auto">{t('seasonal.auto', { season: t(`season.${seasonOf(new Date())}`) })}</option>
+              {SEASONS.map((s) => (
+                <option key={s} value={s}>{t(`season.${s}`)}</option>
+              ))}
+            </select>
+            <p className="note">{t('seasonal.note')}</p>
+          </>
+        )}
       </div>
     </SubPage>
   );

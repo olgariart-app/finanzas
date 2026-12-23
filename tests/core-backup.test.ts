@@ -120,7 +120,7 @@ describe('ahorro total en la copia', () => {
   it('ida y vuelta con el valor y su fecha', async () => {
     const profile = { ...data.profile, savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' };
     const b = await buildBackup({ ...data, profile }, '0.10.0', '2026-12-20T10:00:00.000Z');
-    expect(b.schemaVersion).toBe(7);
+    expect(b.schemaVersion).toBe(8);
     const r = await checkBackup(JSON.stringify(b));
     expect(r.ok && r.data.profile).toMatchObject({ savingsBalance: 1_234_567, savingsBalanceDate: '2026-12-20' });
   });

@@ -8,7 +8,34 @@ export const ACCENTS: readonly Accent[] = ['turquesa', 'verde', 'azul', 'coral']
 export type AmbientPreset = 'turquesa' | 'salvia' | 'coral';
 export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'coral']; // «lavanda» (0.7) ya no existe: se vuelve a turquesa
 
-const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', accent: 'finanzas.acento' } as const;
+/**
+ * Animaciones de temporada (prueba de la 0.14): apagadas, según la fecha o una época fija para
+ * probarla. Invierno: nieve que se acumula en la barra; primavera: pétalos; verano: destellos;
+ * otoño: hojas.
+ */
+export type Season = 'invierno' | 'primavera' | 'verano' | 'otono';
+export type SeasonalSetting = 'off' | 'auto' | Season;
+export const SEASONS: readonly Season[] = ['invierno', 'primavera', 'verano', 'otono'];
+/** Época del año en el hemisferio norte (por meses). */
+export const seasonOf = (d: Date): Season => {
+  const m = d.getMonth();
+  return m === 11 || m <= 1 ? 'invierno' : m <= 4 ? 'primavera' : m <= 7 ? 'verano' : 'otono';
+};
+
+const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', accent: 'finanzas.acento', seasonal: 'finanzas.temporada' } as const;
+
+/**
+ * «Borrar todo»: quita todas las preferencias de la app guardadas en este dispositivo (tema,
+ * idioma, fondo, acento, animaciones de temporada y cualquier otra con el prefijo «finanzas.»).
+ */
+export function clearAllPreferences(): void {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('finanzas.')) localStorage.removeItem(k);
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith('finanzas.')) sessionStorage.removeItem(k);
+  } catch {
+    /* sin almacenamiento: no hay nada que borrar */
+  }
+}
 
 function read(key: string): string | null {
   try {
@@ -44,6 +71,12 @@ export const readAccent = (): Accent => {
   return (ACCENTS as readonly string[]).includes(v ?? '') ? (v as Accent) : 'turquesa';
 };
 export const saveAccent = (a: Accent) => write(KEYS.accent, a);
+/** Por defecto, según la fecha (activadas mientras dura la prueba). */
+export const readSeasonal = (): SeasonalSetting => {
+  const v = read(KEYS.seasonal);
+  return v === 'off' || v === 'auto' || (SEASONS as readonly string[]).includes(v ?? '') ? (v as SeasonalSetting) : 'auto';
+};
+export const saveSeasonal = (s: SeasonalSetting) => write(KEYS.seasonal, s);
 /** El sistema está en modo oscuro (para el tema automático). */
 export const systemPrefersDark = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 /** Avisa cuando el sistema cambia entre claro y oscuro. Devuelve cómo dejar de escuchar. */

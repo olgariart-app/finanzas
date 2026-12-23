@@ -7,3 +7,4 @@ export { addRecurring, stopRecurring, stopRecurringFrom, resumeRecurring, confir
 export { exportBackup, previewImport, applyImport, undoLastChange, type ImportPreview } from './backupService';
 export { setMeta } from './meta';
 export { addGoal, updateGoal, contributeToGoal, deleteGoal, restoreGoal, finishGoal, reopenGoal, type GoalResult, type ContributionResult, type RemovedGoal } from './goalsRepo';
+export { wipeDatabase } from './db';

@@ -3,7 +3,7 @@
 // también de meses anteriores, se puede añadir un movimiento con esa fecha real.
 import { useEffect, useState } from 'react';
 import { daysInMonth, isoDate, nextMonth, previousMonth, toISODate, weekdayMondayFirst } from '../../core/dates';
-import { dayTotals, monthlyActivity, monthlySummaries, spendIntensity, summarize, sortRecentFirst } from '../../core/stats';
+import { dayTotals, monthlyActivity, monthlySummaries, spendIntensity, summarize, sortRecentFirst, incomeMinusSpent } from '../../core/stats';
 import type { ISODate, Transaction } from '../../core/types';
 import type { LiveState } from '../../data';
 import { COLORS, SPEND_SCALE } from '../../styles/palette';
@@ -69,7 +69,7 @@ function MonthView({ data, now, year, month, onMove, onSelect, onAdd, onSeeMonth
         <div className="kpis kpis-3 num">
           <Kpi label={t('kpi.income')} value={i18n.eurosShort(s.income)} color={COLORS.sage} />
           <Kpi label={t('kpi.spent')} value={i18n.eurosShort(s.spent)} color={COLORS.terracotta} />
-          <Kpi label={t('kpi.setAside')} value={i18n.eurosShort(s.setAside)} color={COLORS.blue} />
+          <Kpi label={t('kpi.monthSaving')} value={`${incomeMinusSpent(s) < 0 ? '−' : ''}${i18n.eurosShort(Math.abs(incomeMinusSpent(s)))}`} color={incomeMinusSpent(s) < 0 ? COLORS.terracotta : COLORS.blue} />
         </div>
         <Card className="card-primary">
           <div className="calendar" role="grid" aria-label={i18n.monthYear(year, month)}>

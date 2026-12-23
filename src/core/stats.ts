@@ -34,6 +34,9 @@ export const transactionsInPeriod = (txs: readonly Transaction[], p: Period): Tr
   return txs.filter((t) => t.date >= from && t.date < to);
 };
 
+/** Ahorro del calendario mensual: ingresos − gastos (lo apartado a objetivos no resta: se ahorra). */
+export const incomeMinusSpent = (s: Pick<PeriodSummary, 'income' | 'spent'>): Cents => s.income - s.spent;
+
 /**
  * Resumen de un periodo. Usa el día de inicio del mes financiero del perfil salvo que el
  * periodo indique otro (el calendario usa meses naturales).

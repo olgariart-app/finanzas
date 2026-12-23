@@ -5,12 +5,13 @@ import { goalsToCsv, transactionsToCsv } from '../../../core/csv';
 import { financialMonthOf, toISODate } from '../../../core/dates';
 import { withContributions } from '../../../core/goals';
 import { monthReport, yearReport } from '../../../core/report';
-import { deleteAllTransactions, exportBackup, undoLastChange, type LiveState } from '../../../data';
+import { exportBackup, wipeDatabase, type LiveState } from '../../../data';
+import { clearAllPreferences } from '../../../platform/preferences';
 import { shareOrDownload } from '../../../platform/files';
 import { Card } from '../../components/Display';
 import { useToast } from '../../components/Feedback';
 import { Icon } from '../../components/Icon';
-import { ConfirmSheet } from '../../components/Sheet';
+import { Sheet } from '../../components/Sheet';
 import { SubPage } from '../../components/SubPage';
 import { useI18n, usePreferences } from '../../i18n';
 import { ImportSheet } from '../ImportSheet';
@@ -90,9 +91,15 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
       setBusy(false);
     }
   };
+  /**
+   * «Borrar todo» (0.14): elimina absolutamente todo (base de datos completa y preferencias
+   * del dispositivo) y recarga la app, que se abre como recién instalada. No se puede deshacer:
+   * por eso se pide confirmación escribiendo una palabra.
+   */
   const reset = async () => {
-    await deleteAllTransactions();
-    toast(t('profile.allDeleted'), { label: t('common.undo'), run: () => void undoLastChange() });
+    await wipeDatabase();
+    clearAllPreferences();
+    location.replace(location.pathname);
   };
 
   return (
@@ -144,7 +151,38 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
         </button>
       </div>
       {sheet === 'import' && <ImportSheet onClose={() => setSheet(null)} />}
-      {sheet === 'reset' && <ConfirmSheet title={t('profile.resetTitle')} text={t('profile.resetText')} confirmLabel={t('profile.deleteAll')} onConfirm={() => void reset()} onClose={() => setSheet(null)} />}
+      {sheet === 'reset' && <WipeSheet onBackup={() => void exportFile()} onConfirm={() => void reset()} onClose={() => setSheet(null)} />}
     </SubPage>
+  );
+}
+
+/**
+ * Confirmación de «Borrar todo»: dice qué se borra, ofrece guardar antes una copia y pide escribir
+ * una palabra para activar el botón (no se puede deshacer).
+ */
+function WipeSheet({ onBackup, onConfirm, onClose }: { onBackup: () => void; onConfirm: () => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const [typed, setTyped] = useState('');
+  const word = t('wipe.word');
+  const ok = typed.trim().toLocaleUpperCase() === word.toLocaleUpperCase();
+  return (
+    <Sheet title={t('profile.resetTitle')} subtitle={t('wipe.sub')} onClose={onClose}>
+      <ul className="wipe-list">
+        <li>{t('wipe.item1')}</li>
+        <li>{t('wipe.item2')}</li>
+        <li>{t('wipe.item3')}</li>
+        <li>{t('wipe.item4')}</li>
+        <li>{t('wipe.item5')}</li>
+      </ul>
+      <button className="btn btn-block" onClick={onBackup}>
+        <Icon name="download" size={17} /> {t('wipe.backupFirst')}
+      </button>
+      <label className="field-label" htmlFor="wipe-word">{t('wipe.typeToConfirm', { word })}</label>
+      <input className="field" id="wipe-word" autoComplete="off" autoCapitalize="characters" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      <div className="sheet-actions">
+        <button className="btn" onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn btn-primary btn-danger-solid" disabled={!ok} onClick={onConfirm}>{t('profile.deleteAll')}</button>
+      </div>
+    </Sheet>
   );
 }
