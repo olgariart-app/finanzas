@@ -128,7 +128,7 @@ describe('migración 5 → 6 y copias', () => {
     const rule = changeRuleFrom(createRule({ type: 'gasto', categoryId: 'nec', subcategory: 'Alquiler', amount: 70_000, date: '2026-01-05', description: '' }, 'r', ''), '2026-07', { categoryId: 'nec', subcategory: 'Alquiler', amount: 75_000, description: '', dayOfMonth: 5 });
     const goal = { id: 'g', name: 'Viaje', icon: 'plane' as const, target: 100, saved: 100, targetDate: null, finishedAt: '2026-12-01', createdAt: '', updatedAt: '' };
     const b = await buildBackup({ profile, transactions: [], recurring: [rule], goals: [goal] }, '0.12.0', '2026-12-21T10:00:00Z');
-    expect(b.schemaVersion).toBe(8);
+    expect(b.schemaVersion).toBe(9);
     const r = await checkBackup(JSON.stringify(b));
     if (!r.ok) throw new Error(r.error);
     expect(r.data.profile).toMatchObject({ currency: 'USD', monthStartDay: 25, avatar: 'data:image/jpeg;base64,AAAA' });

@@ -238,3 +238,97 @@
 :root[data-accent='verde'] { --badge-fixed-bg: #187a48; }
 :root[data-accent='azul'] { --badge-fixed-bg: #2f63c8; }
 :root[data-accent='coral'] { --badge-fixed-bg: #c4462f; }
+
+/* ---------- 0.15 · Fondos ----------
+   Cuatro colores por combinación: --amb-1, --amb-2 y --amb-4 son las zonas de color y
+   --amb-3 la luz (crema o blanco). Cada combinación puede tener su propio color base (--bg).
+   En claro: fondo un poco más oscuro y halos más saturados para dar profundidad; en oscuro:
+   fondo profundo con halos de luz difuminados. Las tarjetas no cambian (cristal mate). */
+:root {
+  --bg: #f1f0ec;
+  --amb-1: rgb(0 192 176 / 0.74);
+  --amb-2: rgb(48 128 255 / 0.62);
+  --amb-3: rgb(255 255 255 / 0.95);
+  --amb-4: rgb(110 205 255 / 0.55);
+}
+:root[data-ambient='salvia'] {
+  --bg: #eff1ea;
+  --amb-1: rgb(62 186 96 / 0.70);
+  --amb-2: rgb(0 196 180 / 0.62);
+  --amb-3: rgb(255 246 222 / 0.95);
+  --amb-4: rgb(170 214 90 / 0.52);
+}
+:root[data-ambient='coral'] {
+  /* Más saturado en claro para separar bien el fondo de las tarjetas. */
+  --bg: #f5ede6;
+  --amb-1: rgb(255 78 62 / 0.66);
+  --amb-2: rgb(255 146 24 / 0.70);
+  --amb-3: rgb(255 240 222 / 0.95);
+  --amb-4: rgb(255 112 120 / 0.55);
+}
+:root[data-ambient='melocoton'] {
+  /* Lavanda, rosa empolvado, melocotón y crema. */
+  --bg: #f4eef1;
+  --amb-1: rgb(160 128 255 / 0.66);
+  --amb-2: rgb(240 128 168 / 0.60);
+  --amb-3: rgb(255 244 228 / 0.95);
+  --amb-4: rgb(255 164 104 / 0.64);
+}
+:root[data-ambient='mantequilla'] {
+  /* Amarillo mantequilla, vainilla, salvia y beige. */
+  --bg: #f3efe4;
+  --amb-1: rgb(255 206 64 / 0.70);
+  --amb-2: rgb(132 176 112 / 0.62);
+  --amb-3: rgb(255 246 214 / 0.95);
+  --amb-4: rgb(255 226 150 / 0.70);
+}
+:root[data-theme='dark'] {
+  --bg: #0b1012;
+  --amb-1: rgb(0 176 164 / 0.36);
+  --amb-2: rgb(40 100 235 / 0.34);
+  --amb-3: rgb(101 211 199 / 0.09);
+  --amb-4: rgb(60 150 230 / 0.22);
+}
+:root[data-theme='dark'][data-ambient='salvia'] {
+  --bg: #0b110d;
+  --amb-1: rgb(60 170 90 / 0.34);
+  --amb-2: rgb(0 166 154 / 0.30);
+  --amb-3: rgb(214 183 125 / 0.08);
+  --amb-4: rgb(120 160 60 / 0.20);
+}
+:root[data-theme='dark'][data-ambient='coral'] {
+  --bg: #120d0c;
+  --amb-1: rgb(232 76 58 / 0.32);
+  --amb-2: rgb(240 136 36 / 0.28);
+  --amb-3: rgb(255 180 120 / 0.08);
+  --amb-4: rgb(200 70 90 / 0.20);
+}
+:root[data-theme='dark'][data-ambient='melocoton'] {
+  /* Ciruela, burdeos, coral oscuro y ámbar tenue. */
+  --bg: #110b10;
+  --amb-1: rgb(128 52 150 / 0.42);
+  --amb-2: rgb(146 30 66 / 0.40);
+  --amb-3: rgb(255 176 90 / 0.08);
+  --amb-4: rgb(196 82 62 / 0.32);
+}
+:root[data-theme='dark'][data-ambient='mantequilla'] {
+  /* Bronce, oliva oscuro, ámbar y marrón profundo. */
+  --bg: #100d08;
+  --amb-1: rgb(176 116 52 / 0.38);
+  --amb-2: rgb(96 106 36 / 0.40);
+  --amb-3: rgb(240 170 60 / 0.09);
+  --amb-4: rgb(214 148 40 / 0.26);
+}
+
+/* 0.15 · Calendario en oscuro: casillas claras que destacan sobre el fondo oscuro y una escala
+   de gasto en violeta (de lavanda pálido a violeta intenso) en lugar del salmón. Los días sin
+   movimientos quedan en gris azulado claro, distintos de cualquier nivel de gasto. */
+:root[data-theme='dark'] {
+  --cal-day-bg: #cdd8da;
+  --cal-day-fg: #142022;
+  --cal-day-sub: #3b4c50;
+  --spend-0: #e4defa;
+  --spend-1: #c8b9f5;
+  --spend-2: #a48ae8;
+  --spend-3: #7b5fd6;
+}

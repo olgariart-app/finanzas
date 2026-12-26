@@ -40,7 +40,7 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
           {AMBIENT_PRESETS.map((a) => (
             <button key={a} role="radio" aria-checked={prefs.ambient === a} className={`ambient-option ambient-${a}`} onClick={() => prefs.setAmbient(a)}>
               <span className="ambient-swatch" aria-hidden="true">
-                <i /><i /><i />
+                <i /><i /><i /><i />
               </span>
               <span>{t(`ambient.${a}`)}</span>
             </button>

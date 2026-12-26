@@ -15,6 +15,7 @@ import { Card } from '../components/Display';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { ConfirmFixedDialog } from './ConfirmFixedDialog';
+import { YearGoalSheet } from './GoalSheets';
 import { FixedPage, OccurrenceRow } from './FixedPage';
 import { ConfirmSheet } from '../components/Sheet';
 import { TransactionList } from '../components/TransactionList';
@@ -50,10 +51,13 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
   const hasSamples = !data.sampleDismissed && data.transactions.some((x) => x.isSample);
   const name = data.profile.name.trim();
 
+  const [yearGoalOpen, setYearGoalOpen] = useState(false);
   const clearSamples = async () => {
     await deleteSampleTransactions();
     await setMeta('sampleDismissed', true);
     toast(t('home.samplesDeleted'), { label: t('common.undo'), run: () => void undoLastChange().then(() => setMeta('sampleDismissed', false)) });
+    // Al empezar de cero se ofrece, de forma opcional, fijar una meta de ahorro anual.
+    if (!data.profile.annualSavingsGoal) setYearGoalOpen(true);
   };
 
   return (
@@ -247,6 +251,7 @@ export function HomeScreen({ data, now, onSelect, onProfile, onSearch, onAddFixe
       )}
       {confirming && <ConfirmFixedDialog occurrence={confirming} onClose={() => setConfirming(null)} />}
       {fixedOpen && <FixedPage data={data} now={now} onClose={() => setFixedOpen(false)} onAdd={onAddFixed} />}
+      {yearGoalOpen && <YearGoalSheet current={0} onboarding onClose={() => setYearGoalOpen(false)} />}
       {confirm && (
         <ConfirmSheet
           title={t('home.confirmTitle')}

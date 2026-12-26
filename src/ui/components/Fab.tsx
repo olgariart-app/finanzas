@@ -1,10 +1,10 @@
-// Botón + de Inicio. Aparece con un fundido al volver a Inicio y, al cambiar de pestaña, se va
-// deslizándose hacia la derecha mientras se desvanece (sigue montado lo que dura la salida).
+// Botón + de Inicio. Aparece y desaparece con el mismo fundido de opacidad al cambiar de
+// pestaña (sigue montado lo que dura la salida).
 // Al abrir un panel (añadir o editar) desaparece sin animación: el panel ya lo tapa.
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 
-const LEAVE_MS = 260;
+const LEAVE_MS = 280;
 
 export function Fab({ onHome, blocked, label, onClick }: { onHome: boolean; blocked: boolean; label: string; onClick: () => void }) {
   const [leaving, setLeaving] = useState(false);

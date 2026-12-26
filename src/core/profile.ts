@@ -3,10 +3,13 @@ import { DEFAULT_ALLOCATION, DEFAULT_CATEGORIES, MAX_CATEGORY_NAME, MAX_SUBCATEG
 import { isValidISODate } from './dates';
 import type { Allocation, CategoryDef, Cents, Currency, DateFormat, Profile, SubcategoryDef } from './types';
 
+/** Meta anual que la app ponía por defecto hasta la 0.14 (6000 €): se trata como «sin meta». */
+export const OLD_DEFAULT_ANNUAL_GOAL = 600_000;
+
 export const DEFAULT_PROFILE: Profile = {
   name: '',
   monthlyIncome: 165_000,
-  annualSavingsGoal: 600_000,
+  annualSavingsGoal: 0, // 0 = sin meta anual (0.15: no hay meta por defecto)
   allocation: { ...DEFAULT_ALLOCATION },
   categories: defaultCategories(),
   avatar: null,

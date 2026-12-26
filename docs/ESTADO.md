@@ -16,6 +16,7 @@
 | — | Perfil reorganizado, categorías editables, fijos editables, informes PDF, ahorro neto | 0.12.0 | Hecho |
 | — | Cristal mate, PDF nuevo, importes con dos decimales, tick en próximos pagos, fijos unificados | 0.13.0 | Hecho |
 | — | Fijos arrastrados, encuadre de foto, borrar todo, animaciones de temporada (prueba) | 0.14.0 | Hecho |
+| — | Fondos nuevos, meta anual opcional, calendario oscuro, meses pulsables, informe en Excel | 0.15.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -159,6 +160,28 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.15.0
+
+- **Fondos**: dos combinaciones nuevas, «Lavanda, coral y melocotón» y «Mantequilla, champán y
+  salvia», con cuatro colores cada una (claro: luminosos y suaves; oscuro: profundos con halos).
+  Todas las combinaciones tienen ahora cuatro zonas de color (`--amb-4`) y su propio color base.
+  La elegida se guarda en las preferencias del dispositivo. Las tarjetas no cambian.
+- Halos algo más grandes e intensos y movimiento un poco más amplio; en claro, fondo un poco más
+  oscuro y colores más saturados (coral, sobre todo).
+- La nieve acumulada se queda dentro del tramo recto de la barra de pestañas.
+- El botón + aparece y desaparece con el mismo fundido de opacidad.
+- Perfil: los títulos de los bloques usan la tipografía de las opciones.
+- **Meta de ahorro anual** opcional: sin valor por defecto; si no hay meta, no se muestra ninguna
+  tarjeta ni cifra. Se ofrece al empezar de cero y se fija o quita desde Objetivos.
+- **Calendario en oscuro**: casillas claras y escala de gasto en violeta; días sin movimientos en
+  gris claro; el seleccionado, en el acento.
+- **Progreso anual**: los meses de «Tasa de ahorro» se pueden pulsar para abrir su análisis.
+- **Informe en Excel** (mensual y anual, junto al PDF): Resumen, Categorías, Evolución,
+  Objetivos y Movimientos, con la estética del PDF, fórmulas que se recalculan, barras de datos y
+  gráficos nativos de Excel (dona, columnas y línea). Generado en el dispositivo.
+- Estructura de datos 9: la meta anual de 6000 € que ponía la app pasa a «sin meta» (Dexie y
+  copias).
 
 ## Cambios de la 0.14.0
 

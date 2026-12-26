@@ -5,8 +5,10 @@ export type Theme = 'light' | 'dark' | 'auto';
 export type Accent = 'turquesa' | 'verde' | 'azul' | 'coral';
 export const ACCENTS: readonly Accent[] = ['turquesa', 'verde', 'azul', 'coral'];
 /** Combinación de colores del fondo ambiental. */
-export type AmbientPreset = 'turquesa' | 'salvia' | 'coral';
-export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'coral']; // «lavanda» (0.7) ya no existe: se vuelve a turquesa
+export type AmbientPreset = 'turquesa' | 'salvia' | 'coral' | 'melocoton' | 'mantequilla';
+// 0.15: «melocoton» (lavanda, coral y melocotón) y «mantequilla» (mantequilla, champán y salvia).
+// La antigua «lavanda» (0.7) ya no existe: se vuelve a turquesa.
+export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'coral', 'melocoton', 'mantequilla'];
 
 /**
  * Animaciones de temporada (prueba de la 0.14): apagadas, según la fecha o una época fija para

@@ -39,13 +39,15 @@ export function Seasonal() {
     const dpr = Math.min(2, devicePixelRatio || 1);
     let W = 0;
     let H = 0;
-    let bar = { left: 0, top: 0, width: 0, visible: false };
+    let bar = { left: 0, top: 0, width: 0, visible: false, radius: 0 };
 
     const measureBar = () => {
       const el = document.querySelector('.tabbar');
       const r = el?.getBoundingClientRect();
       const visible = !!r && r.width > 0 && getComputedStyle(el!).visibility !== 'hidden';
-      bar = r ? { left: r.left, top: r.top, width: r.width, visible } : { left: 0, top: 0, width: 0, visible: false };
+      // Radio de las esquinas: la nieve solo se posa en el tramo recto del borde superior.
+      const radius = el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 : 0;
+      bar = r ? { left: r.left, top: r.top, width: r.width, visible, radius } : { left: 0, top: 0, width: 0, visible: false, radius: 0 };
       const cols = Math.max(1, Math.round(bar.width / 2));
       if (!pile || pile.length !== cols) pile = new Float32Array(cols);
       cf.style.left = `${bar.left}px`;
@@ -90,14 +92,19 @@ export function Seasonal() {
       for (let k = -6; k <= 6; k++) {
         const i = c + k;
         if (i < 0 || i >= pile.length) continue;
-        // Los extremos de la barra son redondeados: allí la nieve apenas se sostiene.
+        // Los extremos de la barra son redondeados: la nieve empieza donde acaba la curva y
+        // crece poco a poco, sin pasar nunca de los bordes de la barra.
         const edge = Math.min(i, pile.length - 1 - i) * 2;
-        const cap = PILE_MAX * Math.min(1, Math.sqrt(Math.max(0, edge - 6) / 26));
+        const cap = PILE_MAX * Math.min(1, Math.max(0, edge - bar.radius) / 18);
         pile[i] = Math.min(cap, pile[i] + 0.8 * Math.exp(-(k * k) / 12));
       }
       // La nieve se asienta: suaviza la superficie para que no quede dentada.
       for (let pass = 0; pass < 2; pass++)
         for (let i = 1; i < pile.length - 1; i++) pile[i] = pile[i] * 0.5 + (pile[i - 1] + pile[i + 1]) * 0.25;
+      for (let i = 0; i < pile.length; i++) {
+        const edge = Math.min(i, pile.length - 1 - i) * 2;
+        pile[i] = Math.min(pile[i], PILE_MAX * Math.min(1, Math.max(0, edge - bar.radius) / 18));
+      }
     };
 
     const drawFlake = (p: P) => {
@@ -145,6 +152,11 @@ export function Seasonal() {
       pctx.clearRect(0, 0, bar.width, PILE_H);
       if (!pile || !bar.visible) return;
       const base = PILE_H;
+      // Recorte de seguridad: nada fuera del tramo recto de la barra.
+      pctx.save();
+      pctx.beginPath();
+      pctx.rect(bar.radius, 0, Math.max(0, bar.width - 2 * bar.radius), PILE_H);
+      pctx.clip();
       pctx.beginPath();
       pctx.moveTo(0, base);
       for (let i = 0; i < pile.length; i++) pctx.lineTo(i * 2, base - pile[i]);
@@ -156,6 +168,7 @@ export function Seasonal() {
       pctx.shadowOffsetY = -0.5;
       pctx.fill();
       pctx.shadowColor = 'transparent';
+      pctx.restore();
     };
 
     let raf = 0;
@@ -181,7 +194,7 @@ export function Seasonal() {
         p.x += (p.vx + Math.sin(p.phase) * (season === 'invierno' ? 10 : 18)) * step;
         p.y += p.vy * step;
         p.rot += p.vr * step;
-        const landed = season === 'invierno' && bar.visible && p.y >= bar.top - 1 && p.y <= bar.top + 6 && p.x > bar.left + 4 && p.x < bar.left + bar.width - 4;
+        const landed = season === 'invierno' && bar.visible && p.y >= bar.top - 1 && p.y <= bar.top + 6 && p.x > bar.left + bar.radius && p.x < bar.left + bar.width - bar.radius;
         if (landed) {
           deposit(p.x);
           Object.assign(p, spawn(false));

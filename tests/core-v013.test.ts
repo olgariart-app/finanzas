@@ -49,7 +49,7 @@ describe('fijos', () => {
     const data = { profile: DEFAULT_PROFILE, transactions: [], recurring: [v6rule], goals: [] };
     expect(migrate(data, 6).recurring?.[0].stopFrom).toBeNull();
     const b = await buildBackup({ ...data, recurring: [rule31] }, '0.13.0', '2026-12-22T10:00:00Z');
-    expect(b.schemaVersion).toBe(8);
+    expect(b.schemaVersion).toBe(9);
     const r = await checkBackup(JSON.stringify(b));
     if (!r.ok) throw new Error(r.error);
     expect(r.data.recurring[0]).toMatchObject({ id: 'r31', dayOfMonth: 31, stopFrom: null });

@@ -43,28 +43,29 @@ export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveStat
     <main className="screen">
       <ScreenHeader kicker={t('goals.kicker')} title={t('goals.title')} />
       <div className="stack">
-        <Card className="card-primary" title={t('goals.yearTitle')} subtitle={t('goals.yearSub', { year })}>
-          {yearGoal > 0 ? (
-            <>
-              <p className="goal-figures num">
-                <span className="figure-xl">{i18n.euros(saved)}</span>
-                <span className="muted">{t('goals.of', { target: i18n.euros(yearGoal) })}</span>
-              </p>
-              <div className="bar bar-lg" role="img" aria-label={t('goals.yearProgress', { saved: i18n.euros(saved), goal: i18n.euros(yearGoal) })}>
-                <i style={{ width: `${yp.progress * 100}%`, background: yp.reached ? COLORS.sage : COLORS.brand }} />
-              </div>
-              <div className="goal-meta num">
-                <b>{i18n.percent(yp.progress)}</b>
-                <span>{yp.reached ? t('goals.reached') : t('goals.remaining', { amount: i18n.euros(yp.remaining) })}</span>
-              </div>
-            </>
-          ) : (
-            <p className="muted">{t('goals.yearNone')}</p>
-          )}
-          <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => setSheet({ kind: 'year' })}>
-            <Icon name="pencil" size={17} /> {t('goals.yearEdit')}
+        {/* Meta anual: solo si la has configurado (0.15: no hay meta por defecto). */}
+        {yearGoal > 0 ? (
+          <Card className="card-primary" title={t('goals.yearTitle')} subtitle={t('goals.yearSub', { year })}>
+            <p className="goal-figures num">
+              <span className="figure-xl">{i18n.euros(saved)}</span>
+              <span className="muted">{t('goals.of', { target: i18n.euros(yearGoal) })}</span>
+            </p>
+            <div className="bar bar-lg" role="img" aria-label={t('goals.yearProgress', { saved: i18n.euros(saved), goal: i18n.euros(yearGoal) })}>
+              <i style={{ width: `${yp.progress * 100}%`, background: yp.reached ? COLORS.sage : COLORS.brand }} />
+            </div>
+            <div className="goal-meta num">
+              <b>{i18n.percent(yp.progress)}</b>
+              <span>{yp.reached ? t('goals.reached') : t('goals.remaining', { amount: i18n.euros(yp.remaining) })}</span>
+            </div>
+            <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => setSheet({ kind: 'year' })}>
+              <Icon name="pencil" size={17} /> {t('goals.yearEdit')}
+            </button>
+          </Card>
+        ) : (
+          <button className="link-btn year-goal-add" onClick={() => setSheet({ kind: 'year' })}>
+            <Icon name="flag" size={16} /> {t('goals.yearAdd')}
           </button>
-        </Card>
+        )}
 
         {(sav.initial !== null || sav.sinceStart !== 0) && <SavingsCard s={sav} onProfile={onProfile} />}
 
