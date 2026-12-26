@@ -1,7 +1,7 @@
 // Base de datos local (IndexedDB, mediante Dexie). Es lo único que sabe dónde se guardan
 // los datos; el resto de la app usa los repositorios y servicios de esta carpeta.
 import Dexie, { type Table } from 'dexie';
-import { normalizeProfile } from '../core/profile';
+import { normalizeProfile, OLD_DEFAULT_ANNUAL_GOAL } from '../core/profile';
 import type { Profile, RecurringRule, SavingsGoal, Transaction } from '../core/types';
 import type { Backup } from '../core/backup/format';
 
@@ -127,6 +127,15 @@ export class AppDB extends Dexie {
     // Versión 8 (0.14): los fijos confirmados en un mes posterior al suyo guardan el día en que
     // se confirmaron (`confirmedLate`, opcional). Los datos existentes no cambian.
     this.version(8).stores({});
+
+    // Versión 9 (0.15): sin meta anual por defecto. La de 6000 € que ponía la app pasa a 0 (sin
+    // meta); cualquier otra cantidad se conserva.
+    this.version(9)
+      .stores({})
+      .upgrade(async (tx) => {
+        const row = await tx.table('settings').get('profile');
+        if (row?.value && row.value.annualSavingsGoal === OLD_DEFAULT_ANNUAL_GOAL) await tx.table('settings').put({ ...row, value: { ...row.value, annualSavingsGoal: 0 } });
+      });
   }
 }
 

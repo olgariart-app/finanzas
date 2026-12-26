@@ -12,6 +12,7 @@ import { Card } from '../../components/Display';
 import { useToast } from '../../components/Feedback';
 import { Icon } from '../../components/Icon';
 import { Sheet } from '../../components/Sheet';
+import type { ExcelText } from '../../reports/excel';
 import { SubPage } from '../../components/SubPage';
 import { useI18n, usePreferences } from '../../i18n';
 import { ImportSheet } from '../ImportSheet';
@@ -72,6 +73,35 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
     today: i18n.fullDate(toISODate(now)),
     dark: prefs.resolvedTheme === 'dark', // el informe usa el tema de la app
   };
+  /** Textos y formatos para el Excel (moneda y fecha según las preferencias financieras). */
+  const excelText = (): ExcelText => {
+    const cur = data.profile.currency;
+    const moneyFmt = cur === 'EUR' ? '#,##0.00 "€"' : cur === 'CHF' ? '#,##0.00 "CHF"' : cur === 'GBP' ? '"£"#,##0.00' : '"$"#,##0.00';
+    const df = data.profile.dateFormat;
+    const dateFmt = df === 'mdy' ? 'mm/dd/yyyy' : df === 'ymd' ? 'yyyy-mm-dd' : 'dd/mm/yyyy';
+    return { t: (k, p) => t(k as never, p), category: i18n.category, categoryColor: i18n.categoryColor, sub: i18n.sub, description: i18n.description, monthYear: i18n.monthYear, monthShort: i18n.monthShort, fullDate: i18n.fullDate, moneyFmt, dateFmt, appVersion: __APP_VERSION__, today: i18n.fullDate(toISODate(now)) };
+  };
+  /** Informe en Excel con la misma línea que el PDF (se genera en el dispositivo). */
+  const excel = async (kind: 'month' | 'year') => {
+    setBusy(true);
+    try {
+      const { excelReport } = await import('../../reports/excel');
+      const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if (kind === 'month') {
+        const [y, m] = month.split('-').map(Number);
+        const bytes = excelReport(monthReport(data, y, m, now), 'month', excelText());
+        await shareOrDownload(`finanzas-informe-${y}-${String(m + 1).padStart(2, '0')}.xlsx`, new Blob([bytes as BlobPart], { type }), type);
+      } else {
+        const bytes = excelReport(yearReport(data, year, now), 'year', excelText());
+        await shareOrDownload(`finanzas-informe-${year}.xlsx`, new Blob([bytes as BlobPart], { type }), type);
+      }
+      toast(t('report.done'));
+    } catch {
+      toast(t('report.error'));
+    } finally {
+      setBusy(false);
+    }
+  };
   const report = async (kind: 'month' | 'year') => {
     setBusy(true);
     try {
@@ -116,6 +146,9 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
             <button className="btn btn-brand" disabled={busy} onClick={() => void report('month')}>
               <Icon name="file-text" size={17} /> {t('data.pdf')}
             </button>
+            <button className="btn btn-brand" disabled={busy} aria-label={t('data.excelAria')} onClick={() => void excel('month')}>
+              <Icon name="layers" size={17} /> {t('data.excel')}
+            </button>
           </div>
           <label className="field-label" htmlFor="report-year">{t('data.yearly')}</label>
           <div className="chip-input">
@@ -126,6 +159,9 @@ export function DataPage({ data, onClose }: { data: LiveState; onClose: () => vo
             </select>
             <button className="btn btn-brand" disabled={busy} onClick={() => void report('year')}>
               <Icon name="file-text" size={17} /> {t('data.pdf')}
+            </button>
+            <button className="btn btn-brand" disabled={busy} aria-label={t('data.excelAria')} onClick={() => void excel('year')}>
+              <Icon name="layers" size={17} /> {t('data.excel')}
             </button>
           </div>
           <p className="card-sub">{t('data.reportsNote')}</p>

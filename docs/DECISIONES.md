@@ -380,3 +380,31 @@ barra de pestañas y no se guarda. Si no encaja, se quita borrando `Seasonal.tsx
 La foto se carga en un visor cuadrado con el círculo final marcado; se mueve y se amplía (hasta
 ×4) sin dejar huecos, y se guarda lo que queda dentro (256 px, JPEG). Las cuentas del encuadre
 están en `platform/images.ts`.
+
+## 55. Fondos con cuatro colores
+
+Cada combinación define `--amb-1`, `--amb-2` y `--amb-4` (zonas de color), `--amb-3` (luz) y su
+`--bg`. Los halos d y f usan el cuarto color para que se mezclen varias zonas. Los colores solo
+están en el fondo; las tarjetas siguen siendo de cristal mate (decisión 45).
+
+## 56. Meta anual sin valor por defecto
+
+Hasta la 0.14 todo el mundo tenía una meta de 6000 € que nadie había puesto. Desde la 0.15, 0 =
+sin meta y no se muestra nada. La migración (Dexie 9 y copias 8 → 9) pasa a 0 solo el valor
+exacto de 6000 €, que es el que ponía la app; cualquier otra cantidad se conserva. Si alguien la
+había puesto a mano en 6000 €, tiene que volver a ponerla.
+
+## 57. Excel propio y con gráficos nativos
+
+El Excel se escribe con un generador propio (`ui/reports/xlsx.ts`, Office Open XML comprimido con
+fflate, ~9 KB) en lugar de una librería grande: estilos, fórmulas con su resultado guardado,
+barras de datos y gráficos nativos que leen de las celdas (siguen siendo editables). Las cifras
+del Resumen son fórmulas `SUMIFS` sobre la hoja Movimientos según su «Grupo» (Ingreso, Gasto o
+Ahorro, el mismo criterio que la app), así que si se edita un movimiento el libro se recalcula.
+Se comprueba con dos lectores independientes (openpyxl y LibreOffice): los valores recalculados
+coinciden con los de la app.
+
+## 58. Títulos de Perfil
+
+«Los títulos de los menús principales» se interpretan como los títulos de los bloques (PERFIL
+PERSONAL, PERSONALIZACIÓN, DATOS Y SOPORTE), que pasan a la tipografía de las opciones (sans).

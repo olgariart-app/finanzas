@@ -1,6 +1,6 @@
 // Datos de los informes PDF (mensual y anual). Lógica pura: solo cifras de movimientos
 // registrados (confirmados); los fijos pendientes no son movimientos y no aparecen.
-import { expenseCategories } from './categories';
+import { expenseCategories, isSavingCategory } from './categories';
 import { goalMovementsNet, withContributions } from './goals';
 import { ratio } from './money';
 import { periodRange } from './dates';
@@ -8,6 +8,24 @@ import { monthlySummaries, summarize, transactionsInPeriod } from './stats';
 import type { AppData, CategoryId, Cents, SavingsGoal, Transaction } from './types';
 
 export type CategoryLine = { id: CategoryId; amount: Cents; share: number };
+
+/** Importe de una subcategoría (para las tablas del Excel). */
+export type SubLine = { type: Transaction['type']; categoryId: CategoryId; subcategory: string; amount: Cents; count: number };
+/** Grupo de un movimiento: ingreso, gasto (consumo) o ahorro (categorías de ahorro e inversión). */
+export type MovementGroup = 'ingreso' | 'gasto' | 'ahorro';
+
+/** Totales por categoría y subcategoría, de mayor a menor dentro de cada tipo. */
+export function subcategoryLines(list: readonly Transaction[]): SubLine[] {
+  const m = new Map<string, SubLine>();
+  for (const t of list) {
+    const k = `${t.type}|${t.categoryId}|${t.subcategory}`;
+    const cur = m.get(k) ?? { type: t.type, categoryId: t.categoryId, subcategory: t.subcategory, amount: 0, count: 0 };
+    cur.amount += t.amount;
+    cur.count += 1;
+    m.set(k, cur);
+  }
+  return [...m.values()].sort((a, b) => a.type.localeCompare(b.type) || b.amount - a.amount);
+}
 
 /** Cifras de un tramo (mes o año): gastos = consumo; ahorro = lo apartado a objetivos, ahorro e inversión. */
 export type Figures = { income: Cents; spent: Cents; saved: Cents; net: Cents };
@@ -37,6 +55,12 @@ export type MonthReport = {
   top: Transaction[];
   /** Todos los movimientos del periodo, por fecha. */
   movements: Transaction[];
+  /** Grupo de cada movimiento del periodo (por id). */
+  groups: Record<string, MovementGroup>;
+  /** Totales por subcategoría del periodo. */
+  bySubcategory: SubLine[];
+  /** Saldo al empezar el periodo (saldo al cierre − balance del periodo). */
+  openingBalance: Cents;
   count: number;
   goals: GoalLine[];
   /** Los seis últimos meses hasta este (incluido), para la evolución. */
@@ -58,6 +82,9 @@ export type YearReport = {
   /** Los doce meses con sus cifras y el saldo al cerrar cada uno (hasData: falso si no hubo movimientos). */
   evolution: EvolutionPoint[];
   movements: Transaction[];
+  groups: Record<string, MovementGroup>;
+  bySubcategory: SubLine[];
+  openingBalance: Cents;
   comparison: Comparison;
   /** Neto acumulado mes a mes (null en los meses que aún no han empezado). */
   cumulative: (Cents | null)[];
@@ -95,6 +122,9 @@ function monthPoint(d: AppData, year: number, month: number, now: Date): Evoluti
   return { year, month, income: s.income, spent: s.spent, saved: s.setAside, net: s.income - s.spent - s.setAside, balance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, to), hasData: count > 0 };
 }
 
+const groupsOf = (list: readonly Transaction[], cats: AppData['profile']['categories']): Record<string, MovementGroup> =>
+  Object.fromEntries(list.map((t) => [t.id, t.type === 'ingreso' ? 'ingreso' : isSavingCategory(cats, t.categoryId) ? 'ahorro' : 'gasto']));
+
 const byDate = (a: Transaction, b: Transaction) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt);
 
 const netUntil = (txs: readonly Transaction[], to: string) => txs.reduce((s, t) => (t.date < to ? s + (t.type === 'ingreso' ? t.amount : -t.amount) : s), 0);
@@ -116,6 +146,8 @@ export function monthReport(d: AppData, year: number, month: number, now: Date):
     spent: s.spent,
     saved: s.setAside,
     movements: [...list].sort(byDate),
+    groups: groupsOf(list, d.profile.categories),
+    bySubcategory: subcategoryLines(list),
     evolution,
     comparison: prev.hasData ? { previous: { income: prev.income, spent: prev.spent, saved: prev.saved, net: prev.net }, label: { year: prev.year, month: prev.month } } : null,
     from,
@@ -124,6 +156,7 @@ export function monthReport(d: AppData, year: number, month: number, now: Date):
     expenses,
     net: s.income - expenses,
     balance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, to),
+    openingBalance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, from),
     savingsRate: ratio(s.income - expenses, s.income),
     byCategory: byCategoryOf(s.byBucket, d.profile.categories),
     top: [...list].sort((a, b) => b.amount - a.amount).slice(0, 10),
@@ -154,8 +187,11 @@ export function yearReport(d: AppData, year: number, now: Date): YearReport {
     spent: s.spent,
     saved: s.setAside,
     balance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, to),
+    openingBalance: (d.profile.savingsBalance ?? 0) + netUntil(d.transactions, from),
     evolution,
     movements: [...transactionsInPeriod(d.transactions, { year, startDay: S })].sort(byDate),
+    groups: groupsOf(transactionsInPeriod(d.transactions, { year, startDay: S }), d.profile.categories),
+    bySubcategory: subcategoryLines(transactionsInPeriod(d.transactions, { year, startDay: S })),
     comparison: prevCount ? { previous: { income: ps.income, spent: ps.spent, saved: ps.setAside, net: ps.income - ps.spent - ps.setAside }, label: { year: year - 1 } } : null,
     net: s.income - expenses,
     savingsRate: ratio(s.income - expenses, s.income),

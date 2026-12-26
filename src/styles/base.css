@@ -97,3 +97,13 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   scroll-snap-stop: always;
   -webkit-overflow-scrolling: touch;
 }
+
+/* 0.15: halos algo más grandes e intensos y movimiento un poco más visible (siguen siendo lentos
+   y solo de fondo). El cuarto color (--amb-4) entra en dos halos para mezclar varias zonas. */
+.halo-a { --size: 60vmax; }
+.halo-b { --size: 56vmax; }
+.halo-c { --size: 54vmax; }
+.halo-d { --color: var(--amb-4); --size: 62vmax; --o: 1; }
+.halo-e { --size: 64vmax; --o: 1; }
+.halo-f { --color: var(--amb-4); --size: 58vmax; --o: 0.85; }
+.ambient[data-screen='perfil'] .halo-d { --color: var(--amb-1); }

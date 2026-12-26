@@ -16,3 +16,5 @@ styles   (design system) lo usa ui
 - **data**: la única capa que conoce la base de datos. Expone repositorios y servicios
   (añadir movimiento, copia de seguridad, restaurar…).
 - **ui**: muestra datos y llama a `data`. No calcula: pide los resultados a `core`.
+
+- `ui/reports/pdf.ts` y `ui/reports/excel.ts`: informes PDF y Excel; `ui/reports/xlsx.ts`: generador XLSX propio (estilos, fórmulas, gráficos nativos).

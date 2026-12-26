@@ -163,11 +163,20 @@ export function ContributeSheet({ goal, saved, onClose }: { goal: SavingsGoal; s
   );
 }
 
-export function YearGoalSheet({ current, onClose }: { current: number; onClose: () => void }) {
+/**
+ * Meta de ahorro anual (opcional). Vacía = sin meta. `onboarding`: se ofrece al empezar de cero,
+ * con un texto de introducción y «Ahora no».
+ */
+export function YearGoalSheet({ current, onClose, onboarding = false }: { current: number; onClose: () => void; onboarding?: boolean }) {
   const i18n = useI18n();
   const { t } = i18n;
   const toast = useToast();
   const [value, setValue] = useState(toInput(current, i18n.decimalSeparator));
+  const remove = async () => {
+    await updateProfile({ annualSavingsGoal: 0 });
+    onClose();
+    toast(t('goals.yearRemoved'), { label: t('common.undo'), run: () => void updateProfile({ annualSavingsGoal: current }) });
+  };
   const [error, setError] = useState<MessageKey | null>(null);
   const save = async () => {
     const v = value.trim() ? parseAmount(value) : 0;
@@ -177,11 +186,19 @@ export function YearGoalSheet({ current, onClose }: { current: number; onClose: 
     toast(t('common.saved'));
   };
   return (
-    <Dialog title={t('goals.yearTitle')} onClose={onClose}>
-      <label className="field-label" htmlFor="year-goal" style={{ marginTop: 0 }}>{t('goals.yearLabel')}</label>
-      <MoneyInput className="field num" id="year-goal" value={value} onChange={setValue} onKeyDown={(e) => e.key === 'Enter' && void save()} />
+    <Dialog title={onboarding ? t('goals.yearOnboardTitle') : t('goals.yearTitle')} onClose={onClose}>
+      {onboarding && <p className="dialog-sub">{t('goals.yearOnboardText')}</p>}
+      <label className="field-label" htmlFor="year-goal" style={onboarding ? undefined : { marginTop: 0 }}>{t('goals.yearLabel')}</label>
+      <MoneyInput className="field num" id="year-goal" placeholder={t('goals.yearPlaceholder')} value={value} onChange={setValue} onKeyDown={(e) => e.key === 'Enter' && void save()} />
       {error && <p className="error">{t(error)}</p>}
       <button className="btn btn-primary btn-block" style={{ marginTop: 16 }} onClick={() => void save()}>{t('common.save')}</button>
+      {onboarding ? (
+        <button className="btn btn-block" style={{ marginTop: 8 }} onClick={onClose}>{t('goals.yearLater')}</button>
+      ) : (
+        current > 0 && (
+          <button className="btn btn-block btn-danger-quiet" style={{ marginTop: 8 }} onClick={() => void remove()}>{t('goals.yearRemove')}</button>
+        )
+      )}
     </Dialog>
   );
 }

@@ -1,7 +1,7 @@
 // Formato del archivo de copia de seguridad: crear, comprobar y migrar.
 // Lógica pura: no lee ni escribe en la base de datos.
 import { isValidISODate } from '../dates';
-import { normalizeProfile } from '../profile';
+import { normalizeProfile, OLD_DEFAULT_ANNUAL_GOAL } from '../profile';
 import { ruleProblem } from '../recurring';
 import { goalProblem } from '../goals';
 import type { AppData, ISODateTime, Transaction } from '../types';
@@ -10,7 +10,7 @@ import { isLegacyBackup, fromLegacyBackup } from './legacy';
 export const BACKUP_FORMAT = 'finanzas-backup';
 export const BACKUP_FORMAT_VERSION = 1;
 /** Versión de la estructura de datos. Sube cuando cambia el modelo (con su migración). */
-export const SCHEMA_VERSION = 8; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas · 6: categorías editables · 7: fijos con fin · 8: fijos confirmados con retraso
+export const SCHEMA_VERSION = 9; // 2: fijos y subcategorías propias · 3: objetivos de ahorro · 4: ahorro total · 5: fijos por confirmar y aportaciones vinculadas · 6: categorías editables · 7: fijos con fin · 8: fijos confirmados con retraso · 9: meta anual sin valor por defecto
 
 export type Backup = {
   format: typeof BACKUP_FORMAT;
@@ -136,6 +136,8 @@ const migrations: Record<number, (d: Partial<AppData>) => Partial<AppData>> = {
   6: (d) => ({ ...d, recurring: (d.recurring ?? []).map((r) => ({ ...r, stopFrom: r.stopFrom ?? null })) }),
   // 7 → 8: los movimientos pueden llevar `confirmedLate` (opcional). Ninguno lo tiene todavía.
   7: (d) => d,
+  // 8 → 9: la meta anual de 6000 € que la app ponía por defecto pasa a «sin meta» (0).
+  8: (d) => (d.profile && d.profile.annualSavingsGoal === OLD_DEFAULT_ANNUAL_GOAL ? { ...d, profile: { ...d.profile, annualSavingsGoal: 0 } } : d),
 };
 
 export function migrate(data: Partial<AppData>, fromVersion: number): Partial<AppData> {

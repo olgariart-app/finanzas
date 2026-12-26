@@ -24,6 +24,12 @@ export function ProgressScreen({ data, now, onSeeTransactions }: { data: LiveSta
     setYear(p.year);
     setMonth(p.month);
   };
+  /** Desde «Tasa de ahorro» del año: abre el análisis de ese mes (mismo año) y sube arriba. */
+  const openMonth = (m: number) => {
+    setMonth(m);
+    setScope('m');
+    requestAnimationFrame(() => document.querySelector('.panel:not([inert])')?.scrollTo({ top: 0, behavior: 'smooth' }));
+  };
   return (
     <main className="screen">
       <ScreenHeader kicker={t('stats.kicker')} title={t('stats.title')} />
@@ -37,7 +43,7 @@ export function ProgressScreen({ data, now, onSeeTransactions }: { data: LiveSta
         ]}
       />
       <PeriodNav label={scope === 'y' ? String(year) : i18n.monthYear(year, month)} onPrev={() => move(-1)} onNext={() => move(1)} />
-      {scope === 'm' ? <MonthStats data={data} year={year} month={month} now={now} onSeeTransactions={onSeeTransactions} /> : <YearStats data={data} year={year} now={now} />}
+      {scope === 'm' ? <MonthStats data={data} year={year} month={month} now={now} onSeeTransactions={onSeeTransactions} /> : <YearStats data={data} year={year} now={now} onOpenMonth={openMonth} />}
     </main>
   );
 }

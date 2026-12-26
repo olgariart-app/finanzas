@@ -845,3 +845,44 @@ h1, h2, .finding, .card-title, .sheet h2, .category-name { hyphens: manual; }
 :root[data-theme='dark'] .tag-late { color: #f3c27a; }
 .plan-owed { font-size: var(--fs-small); color: var(--text-secondary); margin: var(--s2) 0 0; }
 .recent-more { margin-top: var(--s2); }
+/* 0.15: movimiento del fondo algo más amplio (antes, 0.13, se había reducido). */
+@keyframes drift {
+  0% { transform: translate3d(-50%, -50%, 0) scale(1); }
+  33% { transform: translate3d(calc(-50% + 6vw), calc(-50% - 4vh), 0) scale(1.08); }
+  66% { transform: translate3d(calc(-50% - 5vw), calc(-50% + 5vh), 0) scale(0.94); }
+  100% { transform: translate3d(calc(-50% + 3vw), calc(-50% + 3vh), 0) scale(1.04); }
+}
+/* Selector de fondo: cinco combinaciones, muestras con sus cuatro colores. */
+.ambient-picker { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.ambient-swatch i { width: 26px; height: 26px; }
+.ambient-swatch i:nth-child(1) { left: 6%; top: 6px; }
+.ambient-swatch i:nth-child(2) { left: 30%; top: 14px; }
+.ambient-swatch i:nth-child(3) { left: auto; right: 6%; top: 6px; }
+.ambient-swatch i:nth-child(4) { left: 54%; top: 4px; }
+.ambient-turquesa i:nth-child(4) { background: #6ecdff; }
+.ambient-salvia i:nth-child(4) { background: #aad65a; }
+.ambient-coral i:nth-child(1) { background: #ff4e3e; } .ambient-coral i:nth-child(2) { background: #ff9218; } .ambient-coral i:nth-child(4) { background: #ff7078; }
+.ambient-melocoton i:nth-child(1) { background: #a080ff; } .ambient-melocoton i:nth-child(2) { background: #f080a8; } .ambient-melocoton i:nth-child(3) { background: #fff4e4; } .ambient-melocoton i:nth-child(4) { background: #ffa468; }
+.ambient-mantequilla i:nth-child(1) { background: #ffce40; } .ambient-mantequilla i:nth-child(2) { background: #84b070; } .ambient-mantequilla i:nth-child(3) { background: #f5ecd8; } .ambient-mantequilla i:nth-child(4) { background: #ffe296; }
+/* 0.15: títulos de los bloques de Perfil con la misma tipografía que las opciones de dentro
+   (la de la interfaz, no la serif de los titulares). */
+h2.menu-group { font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.3; }
+/* 0.15: el botón + aparece y desaparece con el mismo fundido de opacidad. */
+.fab { animation: fab-fade-in 0.28s ease both; }
+.fab.is-leaving { animation: fab-fade-out 0.28s ease forwards; pointer-events: none; }
+@keyframes fab-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fab-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fab, .fab.is-leaving { animation-duration: 0.01s; } }
+/* 0.15 · Calendario en oscuro: casillas claras, texto oscuro; seleccionado en el color de acento. */
+:root[data-theme='dark'] .day { background: var(--cal-day-bg); color: var(--cal-day-fg); }
+:root[data-theme='dark'] .day small { color: var(--cal-day-sub); }
+:root[data-theme='dark'] .day.is-today { box-shadow: inset 0 0 0 2px var(--brand); }
+:root[data-theme='dark'] .day[aria-pressed='true'] { background: var(--brand); color: var(--on-brand); }
+:root[data-theme='dark'] .day[aria-pressed='true'] small { color: var(--on-brand); }
+:root[data-theme='dark'] .day.is-hot:not([aria-pressed='true']), :root[data-theme='dark'] .day.is-hot:not([aria-pressed='true']) small { color: #fff; }
+:root[data-theme='dark'] .day .income-dot { background: #1f9e5c; }
+/* 0.15 · Meses de «Tasa de ahorro» pulsables (abren el análisis del mes). */
+button.month-cell { border: 0; font-family: inherit; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
+button.month-cell:active { transform: scale(0.94); }
+button.month-cell:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.year-goal-add { align-self: flex-start; margin: 0 var(--s1); }

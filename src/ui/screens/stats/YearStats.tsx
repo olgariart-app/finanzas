@@ -9,7 +9,7 @@ import { Card, Legend } from '../../components/Display';
 import { useI18n } from '../../i18n';
 import { SpendingCard, SummaryKpis, TopSubcategories } from './shared';
 
-export function YearStats({ data, year, now }: { data: LiveState; year: number; now: Date }) {
+export function YearStats({ data, year, now, onOpenMonth }: { data: LiveState; year: number; now: Date; onOpenMonth: (month: number) => void }) {
   const i18n = useI18n();
   const { t } = i18n;
   const { transactions: txs, profile } = data;
@@ -41,10 +41,16 @@ export function YearStats({ data, year, now }: { data: LiveState; year: number; 
           {months.map((m, i) => {
             const level = savingsLevel(m);
             return (
-              <div key={i} className={`month-cell level-${level}`} style={{ background: SAVINGS_LEVEL_COLOR[level] }}>
+              <button
+                key={i}
+                className={`month-cell level-${level}`}
+                style={{ background: SAVINGS_LEVEL_COLOR[level] }}
+                aria-label={t('year.openMonth', { month: i18n.capitalize(i18n.monthName(i)), rate: level === 'sin-datos' ? t('calYear.noData') : i18n.percent(m.savingsRate) })}
+                onClick={() => onOpenMonth(i)}
+              >
                 {monthLabels[i]}
                 <b>{level === 'sin-datos' ? '–' : i18n.percent(m.savingsRate)}</b>
-              </div>
+              </button>
             );
           })}
         </div>
