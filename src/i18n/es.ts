@@ -464,7 +464,7 @@ export const es = {
   'cats.newNote': 'Empieza con un 0 % en el reparto del presupuesto; puedes cambiarlo en «Reparto del presupuesto».',
   'cats.resetName': 'Volver al nombre original',
   'cats.subsTitle': 'Subcategorías',
-  'cats.subsSub': 'Toca una subcategoría para cambiarle el nombre o la posición, pasarla a otra categoría o eliminarla.',
+  'cats.subsSub': 'Mantén pulsada una subcategoría y arrástrala para ordenarla. Tócala para cambiarle el nombre, pasarla a otra categoría o eliminarla.',
   'cats.moveTo': 'Pasar a otra categoría',
   'cats.moveTitle': 'Pasar «{name}» a…',
   'cats.moveNote': 'Los movimientos que ya tienes no cambian: siguen donde estaban.',
@@ -753,6 +753,10 @@ export const es = {
   'cats.moveUp': 'Subir',
   'cats.moveDown': 'Bajar',
   'cats.deleteSubShort': 'Eliminar subcategoría',
+  'cats.dragHint': 'Mantén pulsado y arrastra para cambiarla de posición',
+  'edit.backToUpcoming': 'Volver a próximos pagos',
+  'edit.backToUpcomingHint': 'Deshace la confirmación: deja de contar y vuelve a quedar pendiente con su tick. «Eliminar» lo elimina y ese mes ya no queda pendiente.',
+  'edit.backToUpcomingDone': 'De vuelta en próximos pagos',
 } as const;
 
 export type MessageKey = keyof typeof es;

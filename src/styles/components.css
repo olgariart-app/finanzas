@@ -914,3 +914,17 @@ button.month-cell:focus-visible { outline: 2px solid var(--brand); outline-offse
 :root[data-theme='dark'] .day[aria-pressed='true'] small { color: #c9d3d5; }
 /* Descripción del apartado de subcategorías: en el color del título, para leerla bien. */
 .sub-card .card-sub { color: var(--text); }
+
+/* ---------- 0.15.3 · Ordenar subcategorías manteniendo pulsado y arrastrando ---------- */
+.sortable { position: relative; }
+.sortable-row { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: transform 0.18s ease, background 0.15s, box-shadow 0.15s; background: transparent; }
+.sortable-row > svg:first-child { color: var(--text-muted); opacity: 0.7; flex: none; }
+.sortable.is-sorting .sortable-row { cursor: grabbing; }
+.sortable-row.is-dragging {
+  position: relative; z-index: 2; transition: background 0.15s, box-shadow 0.15s;
+  background: var(--glass-strong); border-radius: var(--r-md); border-bottom-color: transparent;
+  box-shadow: 0 0 0 1.5px var(--brand), 0 12px 24px -10px rgb(var(--shadow-rgb) / 0.45);
+  padding-left: var(--s2); padding-right: var(--s2);
+}
+@media (prefers-reduced-motion: reduce) { .sortable-row { transition: none; } }
+.edit-fixed-note { margin-top: 6px; }

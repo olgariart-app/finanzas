@@ -90,3 +90,14 @@ describe('informe en Excel', () => {
     expect(Object.keys(f).filter((p) => p.startsWith('xl/charts/'))).toHaveLength(2);
   });
 });
+
+describe('ordenar subcategorías arrastrando', () => {
+  it('lleva una subcategoría a cualquier posición de su lista', async () => {
+    const { moveSubcategoryToIndex } = await import('../src/core/categoryEdit');
+    const keys = (c: typeof DEFAULT_PROFILE.categories) => c.find((x) => x.id === 'oci')!.subcategories.map((s) => s.key);
+    const base = keys(DEFAULT_PROFILE.categories);
+    expect(keys(moveSubcategoryToIndex(DEFAULT_PROFILE.categories, 'oci', base[0], 2))).toEqual([base[1], base[2], base[0], ...base.slice(3)]);
+    expect(keys(moveSubcategoryToIndex(DEFAULT_PROFILE.categories, 'oci', base[3], 0))).toEqual([base[3], base[0], base[1], base[2], ...base.slice(4)]);
+    expect(keys(moveSubcategoryToIndex(DEFAULT_PROFILE.categories, 'oci', base[1], 99)).at(-1)).toBe(base[1]);
+  });
+});

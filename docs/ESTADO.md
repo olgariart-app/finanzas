@@ -19,6 +19,7 @@
 | — | Fondos nuevos, meta anual opcional, calendario oscuro, meses pulsables, informe en Excel | 0.15.0 | Hecho |
 | — | Acento automático según el fondo, sin coral, «Fijo» suave, tarjeta de meta anual | 0.15.1 | Hecho |
 | — | Tick suave, iconos de Perfil, escala del calendario en el acento, subcategorías simplificadas | 0.15.2 | Hecho |
+| — | Ordenar subcategorías arrastrando; «Volver a próximos pagos» en los fijos confirmados | 0.15.3 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -162,6 +163,15 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.15.3
+
+- Subcategorías: mantener pulsada una fila (~0,5 s) la levanta y se puede arrastrar a otra
+  posición; al soltar se guarda. Un toque normal abre la edición; desplazar la lista sigue
+  funcionando. «Subir» y «Bajar» siguen en el panel como alternativa.
+- Fijo confirmado, desde «Últimos movimientos»: «Volver a próximos pagos» deshace la
+  confirmación (deja de contar y vuelve a quedar pendiente con su tick); «Eliminar» lo quita de
+  verdad y ese mes ya no queda pendiente. Las dos se pueden deshacer.
 
 ## Cambios de la 0.15.2
 

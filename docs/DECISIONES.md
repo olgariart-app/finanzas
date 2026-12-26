@@ -430,3 +430,17 @@ solo un texto y «Fijar una meta».
 Los cuatro niveles de gasto son mezclas del acento con blanco (claro) o con el gris claro de las
 casillas (oscuro), y el más intenso es el acento en tono fuerte. Así la escala combina con el
 fondo elegido; los días sin movimientos siguen en gris.
+
+## 63. Arrastrar para ordenar (0.15.3)
+
+`SortableList` usa eventos de puntero: mantener 450 ms sin mover el dedo (más de 8 px) inicia el
+arrastre; si el dedo se mueve antes, es desplazamiento. Durante el arrastre un listener táctil no
+pasivo bloquea el desplazamiento de la página. El click que sigue a soltar se ignora (y el
+bloqueo se libera solo en 350 ms). Se mantienen «Subir» y «Bajar» por accesibilidad.
+
+## 64. Deshacer la confirmación de un fijo (0.15.3)
+
+Antes, borrar un fijo confirmado lo devolvía a pendientes sin decirlo. Ahora hay dos acciones:
+«Volver a próximos pagos» (`unconfirmRecurring`: borra el movimiento y quita el mes de omitidos,
+así vuelve a estar pendiente) y «Eliminar» (`deleteConfirmedRecurring`: borra el movimiento y
+marca el mes como omitido, así no reaparece). Ambas con «Deshacer».

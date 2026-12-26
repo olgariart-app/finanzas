@@ -57,6 +57,8 @@ export function occurrenceDate(rule: Pick<RecurringRule, 'dayOfMonth'> & Partial
 
 /** Identificador fijo de cada mes de una regla: es imposible registrar dos veces el mismo mes. */
 export const occurrenceId = (ruleId: string, k: MonthKey) => `fijo:${ruleId}:${k}`;
+/** Mes de un movimiento fijo confirmado (por su id «fijo:regla:AAAA-MM»), o null si no lo es. */
+export const occurrenceMonthOf = (txId: string): MonthKey | null => /^fijo:.+:(\d{4}-\d{2})$/.exec(txId)?.[1] ?? null;
 
 export function occurrenceTransaction(rule: RecurringRule, k: MonthKey): Transaction {
   const date = occurrenceDate(rule, k);

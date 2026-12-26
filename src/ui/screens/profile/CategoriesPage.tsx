@@ -13,6 +13,7 @@ import {
   deleteSubcategory,
   moveCategory,
   moveSubcategoryInList,
+  moveSubcategoryToIndex,
   moveSubcategoryTo,
   movementsOf,
   renameSubcategory,
@@ -28,6 +29,7 @@ import { Card } from '../../components/Display';
 import { useToast } from '../../components/Feedback';
 import { Icon } from '../../components/Icon';
 import type { IconName } from '../../components/iconPaths';
+import { SortableList } from '../../components/SortableList';
 import { SubPage } from '../../components/SubPage';
 import { useI18n } from '../../i18n';
 
@@ -209,15 +211,26 @@ function CategoryDetail({ data, id, onClose }: { data: LiveState; id: CategoryId
 
         <Card className="sub-card" title={t('cats.subsTitle')} subtitle={t('cats.subsSub')}>
           <div className="sub-list">
-            {cat.subcategories.map((s) => (
-              <button key={s.key} className="sub-row sub-row-btn" onClick={() => setRenaming({ key: s.key, text: subLabel(s.key) })} aria-label={t('cats.editSub', { name: subLabel(s.key) })}>
-                <span className="sub-name">
-                  {subLabel(s.key)}
-                  {isRequiredSub(id, s.key) && <small> · {t('cats.requiredSub')}</small>}
-                </span>
-                <Icon name="chevron-right" size={16} />
-              </button>
-            ))}
+            <SortableList
+              items={cat.subcategories.map((s) => ({
+                key: s.key,
+                label: subLabel(s.key),
+                content: (
+                  <>
+                    <Icon name="grip-vertical" size={16} />
+                    <span className="sub-name">
+                      {subLabel(s.key)}
+                      {isRequiredSub(id, s.key) && <small> · {t('cats.requiredSub')}</small>}
+                    </span>
+                    <Icon name="chevron-right" size={16} />
+                  </>
+                ),
+              }))}
+              onSelect={(key) => setRenaming({ key, text: subLabel(key) })}
+              onMove={(key, index) => void saveCategories(moveSubcategoryToIndex(cats, id, key, index))}
+              ariaLabel={(name) => t('cats.editSub', { name })}
+              hint={t('cats.dragHint')}
+            />
           </div>
           <div className="chip-input" style={{ marginTop: 12 }}>
             <input className="field" maxLength={24} autoComplete="off" placeholder={t('add.newSubPlaceholder')} aria-label={t('add.newSub')} value={newSub} onChange={(e) => setNewSub(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void addSub()} />
