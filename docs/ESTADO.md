@@ -18,6 +18,7 @@
 | — | Fijos arrastrados, encuadre de foto, borrar todo, animaciones de temporada (prueba) | 0.14.0 | Hecho |
 | — | Fondos nuevos, meta anual opcional, calendario oscuro, meses pulsables, informe en Excel | 0.15.0 | Hecho |
 | — | Acento automático según el fondo, sin coral, «Fijo» suave, tarjeta de meta anual | 0.15.1 | Hecho |
+| — | Tick suave, iconos de Perfil, escala del calendario en el acento, subcategorías simplificadas | 0.15.2 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -161,6 +162,15 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.15.2
+
+- Tick de «Próximos pagos» claro y en el acento muy poco saturado (también en oscuro).
+- Perfil en claro: círculos de icono algo más marcados.
+- Calendario: la escala de gasto va en el color de acento (sigue al fondo), en claro y en oscuro;
+  adiós al salmón. En oscuro, el día elegido se ve invertido.
+- Subcategorías: una fila por subcategoría; al tocarla se abre un panel con nombre, subir o
+  bajar, pasar a otra categoría y eliminar. La descripción del apartado, en el color del título.
 
 ## Cambios de la 0.15.1
 

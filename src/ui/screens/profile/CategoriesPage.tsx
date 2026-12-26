@@ -207,45 +207,16 @@ function CategoryDetail({ data, id, onClose }: { data: LiveState; id: CategoryId
           {error && <p className="error">{t(error)}</p>}
         </Card>
 
-        <Card title={t('cats.subsTitle')} subtitle={t('cats.subsSub')}>
+        <Card className="sub-card" title={t('cats.subsTitle')} subtitle={t('cats.subsSub')}>
           <div className="sub-list">
-            {cat.subcategories.map((s, i) => (
-              <div key={s.key} className="sub-row">
-                {renaming?.key === s.key ? (
-                  <div className="chip-input">
-                    <input className="field" maxLength={24} autoComplete="off" value={renaming.text} onChange={(e) => setRenaming({ key: s.key, text: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void rename()} aria-label={t('cats.rename')} />
-                    <button className="btn btn-brand" onClick={() => void rename()}>{t('common.save')}</button>
-                  </div>
-                ) : (
-                  <>
-                    <span className="sub-name">
-                      {subLabel(s.key)}
-                      {isRequiredSub(id, s.key) && <small> · {t('cats.requiredSub')}</small>}
-                    </span>
-                    <span className="sub-actions">
-                      <button className="icon-btn icon-btn-sm" aria-label={t('cats.rename')} onClick={() => setRenaming({ key: s.key, text: subLabel(s.key) })}>
-                        <Icon name="pencil" size={15} />
-                      </button>
-                      <button className="icon-btn icon-btn-sm" disabled={i === 0} aria-label={t('cats.up', { name: subLabel(s.key) })} onClick={() => void saveCategories(moveSubcategoryInList(cats, id, s.key, -1))}>
-                        <Icon name="arrow-up" size={15} />
-                      </button>
-                      <button className="icon-btn icon-btn-sm" disabled={i === cat.subcategories.length - 1} aria-label={t('cats.down', { name: subLabel(s.key) })} onClick={() => void saveCategories(moveSubcategoryInList(cats, id, s.key, 1))}>
-                        <Icon name="arrow-down" size={15} />
-                      </button>
-                      {!isRequiredSub(id, s.key) && (
-                        <>
-                          <button className="icon-btn icon-btn-sm" aria-label={t('cats.moveTo')} onClick={() => setMoving(s.key)}>
-                            <Icon name="layers" size={15} />
-                          </button>
-                          <button className="icon-btn icon-btn-sm" aria-label={t('cats.deleteSub', { name: subLabel(s.key) })} onClick={() => setRemoving({ kind: 'sub', key: s.key })}>
-                            <Icon name="trash-2" size={15} />
-                          </button>
-                        </>
-                      )}
-                    </span>
-                  </>
-                )}
-              </div>
+            {cat.subcategories.map((s) => (
+              <button key={s.key} className="sub-row sub-row-btn" onClick={() => setRenaming({ key: s.key, text: subLabel(s.key) })} aria-label={t('cats.editSub', { name: subLabel(s.key) })}>
+                <span className="sub-name">
+                  {subLabel(s.key)}
+                  {isRequiredSub(id, s.key) && <small> · {t('cats.requiredSub')}</small>}
+                </span>
+                <Icon name="chevron-right" size={16} />
+              </button>
             ))}
           </div>
           <div className="chip-input" style={{ marginTop: 12 }}>
@@ -277,6 +248,40 @@ function CategoryDetail({ data, id, onClose }: { data: LiveState; id: CategoryId
           </div>
         </Dialog>
       )}
+      {renaming && (() => {
+        const key = renaming.key;
+        const idx = cat.subcategories.findIndex((x) => x.key === key);
+        const required = isRequiredSub(id, key);
+        return (
+          <Dialog title={t('cats.editSubTitle')} onClose={() => { setRenaming(null); setError(null); }}>
+            <label className="field-label" htmlFor="sub-name" style={{ marginTop: 0 }}>{t('cats.subName')}</label>
+            <div className="chip-input">
+              <input className="field" id="sub-name" maxLength={24} autoComplete="off" value={renaming.text} onChange={(e) => setRenaming({ key, text: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && void rename()} />
+              <button className="btn btn-brand" onClick={() => void rename()}>{t('common.save')}</button>
+            </div>
+            {error && <p className="error">{t(error)}</p>}
+            <p className="field-label">{t('cats.order')}</p>
+            <div className="sub-order">
+              <button className="btn" disabled={idx <= 0} onClick={() => void saveCategories(moveSubcategoryInList(cats, id, key, -1))}>
+                <Icon name="arrow-up" size={16} /> {t('cats.moveUp')}
+              </button>
+              <button className="btn" disabled={idx === cat.subcategories.length - 1} onClick={() => void saveCategories(moveSubcategoryInList(cats, id, key, 1))}>
+                <Icon name="arrow-down" size={16} /> {t('cats.moveDown')}
+              </button>
+            </div>
+            {!required && (
+              <div className="sub-more">
+                <button className="btn btn-block" onClick={() => { setRenaming(null); setMoving(key); }}>
+                  <Icon name="layers" size={16} /> {t('cats.moveTo')}
+                </button>
+                <button className="btn btn-block btn-danger-quiet" onClick={() => { setRenaming(null); setRemoving({ kind: 'sub', key }); }}>
+                  <Icon name="trash-2" size={16} /> {t('cats.deleteSubShort')}
+                </button>
+              </div>
+            )}
+          </Dialog>
+        );
+      })()}
       {removing && <RemoveDialog data={data} cat={cat} subKey={removing.kind === 'sub' ? removing.key : undefined} label={removing.kind === 'sub' ? subLabel(removing.key) : i18n.category(id)} onClose={() => setRemoving(null)} onDone={removing.kind === 'category' ? onClose : undefined} />}
     </SubPage>
   );
