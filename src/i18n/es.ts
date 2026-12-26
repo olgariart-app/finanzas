@@ -464,13 +464,11 @@ export const es = {
   'cats.newNote': 'Empieza con un 0 % en el reparto del presupuesto; puedes cambiarlo en «Reparto del presupuesto».',
   'cats.resetName': 'Volver al nombre original',
   'cats.subsTitle': 'Subcategorías',
-  'cats.subsSub': 'Renombra, ordena, pasa a otra categoría o elimina.',
-  'cats.rename': 'Renombrar',
+  'cats.subsSub': 'Toca una subcategoría para cambiarle el nombre o la posición, pasarla a otra categoría o eliminarla.',
   'cats.moveTo': 'Pasar a otra categoría',
   'cats.moveTitle': 'Pasar «{name}» a…',
   'cats.moveNote': 'Los movimientos que ya tienes no cambian: siguen donde estaban.',
   'cats.moved': '«{sub}» ahora está en {cat}',
-  'cats.deleteSub': 'Eliminar {name}',
   'cats.deleteCategory': 'Eliminar esta categoría',
   'cats.requiredSub': 'la usan los objetivos',
   'cats.requiredCategory': 'Esta categoría la necesitan los objetivos: se puede renombrar, pero no eliminar.',
@@ -748,6 +746,13 @@ export const es = {
   'profile.accentAuto': 'El color de acento se adapta solo al fondo que elijas.',
   'goals.yearNone': 'Aún no te has puesto una meta para este año.',
   'goals.yearSet': 'Fijar una meta',
+  'cats.editSub': 'Editar {name}',
+  'cats.editSubTitle': 'Editar subcategoría',
+  'cats.subName': 'Nombre',
+  'cats.order': 'Posición en la lista',
+  'cats.moveUp': 'Subir',
+  'cats.moveDown': 'Bajar',
+  'cats.deleteSubShort': 'Eliminar subcategoría',
 } as const;
 
 export type MessageKey = keyof typeof es;

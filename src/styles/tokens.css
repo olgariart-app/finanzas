@@ -311,3 +311,18 @@
 /* «Fijo» (0.15.1): más suave y del color de la apariencia: fondo claro del acento y texto del
    acento en tono fuerte (en oscuro, al revés: fondo apagado y texto claro). */
 :root { --badge-fixed-bg: var(--brand-soft); --badge-fixed-fg: var(--brand-strong); }
+
+/* 0.15.2 · Escala de gasto del calendario en el color de acento (sigue al fondo elegido), de muy
+   suave a intenso, en claro y en oscuro. Sustituye al salmón (claro) y al violeta (oscuro). */
+:root {
+  --spend-0: color-mix(in srgb, var(--brand) 18%, #ffffff);
+  --spend-1: color-mix(in srgb, var(--brand) 42%, #ffffff);
+  --spend-2: color-mix(in srgb, var(--brand) 75%, #ffffff);
+  --spend-3: color-mix(in srgb, var(--brand-strong) 92%, #000000);
+}
+:root[data-theme='dark'] {
+  --spend-0: color-mix(in srgb, var(--brand) 22%, #e9eeee);
+  --spend-1: color-mix(in srgb, var(--brand) 48%, #e9eeee);
+  --spend-2: color-mix(in srgb, var(--brand) 82%, #e9eeee);
+  --spend-3: color-mix(in srgb, var(--brand) 62%, #0d1717);
+}

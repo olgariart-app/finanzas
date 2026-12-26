@@ -883,3 +883,34 @@ button.month-cell:active { transform: scale(0.94); }
 button.month-cell:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .tx-text .badge-fixed, .badge-fixed { font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent); }
 .ambient-note { margin-top: var(--s3); }
+
+/* ---------- 0.15.2 ---------- */
+/* Subcategorías: una fila por subcategoría (nombre y flecha); al tocarla se edita todo. */
+.sub-row-btn { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); width: 100%; min-height: 46px; padding: var(--s2) 0; background: none; border: 0; border-bottom: 1px solid var(--divider); color: var(--text); text-align: left; font: inherit; flex-wrap: nowrap; }
+.sub-list .sub-row-btn:last-child { border-bottom: 0; }
+.sub-row-btn > svg { color: var(--text-muted); flex: none; }
+.sub-row-btn .sub-name { flex: 1 1 auto; min-width: 0; }
+.sub-order { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.sub-more { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s4); }
+
+/* Tick de «Próximos pagos»: el acento muy poco saturado y claro (también en oscuro). */
+.tick-btn {
+  background: color-mix(in srgb, var(--brand) 24%, #eef2f1);
+  color: color-mix(in srgb, var(--brand) 55%, #1b2427);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 0 1px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+:root[data-theme='dark'] .tick-btn { background: color-mix(in srgb, var(--brand) 30%, #dfe6e5); color: color-mix(in srgb, var(--brand) 40%, #17211f); }
+.tick-btn:active { background: color-mix(in srgb, var(--brand) 45%, #eef2f1); color: color-mix(in srgb, var(--brand) 60%, #1b2427); }
+
+/* Perfil en claro: círculos de icono algo más marcados para que no se pierdan en el fondo. */
+:root:not([data-theme='dark']) .menu .acc-icon, :root:not([data-theme='dark']) .profile-card .acc-icon {
+  background: color-mix(in srgb, var(--brand) 26%, #ffffff);
+  color: var(--brand-strong);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px color-mix(in srgb, var(--brand) 28%, transparent), 0 2px 6px -3px rgb(var(--shadow-rgb) / 0.25);
+}
+
+/* Calendario oscuro: el día elegido, invertido (oscuro sobre casillas claras). */
+:root[data-theme='dark'] .day[aria-pressed='true'] { background: #142022; color: #f2f4f2; }
+:root[data-theme='dark'] .day[aria-pressed='true'] small { color: #c9d3d5; }
+/* Descripción del apartado de subcategorías: en el color del título, para leerla bien. */
+.sub-card .card-sub { color: var(--text); }

@@ -424,3 +424,9 @@ del acento con texto del acento en tono fuerte (en oscuro, fondo apagado y texto
 
 Vuelve la tarjeta de la meta anual en Objetivos, pero sin cifras si no hay meta (decisión 56):
 solo un texto y «Fijar una meta».
+
+## 62. Escala del calendario en el acento (0.15.2)
+
+Los cuatro niveles de gasto son mezclas del acento con blanco (claro) o con el gris claro de las
+casillas (oscuro), y el más intenso es el acento en tono fuerte. Así la escala combina con el
+fondo elegido; los días sin movimientos siguen en gris.
