@@ -85,6 +85,19 @@ export function moveSubcategoryInList(cats: readonly CategoryDef[], id: Category
   });
 }
 
+/** Lleva una subcategoría a otra posición de su lista (arrastrar y soltar). */
+export function moveSubcategoryToIndex(cats: readonly CategoryDef[], id: CategoryId, key: string, index: number): CategoryDef[] {
+  return cats.map((c) => {
+    if (c.id !== id) return c;
+    const list = [...c.subcategories];
+    const i = list.findIndex((s) => s.key === key);
+    if (i < 0) return c;
+    const [item] = list.splice(i, 1);
+    list.splice(Math.max(0, Math.min(list.length, index)), 0, item);
+    return { ...c, subcategories: list };
+  });
+}
+
 /**
  * Pasa una subcategoría a otra categoría del mismo tipo. Los movimientos antiguos no cambian:
  * siguen en su categoría con su subcategoría (se ven igual que antes).

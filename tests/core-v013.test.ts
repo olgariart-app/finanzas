@@ -7,7 +7,8 @@ import { pendingOccurrences, registeredIds, upcomingOccurrences } from '../src/c
 import { DEFAULT_PROFILE } from '../src/core/profile';
 import { createRule, occurrenceDate, resumeRule, stopRuleFrom } from '../src/core/recurring';
 import { AppDB, db, useDatabaseForTests } from '../src/data/db';
-import { addRecurring, confirmRecurring, resumeRecurring, stopRecurringFrom } from '../src/data/recurringRepo';
+import { addRecurring, confirmRecurring, deleteConfirmedRecurring, resumeRecurring, stopRecurringFrom, unconfirmRecurring } from '../src/data/recurringRepo';
+import { upcomingOccurrences as upcoming } from '../src/core/monthPlan';
 
 describe('importes', () => {
   it.each([
@@ -121,5 +122,36 @@ describe('informe PDF: datos', () => {
     const { monthReport } = await import('../src/core/report');
     const r = monthReport(data, 2026, 11, now);
     expect(r.byCategory).toEqual([{ id: 'oci', amount: 10_000, share: 1 }]);
+  });
+});
+
+describe('deshacer la confirmación de un fijo', () => {
+  let name = '';
+  let n = 100;
+  const now = new Date(2026, 11, 20, 12);
+  beforeEach(() => {
+    name = `v0153-${n++}`;
+    useDatabaseForTests(new AppDB(name));
+  });
+  afterEach(async () => {
+    db().close();
+    await AppDB.delete(name);
+  });
+  it('volver a próximos pagos: deja de contar y vuelve a estar pendiente; borrar lo quita del todo', async () => {
+    const r = await addRecurring({ type: 'ingreso', categoryId: 'ing', subcategory: 'Salario', amount: 150_000, date: '2027-01-05', description: 'Nómina' }, now);
+    if (!r.ok) throw new Error();
+    const c = await confirmRecurring(r.rule.id, '2027-01', { date: '2026-12-20', amount: 150_000 }, now);
+    if (!c.ok) throw new Error();
+    const pend = async () => upcoming(await db().recurring.toArray(), await db().transactions.toArray(), '2026-12-20').map((o) => o.month);
+    expect(await pend()).not.toContain('2027-01');
+    await unconfirmRecurring(c.transaction.id);
+    expect(await db().transactions.count()).toBe(0);
+    expect(await pend()).toContain('2027-01');
+    const c2 = await confirmRecurring(r.rule.id, '2027-01', { date: '2026-12-20', amount: 150_000 }, now);
+    if (!c2.ok) throw new Error();
+    await deleteConfirmedRecurring(c2.transaction.id);
+    expect(await db().transactions.count()).toBe(0);
+    expect(await pend()).not.toContain('2027-01');
+    expect((await db().recurring.get(r.rule.id))?.skipped).toContain('2027-01');
   });
 });

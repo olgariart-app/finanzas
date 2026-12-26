@@ -1,6 +1,6 @@
 // Ingresos y gastos fijos: crear, parar, confirmar u omitir cada mes.
 // Desde la 0.11 nada se apunta solo: cada mes queda pendiente hasta confirmarlo.
-import { changeRuleFrom, createRule, occurrenceTransaction, resumeRule, stopRuleFrom, type RuleConfig } from '../core/recurring';
+import { changeRuleFrom, createRule, occurrenceMonthOf, occurrenceTransaction, resumeRule, stopRuleFrom, type RuleConfig } from '../core/recurring';
 import { confirmOccurrence, skipOccurrence, unskipOccurrence, type ConfirmError } from '../core/monthPlan';
 import { isValid, validateTransaction, type TransactionInput, type ValidationErrors } from '../core/transactions';
 import { toISODate } from '../core/dates';
@@ -125,5 +125,40 @@ export async function deleteRecurring(ruleId: string): Promise<RecurringRule | u
     const r = await db().recurring.get(ruleId);
     if (r) await db().recurring.delete(ruleId);
     return r;
+  });
+}
+
+/**
+ * «Volver a próximos pagos»: deshace la confirmación de un fijo. El movimiento deja de contar y
+ * ese mes vuelve a estar pendiente (con su tick). Devuelve el movimiento para poder deshacerlo.
+ */
+export async function unconfirmRecurring(transactionId: string): Promise<Transaction | undefined> {
+  return db().transaction('rw', db().transactions, db().recurring, async () => {
+    const t = await db().transactions.get(transactionId);
+    if (!t?.recurringId) return undefined;
+    await db().transactions.delete(transactionId);
+    const k = occurrenceMonthOf(transactionId);
+    // Por si ese mes estaba marcado como omitido: vuelve a pendientes de verdad.
+    const r = await db().recurring.get(t.recurringId);
+    if (r && k) await db().recurring.put(unskipOccurrence(r, k));
+    return t;
+  });
+}
+
+/**
+ * «Borrar» un fijo confirmado: se elimina y ese mes queda quitado de pendientes (no vuelve a
+ * aparecer). Devuelve el movimiento y el mes para poder deshacerlo.
+ */
+export async function deleteConfirmedRecurring(transactionId: string): Promise<{ transaction: Transaction; month: MonthKey | null } | undefined> {
+  return db().transaction('rw', db().transactions, db().recurring, async () => {
+    const t = await db().transactions.get(transactionId);
+    if (!t) return undefined;
+    await db().transactions.delete(transactionId);
+    const k = occurrenceMonthOf(transactionId);
+    if (t.recurringId && k) {
+      const r = await db().recurring.get(t.recurringId);
+      if (r) await db().recurring.put(skipOccurrence(r, k));
+    }
+    return { transaction: t, month: k };
   });
 }

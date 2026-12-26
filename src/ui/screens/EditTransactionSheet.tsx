@@ -7,7 +7,7 @@ import { toISODate } from '../../core/dates';
 import { parseAmount } from '../../core/money';
 import type { CategoryId, Profile, SavingsGoal, Transaction } from '../../core/types';
 import type { MessageKey } from '../../i18n';
-import { deleteTransaction, restoreTransaction, resumeRecurring, stopRecurring, updateTransaction } from '../../data';
+import { deleteConfirmedRecurring, deleteTransaction, restoreTransaction, resumeRecurring, stopRecurring, unconfirmRecurring, unskipRecurring, updateTransaction } from '../../data';
 import { Sheet } from '../components/Sheet';
 import { GoalPicker } from '../components/GoalPicker';
 import { GoalSheet } from './GoalSheets';
@@ -49,9 +49,26 @@ export function EditTransactionSheet({ transaction: tx, profile, goals: allGoals
     toast(t('common.saved'));
   };
   const remove = async () => {
+    // Un fijo confirmado se borra de verdad: ese mes no vuelve a quedar pendiente.
+    if (tx.recurringId) {
+      const r = await deleteConfirmedRecurring(tx.id);
+      onClose();
+      if (r) toast(t('edit.deleted'), { label: t('common.undo'), run: () => void undoDelete(r.transaction, r.month) });
+      return;
+    }
     const removed = await deleteTransaction(tx.id);
     onClose();
     if (removed) toast(t('edit.deleted'), { label: t('common.undo'), run: () => void restoreTransaction(removed) });
+  };
+  const undoDelete = async (t: typeof tx, month: string | null) => {
+    await restoreTransaction(t);
+    if (month && t.recurringId) await unskipRecurring(t.recurringId, month);
+  };
+  /** Deshace la confirmación de un fijo: deja de contar y vuelve a «Próximos pagos». */
+  const backToUpcoming = async () => {
+    const removed = await unconfirmRecurring(tx.id);
+    onClose();
+    if (removed) toast(t('edit.backToUpcomingDone'), { label: t('common.undo'), run: () => void restoreTransaction(removed) });
   };
   const stop = async () => {
     if (!tx.recurringId) return;
@@ -82,9 +99,15 @@ export function EditTransactionSheet({ transaction: tx, profile, goals: allGoals
       <input className="field" id="edit-date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
       {error && <p className="error">{t(error)}</p>}
       {tx.recurringId && (
-        <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => void stop()}>
-          <Icon name="pause" size={18} /> {t('edit.stopRepeating')}
-        </button>
+        <>
+          <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => void backToUpcoming()}>
+            <Icon name="rotate-ccw" size={18} /> {t('edit.backToUpcoming')}
+          </button>
+          <p className="note edit-fixed-note">{t('edit.backToUpcomingHint')}</p>
+          <button className="btn btn-block" style={{ marginTop: 8 }} onClick={() => void stop()}>
+            <Icon name="pause" size={18} /> {t('edit.stopRepeating')}
+          </button>
+        </>
       )}
       <div className="sheet-actions">
         <button className="btn btn-danger" onClick={() => void remove()}>
