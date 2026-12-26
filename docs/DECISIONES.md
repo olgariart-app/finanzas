@@ -408,3 +408,19 @@ coinciden con los de la app.
 
 «Los títulos de los menús principales» se interpretan como los títulos de los bloques (PERFIL
 PERSONAL, PERSONALIZACIÓN, DATOS Y SOPORTE), que pasan a la tipografía de las opciones (sans).
+
+## 59. Acento automático según el fondo (0.15.1)
+
+El acento deja de ser una preferencia: se deriva del fondo (`ACCENT_FOR_AMBIENT`). Así los
+colores siempre combinan. Lavanda y miel son acentos nuevos; su tono fuerte sobre su tono suave
+cumple contraste AA. La preferencia antigua `finanzas.acento` se ignora.
+
+## 60. «Fijo» suave
+
+Sustituye a la 0.13 (blanco sobre acento intenso), que destacaba demasiado: ahora es fondo suave
+del acento con texto del acento en tono fuerte (en oscuro, fondo apagado y texto claro).
+
+## 61. Tarjeta de meta anual
+
+Vuelve la tarjeta de la meta anual en Objetivos, pero sin cifras si no hay meta (decisión 56):
+solo un texto y «Fijar una meta».

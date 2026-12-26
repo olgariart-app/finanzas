@@ -2,13 +2,17 @@
 // no van en la base de datos ni en las copias, y cada una por separado.
 export type Theme = 'light' | 'dark' | 'auto';
 /** Color de acento (la marca). Turquesa es el de siempre. */
-export type Accent = 'turquesa' | 'verde' | 'azul' | 'coral';
-export const ACCENTS: readonly Accent[] = ['turquesa', 'verde', 'azul', 'coral'];
+/**
+ * Color de acento (0.15.1): ya no se elige; va con el fondo. «coral» y «azul» ya no existen.
+ */
+export type Accent = 'turquesa' | 'verde' | 'lavanda' | 'miel';
 /** Combinación de colores del fondo ambiental. */
-export type AmbientPreset = 'turquesa' | 'salvia' | 'coral' | 'melocoton' | 'mantequilla';
+export type AmbientPreset = 'turquesa' | 'salvia' | 'melocoton' | 'mantequilla';
 // 0.15: «melocoton» (lavanda, coral y melocotón) y «mantequilla» (mantequilla, champán y salvia).
-// La antigua «lavanda» (0.7) ya no existe: se vuelve a turquesa.
-export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'coral', 'melocoton', 'mantequilla'];
+// La antigua «lavanda» (0.7) y «coral» (quitado en la 0.15.1) ya no existen: se vuelve a turquesa.
+export const AMBIENT_PRESETS: readonly AmbientPreset[] = ['turquesa', 'salvia', 'melocoton', 'mantequilla'];
+/** Acento de cada fondo. */
+export const ACCENT_FOR_AMBIENT: Record<AmbientPreset, Accent> = { turquesa: 'turquesa', salvia: 'verde', melocoton: 'lavanda', mantequilla: 'miel' };
 
 /**
  * Animaciones de temporada (prueba de la 0.14): apagadas, según la fecha o una época fija para
@@ -24,7 +28,7 @@ export const seasonOf = (d: Date): Season => {
   return m === 11 || m <= 1 ? 'invierno' : m <= 4 ? 'primavera' : m <= 7 ? 'verano' : 'otono';
 };
 
-const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', accent: 'finanzas.acento', seasonal: 'finanzas.temporada' } as const;
+const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', seasonal: 'finanzas.temporada' } as const;
 
 /**
  * «Borrar todo»: quita todas las preferencias de la app guardadas en este dispositivo (tema,
@@ -68,11 +72,6 @@ export const readAmbient = (): AmbientPreset => {
 };
 export const saveAmbient = (a: AmbientPreset) => write(KEYS.ambient, a);
 export const deviceLanguages = (): readonly string[] => (typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : []);
-export const readAccent = (): Accent => {
-  const v = read(KEYS.accent);
-  return (ACCENTS as readonly string[]).includes(v ?? '') ? (v as Accent) : 'turquesa';
-};
-export const saveAccent = (a: Accent) => write(KEYS.accent, a);
 /** Por defecto, según la fecha (activadas mientras dura la prueba). */
 export const readSeasonal = (): SeasonalSetting => {
   const v = read(KEYS.seasonal);

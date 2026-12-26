@@ -361,7 +361,6 @@ h1, h2, .finding, .card-title, .sheet h2 { text-wrap: balance; overflow-wrap: br
 .ambient-swatch i:nth-child(3) { right: 10%; box-shadow: inset 0 0 0 1px var(--card-border); }
 .ambient-turquesa i:nth-child(1) { background: #22c9b8; } .ambient-turquesa i:nth-child(2) { background: #5c9dff; } .ambient-turquesa i:nth-child(3) { background: #ffffff; }
 .ambient-salvia i:nth-child(1) { background: #5cc47c; } .ambient-salvia i:nth-child(2) { background: #2ccfc0; } .ambient-salvia i:nth-child(3) { background: #fff5e2; }
-.ambient-coral i:nth-child(1) { background: #ff6a5a; } .ambient-coral i:nth-child(2) { background: #ffa53a; } .ambient-coral i:nth-child(3) { background: #fff6e8; }
 
 /* ---------- Objetivos de ahorro ---------- */
 .section-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin-top: var(--s3); }
@@ -568,8 +567,6 @@ h1, h2, .finding, .card-title, .sheet h2 { text-wrap: balance; overflow-wrap: br
 .accent-option i { width: 26px; height: 26px; border-radius: 50%; }
 .accent-turquesa i { background: #4ecdc0; }
 .accent-verde i { background: #5ccf8f; }
-.accent-azul i { background: #6fa8ff; }
-.accent-coral i { background: #ff8f7a; }
 /* Reparto: total y modelos */
 .total-line span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .total-line.total-ok { color: var(--sage-text); }
@@ -861,7 +858,6 @@ h1, h2, .finding, .card-title, .sheet h2, .category-name { hyphens: manual; }
 .ambient-swatch i:nth-child(4) { left: 54%; top: 4px; }
 .ambient-turquesa i:nth-child(4) { background: #6ecdff; }
 .ambient-salvia i:nth-child(4) { background: #aad65a; }
-.ambient-coral i:nth-child(1) { background: #ff4e3e; } .ambient-coral i:nth-child(2) { background: #ff9218; } .ambient-coral i:nth-child(4) { background: #ff7078; }
 .ambient-melocoton i:nth-child(1) { background: #a080ff; } .ambient-melocoton i:nth-child(2) { background: #f080a8; } .ambient-melocoton i:nth-child(3) { background: #fff4e4; } .ambient-melocoton i:nth-child(4) { background: #ffa468; }
 .ambient-mantequilla i:nth-child(1) { background: #ffce40; } .ambient-mantequilla i:nth-child(2) { background: #84b070; } .ambient-mantequilla i:nth-child(3) { background: #f5ecd8; } .ambient-mantequilla i:nth-child(4) { background: #ffe296; }
 /* 0.15: títulos de los bloques de Perfil con la misma tipografía que las opciones de dentro
@@ -885,4 +881,5 @@ h2.menu-group { font-family: var(--font-sans, inherit); font-size: 13px; font-we
 button.month-cell { border: 0; font-family: inherit; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
 button.month-cell:active { transform: scale(0.94); }
 button.month-cell:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.year-goal-add { align-self: flex-start; margin: 0 var(--s1); }
+.tx-text .badge-fixed, .badge-fixed { font-weight: 600; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent); }
+.ambient-note { margin-top: var(--s3); }

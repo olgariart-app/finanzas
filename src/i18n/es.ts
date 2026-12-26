@@ -310,7 +310,6 @@ export const es = {
   'common.back': 'Volver',
   'spend.sub': 'Reparto de tus salidas y gasto frente a tu presupuesto de {amount}.',
   'spend.share': '{pct} del total',
-  'ambient.coral': 'Coral y naranja',
   'plan.title': 'Hasta fin de mes',
   'plan.free': 'Libre para gastar',
   'plan.days.one': 'queda 1 día',
@@ -440,11 +439,6 @@ export const es = {
   'profile.cardSub': 'Tu nombre y tu foto',
   'profile.sectionProfileHint': 'Nombre y foto de perfil',
   'profile.auto': 'Automático',
-  'profile.accent': 'Color de acento',
-  'accent.turquesa': 'Turquesa',
-  'accent.verde': 'Verde',
-  'accent.azul': 'Azul',
-  'accent.coral': 'Coral',
   'personal.choose': 'Elegir foto',
   'personal.change': 'Cambiar foto',
   'personal.remove': 'Quitar foto',
@@ -705,7 +699,6 @@ export const es = {
   'season.otono': 'Otoño: hojas',
   'ambient.melocoton': 'Lavanda, coral y melocotón',
   'ambient.mantequilla': 'Mantequilla, champán y salvia',
-  'goals.yearAdd': 'Fijar una meta de ahorro anual (opcional)',
   'goals.yearRemove': 'Quitar la meta anual',
   'goals.yearRemoved': 'Meta anual quitada',
   'goals.yearOnboardTitle': '¿Te pones una meta para este año?',
@@ -752,6 +745,9 @@ export const es = {
   'excel.inProgress': 'En curso',
   'data.excel': 'Excel',
   'data.excelAria': 'Descargar el informe en Excel',
+  'profile.accentAuto': 'El color de acento se adapta solo al fondo que elijas.',
+  'goals.yearNone': 'Aún no te has puesto una meta para este año.',
+  'goals.yearSet': 'Fijar una meta',
 } as const;
 
 export type MessageKey = keyof typeof es;
