@@ -1,7 +1,7 @@
 // «Apariencia e idioma»: tema (claro, oscuro o automático), idioma, fondo y color de acento.
 // Se aplican a toda la app y se guardan en este dispositivo.
 import { LANGUAGES } from '../../../i18n';
-import { ACCENTS, AMBIENT_PRESETS, SEASONS, seasonOf, type SeasonalSetting } from '../../../platform/preferences';
+import { AMBIENT_PRESETS, SEASONS, seasonOf, type SeasonalSetting } from '../../../platform/preferences';
 import { Icon } from '../../components/Icon';
 import { Segmented } from '../../components/Controls';
 import { SubPage } from '../../components/SubPage';
@@ -26,15 +26,6 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
         </div>
         <p className="acc-label">{t('profile.language')}</p>
         <Segmented label={t('profile.language')} value={prefs.language} onChange={prefs.setLanguage} options={LANGUAGES.map((l) => ({ value: l.code, label: l.name }))} />
-        <p className="acc-label">{t('profile.accent')}</p>
-        <div className="accent-picker" role="radiogroup" aria-label={t('profile.accent')}>
-          {ACCENTS.map((a) => (
-            <button key={a} role="radio" aria-checked={prefs.accent === a} className={`accent-option accent-${a}`} onClick={() => prefs.setAccent(a)}>
-              <i aria-hidden="true" />
-              <span>{t(`accent.${a}`)}</span>
-            </button>
-          ))}
-        </div>
         <p className="acc-label">{t('profile.background')}</p>
         <div className="ambient-picker" role="radiogroup" aria-label={t('profile.background')}>
           {AMBIENT_PRESETS.map((a) => (
@@ -46,6 +37,7 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        <p className="note ambient-note">{t('profile.accentAuto')}</p>
       </div>
       <div className="card seasonal-card">
         <button className="switch-row" role="switch" aria-checked={prefs.seasonal !== 'off'} onClick={() => prefs.setSeasonal(prefs.seasonal === 'off' ? 'auto' : 'off')}>

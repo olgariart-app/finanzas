@@ -17,6 +17,7 @@
 | — | Cristal mate, PDF nuevo, importes con dos decimales, tick en próximos pagos, fijos unificados | 0.13.0 | Hecho |
 | — | Fijos arrastrados, encuadre de foto, borrar todo, animaciones de temporada (prueba) | 0.14.0 | Hecho |
 | — | Fondos nuevos, meta anual opcional, calendario oscuro, meses pulsables, informe en Excel | 0.15.0 | Hecho |
+| — | Acento automático según el fondo, sin coral, «Fijo» suave, tarjeta de meta anual | 0.15.1 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -160,6 +161,16 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.15.1
+
+- El color de acento ya no se elige: va con el fondo (turquesa → turquesa, verde y turquesa →
+  verde, lavanda/coral/melocotón → lavanda, mantequilla/champán/salvia → miel).
+- Se quitan el fondo «Coral y naranja» y los acentos coral y azul. Quien los tuviera pasa a
+  turquesa.
+- La etiqueta «Fijo» de los movimientos es más suave: fondo claro del acento y texto del acento.
+- Vuelve la tarjeta «Meta de ahorro del año» en Objetivos. Sin meta, solo invita a ponerla, sin
+  cifras.
 
 ## Cambios de la 0.15.0
 

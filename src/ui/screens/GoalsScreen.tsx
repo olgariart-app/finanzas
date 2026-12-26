@@ -43,7 +43,7 @@ export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveStat
     <main className="screen">
       <ScreenHeader kicker={t('goals.kicker')} title={t('goals.title')} />
       <div className="stack">
-        {/* Meta anual: solo si la has configurado (0.15: no hay meta por defecto). */}
+        {/* Meta anual: con progreso si la has puesto; si no, la tarjeta solo invita a ponerla (sin cifras). */}
         {yearGoal > 0 ? (
           <Card className="card-primary" title={t('goals.yearTitle')} subtitle={t('goals.yearSub', { year })}>
             <p className="goal-figures num">
@@ -62,9 +62,12 @@ export function GoalsScreen({ data, now, onSelect, onProfile }: { data: LiveStat
             </button>
           </Card>
         ) : (
-          <button className="link-btn year-goal-add" onClick={() => setSheet({ kind: 'year' })}>
-            <Icon name="flag" size={16} /> {t('goals.yearAdd')}
-          </button>
+          <Card className="card-primary" title={t('goals.yearTitle')} subtitle={t('goals.yearSub', { year })}>
+            <p className="muted">{t('goals.yearNone')}</p>
+            <button className="btn btn-block" style={{ marginTop: 16 }} onClick={() => setSheet({ kind: 'year' })}>
+              <Icon name="flag" size={17} /> {t('goals.yearSet')}
+            </button>
+          </Card>
         )}
 
         {(sav.initial !== null || sav.sinceStart !== 0) && <SavingsCard s={sav} onProfile={onProfile} />}

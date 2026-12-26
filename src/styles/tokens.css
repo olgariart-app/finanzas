@@ -202,11 +202,6 @@
   --amb-2: rgb(0 200 186 / 0.56);
   --amb-3: rgb(255 246 226 / 0.95);
 }
-:root[data-ambient='coral'] {
-  --amb-1: rgb(255 96 82 / 0.56);
-  --amb-2: rgb(255 160 48 / 0.60);
-  --amb-3: rgb(255 246 232 / 0.95);
-}
 /* En oscuro: los mismos colores, más profundos, sobre un fondo más oscuro */
 :root[data-theme='dark'] {
   --amb-1: rgb(0 170 160 / 0.30);
@@ -218,26 +213,13 @@
   --amb-2: rgb(0 160 150 / 0.26);
   --amb-3: rgb(214 183 125 / 0.06);
 }
-:root[data-theme='dark'][data-ambient='coral'] {
-  --amb-1: rgb(230 80 62 / 0.27);
-  --amb-2: rgb(240 140 40 / 0.24);
-  --amb-3: rgb(255 180 120 / 0.06);
-}
 
 /* ---------- Color de acento (Perfil › Aparença). Turquesa = el de siempre. ---------- */
 [data-accent='verde'] { --brand: #5ccf8f; --brand-strong: #1c8a52; --brand-soft: #dcf5e7; --on-brand: #0f2a1c; }
-[data-accent='azul'] { --brand: #6fa8ff; --brand-strong: #2f63c8; --brand-soft: #e0ebff; --on-brand: #0f1d38; }
-[data-accent='coral'] { --brand: #ff8f7a; --brand-strong: #c4462f; --brand-soft: #ffe5df; --on-brand: #3a130b; }
 [data-theme='dark'][data-accent='verde'] { --brand: #6fd9a0; --brand-strong: #9ce9be; --brand-soft: #1f4432; --on-brand: #0e2419; }
-[data-theme='dark'][data-accent='azul'] { --brand: #86b5ff; --brand-strong: #b0cdff; --brand-soft: #1f3150; --on-brand: #0d1a30; }
-[data-theme='dark'][data-accent='coral'] { --brand: #ff9d8a; --brand-strong: #ffc0b3; --brand-soft: #4a2620; --on-brand: #2e0f09; }
 
 /* «Fijo» (0.13): fondo del acento en tono profundo y texto blanco, en los dos temas, con
    contraste ≥ 4.5:1 (turquesa #0b7d75 = 5,0:1). */
-:root, :root[data-theme='dark'] { --badge-fixed-fg: #ffffff; --badge-fixed-bg: #0b7d75; }
-:root[data-accent='verde'] { --badge-fixed-bg: #187a48; }
-:root[data-accent='azul'] { --badge-fixed-bg: #2f63c8; }
-:root[data-accent='coral'] { --badge-fixed-bg: #c4462f; }
 
 /* ---------- 0.15 · Fondos ----------
    Cuatro colores por combinación: --amb-1, --amb-2 y --amb-4 son las zonas de color y
@@ -257,14 +239,6 @@
   --amb-2: rgb(0 196 180 / 0.62);
   --amb-3: rgb(255 246 222 / 0.95);
   --amb-4: rgb(170 214 90 / 0.52);
-}
-:root[data-ambient='coral'] {
-  /* Más saturado en claro para separar bien el fondo de las tarjetas. */
-  --bg: #f5ede6;
-  --amb-1: rgb(255 78 62 / 0.66);
-  --amb-2: rgb(255 146 24 / 0.70);
-  --amb-3: rgb(255 240 222 / 0.95);
-  --amb-4: rgb(255 112 120 / 0.55);
 }
 :root[data-ambient='melocoton'] {
   /* Lavanda, rosa empolvado, melocotón y crema. */
@@ -296,13 +270,6 @@
   --amb-3: rgb(214 183 125 / 0.08);
   --amb-4: rgb(120 160 60 / 0.20);
 }
-:root[data-theme='dark'][data-ambient='coral'] {
-  --bg: #120d0c;
-  --amb-1: rgb(232 76 58 / 0.32);
-  --amb-2: rgb(240 136 36 / 0.28);
-  --amb-3: rgb(255 180 120 / 0.08);
-  --amb-4: rgb(200 70 90 / 0.20);
-}
 :root[data-theme='dark'][data-ambient='melocoton'] {
   /* Ciruela, burdeos, coral oscuro y ámbar tenue. */
   --bg: #110b10;
@@ -332,3 +299,15 @@
   --spend-2: #a48ae8;
   --spend-3: #7b5fd6;
 }
+
+/* ---------- 0.15.1 · Acento automático según el fondo ----------
+   turquesa → turquesa · salvia → verde · melocotón → lavanda · mantequilla → miel.
+   --brand-strong sobre --brand-soft cumple contraste AA (≥ 4,5:1). */
+[data-accent='lavanda'] { --brand: #9b82f2; --brand-strong: #5d43c4; --brand-soft: #ece6ff; --on-brand: #1d1240; }
+[data-accent='miel'] { --brand: #e3b23c; --brand-strong: #835a00; --brand-soft: #fbf0d4; --on-brand: #2e2000; }
+[data-theme='dark'][data-accent='lavanda'] { --brand: #b3a0ff; --brand-strong: #d2c6ff; --brand-soft: #2e2650; --on-brand: #1a1236; }
+[data-theme='dark'][data-accent='miel'] { --brand: #ecc15f; --brand-strong: #f5d78f; --brand-soft: #43381c; --on-brand: #2a1d00; }
+
+/* «Fijo» (0.15.1): más suave y del color de la apariencia: fondo claro del acento y texto del
+   acento en tono fuerte (en oscuro, al revés: fondo apagado y texto claro). */
+:root { --badge-fixed-bg: var(--brand-soft); --badge-fixed-fg: var(--brand-strong); }
