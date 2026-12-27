@@ -7,6 +7,10 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   // Rutas relativas: funciona en GitHub Pages (olgariart-app.github.io/finanzas/) y en local.
   base: './',
+  build: {
+    // Los adornos de temporada van como archivos aparte: así solo se descargan con su época.
+    assetsInlineLimit: (file) => (file.includes('/assets/deco/') ? false : undefined),
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -34,7 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2,webmanifest}'],
         // Extras opcionales de jsPDF que la app no usa (HTML y SVG a PDF): no se guardan para usar sin conexión.
         globIgnores: ['**/html2canvas-*.js', '**/purify.es-*.js', '**/index.es-*.js'],
         skipWaiting: true,

@@ -21,6 +21,7 @@
 | — | Tick suave, iconos de Perfil, escala del calendario en el acento, subcategorías simplificadas | 0.15.2 | Hecho |
 | — | Ordenar subcategorías arrastrando; «Volver a próximos pagos» en los fijos confirmados | 0.15.3 | Hecho |
 | — | Decoración de invierno: gorros de Papá Noel en 3D | 0.15.4 | Hecho |
+| — | Decoraciones 3D de las cuatro estaciones, acumulación en la barra, tocar la barra y fechas especiales | 0.16.0 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -164,6 +165,27 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.16.0
+
+- El mismo adorno en Inicio, Objetivos y Perfil, en la esquina superior derecha de la primera
+  tarjeta; Progreso y Calendario, sin adorno.
+  - Invierno: gorro de Papá Noel colgado del borde de la tarjeta.
+  - Primavera: rama de cerezo en flor que entra por la derecha por encima de la tarjeta; además,
+    una mariquita en el botón + (es la única estación con adorno en el botón).
+  - Verano: sandía.
+  - Otoño: la misma rama con hojas de otoño.
+  - En Inicio, si está el aviso de datos de ejemplo, la rama se cuelga del aviso para no tapar
+    su botón.
+- Fechas especiales (solo con «Según la fecha»): corazón (12–14 de febrero), rama de rosas con
+  pétalos rojos cayendo (Sant Jordi, 21–23 de abril), calabaza (25–31 de octubre) y confeti
+  (31 de diciembre y 1 de enero).
+- Acumulación en la barra de pestañas en todas las estaciones: nieve en invierno; en primavera
+  los pétalos se posan y brotan hierbas y alguna flor; en verano, una ola suave; en otoño, un
+  montón de hojas. Siempre en el tramo recto de la barra.
+- Al tocar la barra, lo acumulado salta y cae (la ola salpica) y vuelve a acumularse poco a poco.
+- Los adornos son archivos WebP aparte que solo se descargan con su época y quedan guardados para
+  usar sin conexión. Fuente: tools/adornos.c (sustituye a tools/gorro.c).
 
 ## Cambios de la 0.15.4
 

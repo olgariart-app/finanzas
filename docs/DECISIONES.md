@@ -452,3 +452,17 @@ tocar los componentes. El gorro es un render 3D propio hecho con un pequeño tra
 C (`tools/gorro.c`: terciopelo con brillo de borde, pelo con ruido, oclusión y sombra suave),
 recortado y guardado como WebP de 5 KB incrustado en el CSS. Se coloca por fuera o sobre el
 margen interior de las tarjetas; una prueba comprueba que no se cruza con ningún texto.
+
+## 66. Decoraciones de las cuatro estaciones (0.16.0)
+
+- El mismo adorno en Inicio, Objetivos y Perfil, en la esquina superior derecha de la primera
+  tarjeta (primavera, otoño y Sant Jordi: una rama que entra desde el borde de la pantalla por
+  encima de la tarjeta), elegido por CSS con `data-season` / `data-special` en `<html>` y `data-screen` del
+  panel. Las fechas especiales van después en el CSS para ganar a la época y solo se activan con
+  la época automática (`specialOf`, en platform/preferences, con sus pruebas).
+- Los adornos son renders propios (tools/adornos.c, un solo trazador para todas las piezas) en
+  WebP (150 px; las ramas, 380 px de ancho). Ya no se incrustan en el CSS (`assetsInlineLimit` los excluye): un archivo por
+  pieza, que el navegador solo pide cuando su regla se aplica, y el precache incluye `webp`.
+- La acumulación de cada estación vive en el lienzo de la barra (más alto, 64 px, para que quepa
+  lo que salta al tocarla) y está recortada al tramo recto. Tocar la barra no cambia de pestaña
+  por sí mismo: solo se escucha el `pointerdown` (pasivo) para el efecto.
