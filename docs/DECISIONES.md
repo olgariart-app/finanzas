@@ -481,3 +481,9 @@ Los adornos dependen solo de `data-season` / `data-special` en `<html>`, así qu
 «Adornos» no marca la época en `<html>` cuando está apagado; las animaciones (lienzos) no miran
 esos atributos y siguen igual. La preferencia es local (`finanzas.adornos`, por defecto activa),
 como el resto de preferencias de apariencia.
+
+## 69. Sin días especiales (0.16.3)
+
+Se retiran las decoraciones de fechas especiales (decisión 66): `specialOf`, `data-special`, sus
+reglas CSS y sus imágenes. Las épocas siguen como estaban. El montón de hojas de otoño usa una
+altura por columnas (como la nieve) para que ninguna hoja quede sin apoyo.
