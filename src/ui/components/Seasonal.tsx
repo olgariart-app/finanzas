@@ -3,40 +3,68 @@
 //   través del cristal y en los márgenes; nunca tapan cifras ni textos);
 // - en invierno, la nieve que cae sobre la barra de pestañas se va acumulando poco a poco en
 //   su borde superior (unos minutos hasta una capa fina; nunca más de unos píxeles);
-// - primavera: pétalos; verano: destellos cálidos que suben; otoño: hojas.
+// - primavera: pétalos que se posan en la barra y, poco a poco, brotan hierbas y alguna flor;
+//   verano: destellos cálidos que suben y una ola suave sobre la barra; otoño: hojas que se
+//   amontonan en la barra (0.16);
+// - en Sant Jordi los pétalos son rojos;
+// - al tocar la barra, lo acumulado salta y cae (la nieve se desprende, los pétalos y las hojas
+//   salen volando, la ola salpica) y vuelve a acumularse poco a poco (0.16).
 // Se apaga sola con «reducir movimiento», se pausa con la app en segundo plano y va a ~30 fps.
-// Nada se guarda: la nieve acumulada empieza de cero al abrir la app.
+// Nada se guarda: lo acumulado empieza de cero al abrir la app.
 import { useEffect, useRef } from 'react';
-import { seasonOf, type Season } from '../../platform/preferences';
+import { seasonOf, specialOf, type Season } from '../../platform/preferences';
 import { usePreferences } from '../i18n';
 
 type P = { x: number; y: number; r: number; vy: number; vx: number; phase: number; rot: number; vr: number; a: number; c: string };
 
 const COUNT: Record<Season, number> = { invierno: 22, primavera: 10, verano: 12, otono: 9 };
 const PETALS = ['#f6b3c6', '#f9c9d6', '#f3a6bd'];
+const ROSE_PETALS = ['#c8102e', '#e0233f', '#a50d24']; // Sant Jordi
 const LEAVES = ['#e0a050', '#c96b3c', '#d9b35a', '#b5793a'];
 const PILE_MAX = 6; // px de nieve como mucho
-const PILE_H = 12; // alto del lienzo de la nieve acumulada
+const PILE_H = 64; // alto del lienzo sobre la barra (deja sitio a lo que salta al tocarla)
+const MAX_PETALS = 34;
+const MAX_LEAVES = 44;
+const MAX_BLADES = 46;
+const LEAF_MAX = 7; // px de alto del montón de hojas
+const GRASS = ['#6fae5a', '#86bf63', '#5c9b4e'];
+const BLOOMS = ['#ffffff', '#ffe27a', '#f9c9d6'];
 
-/** Nieve acumulada (se mantiene mientras la app está abierta, aunque cambies de pestaña). */
-let pile: Float32Array | null = null;
+type Rest = { x: number; y: number; rot: number; r: number; c: string };
+type Blade = { x: number; h: number; max: number; lean: number; c: string; bloom: string | null };
+type Bit = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; r: number; c: string; kind: 'dot' | 'petal' | 'leaf'; life: number };
+
+/** Lo acumulado en la barra (se mantiene mientras la app está abierta, aunque cambies de pestaña). */
+const store: { season: Season | null; pile: Float32Array | null; petals: Rest[]; leaves: Rest[]; blades: Blade[]; wave: number } = {
+  season: null,
+  pile: null,
+  petals: [],
+  leaves: [],
+  blades: [],
+  wave: 0,
+};
 
 export function Seasonal() {
   const { seasonal, resolvedTheme } = usePreferences();
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const season: Season | null = seasonal === 'off' ? null : seasonal === 'auto' ? seasonOf(new Date()) : seasonal;
+  // Las fechas especiales (Halloween, Sant Jordi…) solo con la época automática.
+  const special = seasonal === 'auto' ? specialOf(new Date()) : null;
 
-  // La época activa se marca en <html> para las decoraciones de CSS (p. ej. gorros en invierno).
+  // La época activa se marca en <html> para las decoraciones de CSS (gorro, acebo, sandía…).
   // Son quietas, así que se ven aunque esté activado «reducir movimiento».
   useEffect(() => {
     const root = document.documentElement;
     if (season) root.dataset.season = season;
     else delete root.dataset.season;
+    if (special) root.dataset.special = special;
+    else delete root.dataset.special;
     return () => {
       delete root.dataset.season;
+      delete root.dataset.special;
     };
-  }, [season]);
+  }, [season, special]);
 
   useEffect(() => {
     const cb = back.current;
@@ -60,7 +88,7 @@ export function Seasonal() {
       const radius = el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 : 0;
       bar = r ? { left: r.left, top: r.top, width: r.width, visible, radius } : { left: 0, top: 0, width: 0, visible: false, radius: 0 };
       const cols = Math.max(1, Math.round(bar.width / 2));
-      if (!pile || pile.length !== cols) pile = new Float32Array(cols);
+      if (season === 'invierno' && (!store.pile || store.pile.length !== cols)) store.pile = new Float32Array(cols);
       cf.style.left = `${bar.left}px`;
       cf.style.top = `${bar.top - PILE_H + 1}px`;
       cf.style.width = `${bar.width}px`;
@@ -75,8 +103,16 @@ export function Seasonal() {
       cb.height = Math.round(H * dpr);
       measureBar();
     };
+    if (store.season !== season) Object.assign(store, { season, pile: null, petals: [], leaves: [], blades: [], wave: 0 });
     resize();
-    if (season !== 'invierno') pile = null;
+    const bits: Bit[] = []; // lo que salta al tocar la barra
+    /** Tramo recto del borde superior de la barra (las esquinas son redondeadas). */
+    const flat = () => ({ a: bar.radius + 6, b: bar.width - bar.radius - 6 });
+    /** De 0 a 1: se suaviza hacia los extremos del tramo recto. */
+    const taper = (x: number) => {
+      const edge = Math.min(x, bar.width - x);
+      return Math.min(1, Math.max(0, edge - bar.radius) / 18);
+    };
 
     const n = Math.round(COUNT[season] * Math.min(2, Math.max(1, W / 420)));
     const spawn = (anywhere: boolean): P => {
@@ -92,12 +128,13 @@ export function Seasonal() {
         rot: Math.random() * Math.PI * 2,
         vr: (Math.random() - 0.5) * 1.2,
         a: season === 'invierno' ? 0.55 + Math.random() * 0.35 : season === 'verano' ? 0.3 + Math.random() * 0.3 : 0.45 + Math.random() * 0.25,
-        c: season === 'primavera' ? PETALS[(Math.random() * PETALS.length) | 0] : season === 'otono' ? LEAVES[(Math.random() * LEAVES.length) | 0] : '#ffffff',
+        c: season === 'primavera' ? (special === 'santjordi' ? ROSE_PETALS : PETALS)[(Math.random() * 3) | 0] : season === 'otono' ? LEAVES[(Math.random() * LEAVES.length) | 0] : '#ffffff',
       };
     };
     const ps: P[] = Array.from({ length: n }, () => spawn(true));
 
     const deposit = (x: number) => {
+      const pile = store.pile;
       if (!pile) return;
       const c = Math.round((x - bar.left) / 2);
       for (let k = -6; k <= 6; k++) {
@@ -158,27 +195,181 @@ export function Seasonal() {
       }
     };
 
-    const drawPile = () => {
+    const settlePetal = (x: number, p: P) => {
+      store.petals.push({ x, y: 0, rot: (Math.random() - 0.5) * 1.2, r: p.r * 0.9, c: p.c });
+      if (store.petals.length > MAX_PETALS) store.petals.shift();
+    };
+    const settleLeaf = (x: number, p: P) => {
+      // Se apoya sobre las hojas que ya hay debajo: el montón crece poco a poco.
+      let under = 0;
+      for (const l of store.leaves) if (Math.abs(l.x - x) < l.r * 1.6) under = Math.max(under, l.y + 1.6);
+      const y = Math.min(LEAF_MAX * taper(x), under);
+      store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.9 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c });
+      if (store.leaves.length > MAX_LEAVES) store.leaves.shift();
+    };
+    const growGrass = (dt: number) => {
+      const { a, b } = flat();
+      if (b <= a) return;
+      if (store.blades.length < MAX_BLADES && Math.random() < dt / 2.5) {
+        const x = a + Math.random() * (b - a);
+        const max = (2.5 + Math.random() * 4.5) * taper(x);
+        store.blades.push({ x, h: 0, max, lean: (Math.random() - 0.5) * 2.4, c: GRASS[(Math.random() * GRASS.length) | 0], bloom: Math.random() < 0.22 ? BLOOMS[(Math.random() * BLOOMS.length) | 0] : null });
+      }
+      for (const g of store.blades) g.h = Math.min(g.max, g.h + dt * 0.35);
+    };
+
+    /** Al tocar la barra: lo acumulado salta y cae, y vuelve a acumularse poco a poco. */
+    const shake = () => {
+      const base = PILE_H;
+      const up = () => -(70 + Math.random() * 90);
+      if (season === 'invierno' && store.pile) {
+        const pile = store.pile;
+        for (let i = 0; i < pile.length; i += 2) {
+          if (pile[i] < 0.6 || bits.length > 90) continue;
+          bits.push({ x: i * 2, y: base - pile[i], vx: (Math.random() - 0.5) * 50, vy: up(), rot: 0, vr: 0, r: 0.9 + Math.random() * 1.4, c: dark ? 'rgba(244,248,250,0.95)' : '#fbfdff', kind: 'dot', life: 1 });
+        }
+        pile.fill(0);
+      } else if (season === 'primavera') {
+        for (const pt of store.petals) bits.push({ x: pt.x, y: base - 1.5, vx: (Math.random() - 0.5) * 70, vy: up(), rot: pt.rot, vr: (Math.random() - 0.5) * 9, r: pt.r, c: pt.c, kind: 'petal', life: 1 });
+        store.petals = [];
+      } else if (season === 'otono') {
+        for (const l of store.leaves) bits.push({ x: l.x, y: base - l.y - 1.5, vx: (Math.random() - 0.5) * 90, vy: up(), rot: l.rot, vr: (Math.random() - 0.5) * 10, r: l.r, c: l.c, kind: 'leaf', life: 1 });
+        store.leaves = [];
+      } else if (season === 'verano' && store.wave > 0.2) {
+        const { a, b } = flat();
+        for (let k = 0; k < 26; k++) bits.push({ x: a + Math.random() * (b - a), y: base - 3, vx: (Math.random() - 0.5) * 40, vy: -(50 + Math.random() * 80), rot: 0, vr: 0, r: 0.8 + Math.random() * 1.2, c: 'rgba(120,214,222,0.9)', kind: 'dot', life: 1 });
+        store.wave = 0;
+      }
+    };
+
+    const drawLeafShape = (c: CanvasRenderingContext2D, r: number) => {
+      c.beginPath();
+      c.moveTo(-r * 1.3, 0);
+      c.quadraticCurveTo(0, -r, r * 1.3, 0);
+      c.quadraticCurveTo(0, r, -r * 1.3, 0);
+    };
+
+    const drawBar = (now: number, step: number) => {
       pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       pctx.clearRect(0, 0, bar.width, PILE_H);
-      if (!pile || !bar.visible) return;
+      if (!bar.visible) return;
       const base = PILE_H;
       // Recorte de seguridad: nada fuera del tramo recto de la barra.
       pctx.save();
       pctx.beginPath();
       pctx.rect(bar.radius, 0, Math.max(0, bar.width - 2 * bar.radius), PILE_H);
       pctx.clip();
-      pctx.beginPath();
-      pctx.moveTo(0, base);
-      for (let i = 0; i < pile.length; i++) pctx.lineTo(i * 2, base - pile[i]);
-      pctx.lineTo(bar.width, base);
-      pctx.closePath();
-      pctx.fillStyle = dark ? 'rgba(244,248,250,0.94)' : '#fbfdff';
-      pctx.shadowColor = dark ? 'rgba(0,0,0,0.4)' : 'rgba(70,105,125,0.6)';
-      pctx.shadowBlur = 3;
-      pctx.shadowOffsetY = -0.5;
-      pctx.fill();
-      pctx.shadowColor = 'transparent';
+      if (season === 'invierno' && store.pile) {
+        const pile = store.pile;
+        pctx.beginPath();
+        pctx.moveTo(0, base);
+        for (let i = 0; i < pile.length; i++) pctx.lineTo(i * 2, base - pile[i]);
+        pctx.lineTo(bar.width, base);
+        pctx.closePath();
+        pctx.fillStyle = dark ? 'rgba(244,248,250,0.94)' : '#fbfdff';
+        pctx.shadowColor = dark ? 'rgba(0,0,0,0.4)' : 'rgba(70,105,125,0.6)';
+        pctx.shadowBlur = 3;
+        pctx.shadowOffsetY = -0.5;
+        pctx.fill();
+        pctx.shadowColor = 'transparent';
+      } else if (season === 'primavera') {
+        growGrass(step);
+        const t = now / 1000;
+        pctx.lineCap = 'round';
+        for (const g of store.blades) {
+          if (g.h < 0.3) continue;
+          const sway = g.lean + Math.sin(t * 1.3 + g.x * 0.2) * 0.5;
+          pctx.beginPath();
+          pctx.moveTo(g.x, base);
+          pctx.quadraticCurveTo(g.x + sway * 0.3, base - g.h * 0.6, g.x + sway, base - g.h);
+          pctx.strokeStyle = g.c;
+          pctx.lineWidth = 1.3;
+          pctx.stroke();
+          if (g.bloom && g.h > g.max * 0.85) {
+            pctx.beginPath();
+            pctx.arc(g.x + sway, base - g.h - 0.6, 1.4, 0, Math.PI * 2);
+            pctx.fillStyle = g.bloom;
+            pctx.fill();
+          }
+        }
+        for (const pt of store.petals) {
+          pctx.save();
+          pctx.translate(pt.x, base - 1.4);
+          pctx.rotate(pt.rot * 0.25);
+          pctx.beginPath();
+          pctx.ellipse(0, 0, pt.r, pt.r * 0.42, 0, 0, Math.PI * 2);
+          pctx.fillStyle = pt.c;
+          pctx.shadowColor = 'rgba(120,60,80,0.35)';
+          pctx.shadowBlur = 1.5;
+          pctx.fill();
+          pctx.restore();
+        }
+      } else if (season === 'otono') {
+        for (const l of store.leaves) {
+          pctx.save();
+          pctx.translate(l.x, base - l.y - 1.6);
+          pctx.rotate(l.rot);
+          pctx.scale(1, 0.62);
+          drawLeafShape(pctx, l.r);
+          pctx.fillStyle = l.c;
+          pctx.shadowColor = 'rgba(80,40,10,0.4)';
+          pctx.shadowBlur = 1.5;
+          pctx.fill();
+          pctx.restore();
+        }
+      } else if (season === 'verano') {
+        // Ola: sube despacio al empezar (y tras salpicar) y se mece sobre el borde de la barra.
+        store.wave = Math.min(1, store.wave + step / 4);
+        const t = now / 1000;
+        const { a, b } = { a: bar.radius, b: bar.width - bar.radius };
+        const top = (x: number) => base - store.wave * taper(x) * (3.4 + 1.3 * Math.sin(x * 0.045 + t * 1.5) + 0.8 * Math.sin(x * 0.12 - t * 2.2));
+        pctx.beginPath();
+        pctx.moveTo(a, base);
+        for (let x = a; x <= b; x += 2) pctx.lineTo(x, top(x));
+        pctx.lineTo(b, base);
+        pctx.closePath();
+        const g = pctx.createLinearGradient(0, base - 6, 0, base);
+        g.addColorStop(0, dark ? 'rgba(96,206,214,0.85)' : 'rgba(70,192,204,0.8)');
+        g.addColorStop(1, dark ? 'rgba(60,160,178,0.6)' : 'rgba(120,214,222,0.55)');
+        pctx.fillStyle = g;
+        pctx.fill();
+        pctx.beginPath();
+        for (let x = a; x <= b; x += 2) (x === a ? pctx.moveTo : pctx.lineTo).call(pctx, x, top(x));
+        pctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        pctx.lineWidth = 1;
+        pctx.stroke();
+      }
+      // Lo que salta al tocar la barra: sube, cae y se desvanece.
+      for (let i = bits.length - 1; i >= 0; i--) {
+        const q = bits[i];
+        q.vy += 320 * step;
+        q.x += q.vx * step;
+        q.y += q.vy * step;
+        q.rot += q.vr * step;
+        q.life -= step * 0.9;
+        if (q.life <= 0 || q.y > base + 4) {
+          bits.splice(i, 1);
+          continue;
+        }
+        pctx.globalAlpha = Math.min(1, q.life * 1.5);
+        pctx.fillStyle = q.c;
+        if (q.kind === 'dot') {
+          pctx.beginPath();
+          pctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+          pctx.fill();
+        } else {
+          pctx.save();
+          pctx.translate(q.x, q.y);
+          pctx.rotate(q.rot);
+          if (q.kind === 'petal') {
+            pctx.beginPath();
+            pctx.ellipse(0, 0, q.r, q.r * 0.6, 0, 0, Math.PI * 2);
+          } else drawLeafShape(pctx, q.r);
+          pctx.fill();
+          pctx.restore();
+        }
+      }
+      pctx.globalAlpha = 1;
       pctx.restore();
     };
 
@@ -205,9 +396,12 @@ export function Seasonal() {
         p.x += (p.vx + Math.sin(p.phase) * (season === 'invierno' ? 10 : 18)) * step;
         p.y += p.vy * step;
         p.rot += p.vr * step;
-        const landed = season === 'invierno' && bar.visible && p.y >= bar.top - 1 && p.y <= bar.top + 6 && p.x > bar.left + bar.radius && p.x < bar.left + bar.width - bar.radius;
+        const lx = p.x - bar.left;
+        const landed = season !== 'verano' && bar.visible && p.y >= bar.top - 1 && p.y <= bar.top + 6 && lx > flat().a && lx < flat().b;
         if (landed) {
-          deposit(p.x);
+          if (season === 'invierno') deposit(p.x);
+          else if (season === 'primavera') settlePetal(lx, p);
+          else settleLeaf(lx, p);
           Object.assign(p, spawn(false));
           continue;
         }
@@ -215,7 +409,7 @@ export function Seasonal() {
         drawFlake(p);
       }
       ctx.globalAlpha = 1;
-      if (season === 'invierno') drawPile();
+      drawBar(now, step);
     };
     raf = requestAnimationFrame(frame);
     const onVis = () => {
@@ -225,16 +419,21 @@ export function Seasonal() {
         raf = requestAnimationFrame(frame);
       }
     };
+    const onTap = (e: PointerEvent) => {
+      if ((e.target as Element | null)?.closest?.('.tabbar')) shake();
+    };
     addEventListener('resize', resize);
     document.addEventListener('visibilitychange', onVis);
+    document.addEventListener('pointerdown', onTap, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVis);
+      document.removeEventListener('pointerdown', onTap);
       ctx.clearRect(0, 0, cb.width, cb.height);
       pctx.clearRect(0, 0, cf.width, cf.height);
     };
-  }, [season, resolvedTheme]);
+  }, [season, special, resolvedTheme]);
 
   if (!season) return null;
   return (
