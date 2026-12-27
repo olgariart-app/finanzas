@@ -27,6 +27,17 @@ export function Seasonal() {
   const front = useRef<HTMLCanvasElement>(null);
   const season: Season | null = seasonal === 'off' ? null : seasonal === 'auto' ? seasonOf(new Date()) : seasonal;
 
+  // La época activa se marca en <html> para las decoraciones de CSS (p. ej. gorros en invierno).
+  // Son quietas, así que se ven aunque esté activado «reducir movimiento».
+  useEffect(() => {
+    const root = document.documentElement;
+    if (season) root.dataset.season = season;
+    else delete root.dataset.season;
+    return () => {
+      delete root.dataset.season;
+    };
+  }, [season]);
+
   useEffect(() => {
     const cb = back.current;
     const cf = front.current;

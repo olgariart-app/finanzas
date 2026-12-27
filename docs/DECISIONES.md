@@ -444,3 +444,11 @@ Antes, borrar un fijo confirmado lo devolvía a pendientes sin decirlo. Ahora ha
 «Volver a próximos pagos» (`unconfirmRecurring`: borra el movimiento y quita el mes de omitidos,
 así vuelve a estar pendiente) y «Eliminar» (`deleteConfirmedRecurring`: borra el movimiento y
 marca el mes como omitido, así no reaparece). Ambas con «Deshacer».
+
+## 65. Decoraciones de temporada (0.15.4)
+
+`Seasonal` marca la época en `<html data-season>` y las decoraciones son CSS puro (`::after`), sin
+tocar los componentes. El gorro es un render 3D propio hecho con un pequeño trazador de rayos en
+C (`tools/gorro.c`: terciopelo con brillo de borde, pelo con ruido, oclusión y sombra suave),
+recortado y guardado como WebP de 5 KB incrustado en el CSS. Se coloca por fuera o sobre el
+margen interior de las tarjetas; una prueba comprueba que no se cruza con ningún texto.
