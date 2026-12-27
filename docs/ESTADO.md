@@ -20,6 +20,7 @@
 | — | Acento automático según el fondo, sin coral, «Fijo» suave, tarjeta de meta anual | 0.15.1 | Hecho |
 | — | Tick suave, iconos de Perfil, escala del calendario en el acento, subcategorías simplificadas | 0.15.2 | Hecho |
 | — | Ordenar subcategorías arrastrando; «Volver a próximos pagos» en los fijos confirmados | 0.15.3 | Hecho |
+| — | Decoración de invierno: gorros de Papá Noel en 3D | 0.15.4 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -163,6 +164,12 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.15.4
+
+- Con las animaciones de temporada en invierno, gorros de Papá Noel realistas (render 3D propio)
+  colgados de la esquina de la tarjeta principal de cada pantalla, del avatar de Perfil y del
+  botón +. No tapan contenido ni reciben toques; desaparecen al apagar las animaciones.
 
 ## Cambios de la 0.15.3
 
