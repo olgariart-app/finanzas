@@ -466,3 +466,11 @@ margen interior de las tarjetas; una prueba comprueba que no se cruza con ningú
 - La acumulación de cada estación vive en el lienzo de la barra (más alto, 64 px, para que quepa
   lo que salta al tocarla) y está recortada al tramo recto. Tocar la barra no cambia de pestaña
   por sí mismo: solo se escucha el `pointerdown` (pasivo) para el efecto.
+
+## 67. Ramas 2D animadas por dentro (0.16.1)
+
+Las ramas de primavera y otoño son SVG generados (tools/ramas.py) con su propia animación CSS
+dentro del archivo: así el adorno sigue siendo un `::after` sin tocar los componentes y aun así
+se mueve. La propia imagen respeta `prefers-reduced-motion`. El césped de la barra usa briznas
+fijas por ancho (semilla determinista) que crecen juntas hasta una base uniforme antes de que
+aparezcan los tallos.

@@ -3,12 +3,13 @@
 //   través del cristal y en los márgenes; nunca tapan cifras ni textos);
 // - en invierno, la nieve que cae sobre la barra de pestañas se va acumulando poco a poco en
 //   su borde superior (unos minutos hasta una capa fina; nunca más de unos píxeles);
-// - primavera: pétalos que se posan en la barra y, poco a poco, brotan hierbas y alguna flor;
+// - primavera: pétalos que caen; en la barra crece una base uniforme de césped y luego asoman
+//   unos tallos con alguna florecilla (0.16.1);
 //   verano: destellos cálidos que suben y una ola suave sobre la barra; otoño: hojas que se
-//   amontonan en la barra (0.16);
+//   amontonan en la barra, deprisa (0.16.1);
 // - en Sant Jordi los pétalos son rojos;
-// - al tocar la barra, lo acumulado salta y cae (la nieve se desprende, los pétalos y las hojas
-//   salen volando, la ola salpica) y vuelve a acumularse poco a poco (0.16).
+// - al tocar la barra, lo acumulado salta y cae (la nieve se desprende, las hojas salen volando,
+//   la ola salpica, el césped se mece con una ráfaga) y vuelve a acumularse poco a poco (0.16).
 // Se apaga sola con «reducir movimiento», se pausa con la app en segundo plano y va a ~30 fps.
 // Nada se guarda: lo acumulado empieza de cero al abrir la app.
 import { useEffect, useRef } from 'react';
@@ -17,31 +18,35 @@ import { usePreferences } from '../i18n';
 
 type P = { x: number; y: number; r: number; vy: number; vx: number; phase: number; rot: number; vr: number; a: number; c: string };
 
-const COUNT: Record<Season, number> = { invierno: 22, primavera: 10, verano: 12, otono: 9 };
+const COUNT: Record<Season, number> = { invierno: 22, primavera: 10, verano: 12, otono: 12 };
 const PETALS = ['#f6b3c6', '#f9c9d6', '#f3a6bd'];
 const ROSE_PETALS = ['#c8102e', '#e0233f', '#a50d24']; // Sant Jordi
 const LEAVES = ['#e0a050', '#c96b3c', '#d9b35a', '#b5793a'];
 const PILE_MAX = 6; // px de nieve como mucho
 const PILE_H = 64; // alto del lienzo sobre la barra (deja sitio a lo que salta al tocarla)
-const MAX_PETALS = 34;
-const MAX_LEAVES = 44;
-const MAX_BLADES = 46;
+const MAX_LEAVES = 70;
+const LAWN_MAX = 4; // px de césped
+const MAX_STEMS = 18;
 const LEAF_MAX = 7; // px de alto del montón de hojas
 const GRASS = ['#6fae5a', '#86bf63', '#5c9b4e'];
-const BLOOMS = ['#ffffff', '#ffe27a', '#f9c9d6'];
+const LAWN = ['#7cc35a', '#93d06a', '#68b24c'];
+const BLOOMS = ['#ffffff', '#ffe27a', '#fff3b0'];
 
 type Rest = { x: number; y: number; rot: number; r: number; c: string };
 type Blade = { x: number; h: number; max: number; lean: number; c: string; bloom: string | null };
+type Tuft = { x: number; k: number; lean: number; c: number };
 type Bit = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; r: number; c: string; kind: 'dot' | 'petal' | 'leaf'; life: number };
 
 /** Lo acumulado en la barra (se mantiene mientras la app está abierta, aunque cambies de pestaña). */
-const store: { season: Season | null; pile: Float32Array | null; petals: Rest[]; leaves: Rest[]; blades: Blade[]; wave: number } = {
+const store: { season: Season | null; pile: Float32Array | null; petals: Rest[]; leaves: Rest[]; blades: Blade[]; wave: number; lawn: number; tufts: Tuft[] } = {
   season: null,
   pile: null,
   petals: [],
   leaves: [],
   blades: [],
   wave: 0,
+  lawn: 0,
+  tufts: [],
 };
 
 export function Seasonal() {
@@ -89,6 +94,12 @@ export function Seasonal() {
       bar = r ? { left: r.left, top: r.top, width: r.width, visible, radius } : { left: 0, top: 0, width: 0, visible: false, radius: 0 };
       const cols = Math.max(1, Math.round(bar.width / 2));
       if (season === 'invierno' && (!store.pile || store.pile.length !== cols)) store.pile = new Float32Array(cols);
+      if (season === 'primavera' && store.tufts.length !== cols) {
+        // Briznas del césped, una cada ~2 px, siempre las mismas para cada ancho.
+        let seed = 7;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        store.tufts = Array.from({ length: cols }, (_, i) => ({ x: i * 2 + rnd() * 2, k: 0.6 + rnd() * 0.8, lean: (rnd() - 0.5) * 2.2, c: (rnd() * 3) | 0 }));
+      }
       cf.style.left = `${bar.left}px`;
       cf.style.top = `${bar.top - PILE_H + 1}px`;
       cf.style.width = `${bar.width}px`;
@@ -103,9 +114,11 @@ export function Seasonal() {
       cb.height = Math.round(H * dpr);
       measureBar();
     };
-    if (store.season !== season) Object.assign(store, { season, pile: null, petals: [], leaves: [], blades: [], wave: 0 });
+    if (store.season !== season) Object.assign(store, { season, pile: null, petals: [], leaves: [], blades: [], wave: 0, lawn: 0, tufts: [] });
     resize();
     const bits: Bit[] = []; // lo que salta al tocar la barra
+    let gust = 0; // ráfaga al tocar la barra en primavera (de 1 a 0)
+    let leafClock = 0;
     /** Tramo recto del borde superior de la barra (las esquinas son redondeadas). */
     const flat = () => ({ a: bar.radius + 6, b: bar.width - bar.radius - 6 });
     /** De 0 a 1: se suaviza hacia los extremos del tramo recto. */
@@ -195,10 +208,6 @@ export function Seasonal() {
       }
     };
 
-    const settlePetal = (x: number, p: P) => {
-      store.petals.push({ x, y: 0, rot: (Math.random() - 0.5) * 1.2, r: p.r * 0.9, c: p.c });
-      if (store.petals.length > MAX_PETALS) store.petals.shift();
-    };
     const settleLeaf = (x: number, p: P) => {
       // Se apoya sobre las hojas que ya hay debajo: el montón crece poco a poco.
       let under = 0;
@@ -207,15 +216,17 @@ export function Seasonal() {
       store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.9 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c });
       if (store.leaves.length > MAX_LEAVES) store.leaves.shift();
     };
+    /** Primero una base de césped uniforme; cuando ya cubre, asoman tallos con alguna flor. */
     const growGrass = (dt: number) => {
+      store.lawn = Math.min(LAWN_MAX, store.lawn + dt * 0.12);
       const { a, b } = flat();
-      if (b <= a) return;
-      if (store.blades.length < MAX_BLADES && Math.random() < dt / 2.5) {
+      if (b <= a || store.lawn < LAWN_MAX * 0.7) return;
+      if (store.blades.length < MAX_STEMS && Math.random() < dt / 3) {
         const x = a + Math.random() * (b - a);
-        const max = (2.5 + Math.random() * 4.5) * taper(x);
-        store.blades.push({ x, h: 0, max, lean: (Math.random() - 0.5) * 2.4, c: GRASS[(Math.random() * GRASS.length) | 0], bloom: Math.random() < 0.22 ? BLOOMS[(Math.random() * BLOOMS.length) | 0] : null });
+        const max = (6 + Math.random() * 6) * taper(x);
+        store.blades.push({ x, h: 0, max, lean: (Math.random() - 0.5) * 3, c: GRASS[(Math.random() * GRASS.length) | 0], bloom: Math.random() < 0.4 ? BLOOMS[(Math.random() * BLOOMS.length) | 0] : null });
       }
-      for (const g of store.blades) g.h = Math.min(g.max, g.h + dt * 0.35);
+      for (const g of store.blades) g.h = Math.min(g.max, g.h + dt * 0.4);
     };
 
     /** Al tocar la barra: lo acumulado salta y cae, y vuelve a acumularse poco a poco. */
@@ -230,8 +241,10 @@ export function Seasonal() {
         }
         pile.fill(0);
       } else if (season === 'primavera') {
-        for (const pt of store.petals) bits.push({ x: pt.x, y: base - 1.5, vx: (Math.random() - 0.5) * 70, vy: up(), rot: pt.rot, vr: (Math.random() - 0.5) * 9, r: pt.r, c: pt.c, kind: 'petal', life: 1 });
-        store.petals = [];
+        // El césped está plantado: se mece con una ráfaga y suelta unas briznas.
+        gust = 1;
+        const { a, b } = flat();
+        if (store.lawn > 1) for (let k = 0; k < 14; k++) bits.push({ x: a + Math.random() * (b - a), y: base - store.lawn, vx: (Math.random() - 0.5) * 60, vy: up() * 0.6, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, r: 1.6, c: LAWN[k % 3], kind: 'petal', life: 1 });
       } else if (season === 'otono') {
         for (const l of store.leaves) bits.push({ x: l.x, y: base - l.y - 1.5, vx: (Math.random() - 0.5) * 90, vy: up(), rot: l.rot, vr: (Math.random() - 0.5) * 10, r: l.r, c: l.c, kind: 'leaf', life: 1 });
         store.leaves = [];
@@ -274,37 +287,70 @@ export function Seasonal() {
         pctx.shadowColor = 'transparent';
       } else if (season === 'primavera') {
         growGrass(step);
+        gust = Math.max(0, gust - step * 0.7);
         const t = now / 1000;
+        const wind = (x: number) => Math.sin(t * 1.4 + x * 0.05) * 0.6 + gust * 2.6 * Math.sin(t * 9 + x * 0.1);
+        const lawn = store.lawn;
+        if (lawn > 0.05) {
+          // Base uniforme bajo las briznas.
+          pctx.beginPath();
+          pctx.moveTo(bar.radius, base);
+          for (let x = bar.radius; x <= bar.width - bar.radius; x += 3) pctx.lineTo(x, base - lawn * 0.5 * taper(x));
+          pctx.lineTo(bar.width - bar.radius, base);
+          pctx.closePath();
+          pctx.fillStyle = LAWN[2];
+          pctx.fill();
+          for (let c = 0; c < 3; c++) {
+            pctx.beginPath();
+            for (const f of store.tufts) {
+              if (f.c !== c) continue;
+              const h = lawn * f.k * taper(f.x);
+              if (h < 0.3) continue;
+              pctx.moveTo(f.x - 0.9, base);
+              pctx.lineTo(f.x + (f.lean + wind(f.x)) * (h / LAWN_MAX), base - h);
+              pctx.lineTo(f.x + 0.9, base);
+            }
+            pctx.fillStyle = LAWN[c];
+            pctx.fill();
+          }
+        }
         pctx.lineCap = 'round';
         for (const g of store.blades) {
           if (g.h < 0.3) continue;
-          const sway = g.lean + Math.sin(t * 1.3 + g.x * 0.2) * 0.5;
+          const sway = g.lean + wind(g.x) * 1.4;
+          const tipX = g.x + sway;
+          const tipY = base - g.h;
           pctx.beginPath();
           pctx.moveTo(g.x, base);
-          pctx.quadraticCurveTo(g.x + sway * 0.3, base - g.h * 0.6, g.x + sway, base - g.h);
+          pctx.quadraticCurveTo(g.x + sway * 0.3, base - g.h * 0.6, tipX, tipY);
           pctx.strokeStyle = g.c;
-          pctx.lineWidth = 1.3;
+          pctx.lineWidth = 1.1;
           pctx.stroke();
+          if (g.h > 4) {
+            // Un par de hojitas a media altura.
+            const mx = g.x + sway * 0.35;
+            const my = base - g.h * 0.5;
+            pctx.beginPath();
+            pctx.ellipse(mx - 1.4, my, 1.6, 0.7, -0.5, 0, Math.PI * 2);
+            pctx.ellipse(mx + 1.4, my - 1, 1.6, 0.7, 0.5, 0, Math.PI * 2);
+            pctx.fillStyle = g.c;
+            pctx.fill();
+          }
           if (g.bloom && g.h > g.max * 0.85) {
             pctx.beginPath();
-            pctx.arc(g.x + sway, base - g.h - 0.6, 1.4, 0, Math.PI * 2);
+            pctx.arc(tipX, tipY - 0.6, 1.5, 0, Math.PI * 2);
             pctx.fillStyle = g.bloom;
             pctx.fill();
           }
         }
-        for (const pt of store.petals) {
-          pctx.save();
-          pctx.translate(pt.x, base - 1.4);
-          pctx.rotate(pt.rot * 0.25);
-          pctx.beginPath();
-          pctx.ellipse(0, 0, pt.r, pt.r * 0.42, 0, 0, Math.PI * 2);
-          pctx.fillStyle = pt.c;
-          pctx.shadowColor = 'rgba(120,60,80,0.35)';
-          pctx.shadowBlur = 1.5;
-          pctx.fill();
-          pctx.restore();
-        }
       } else if (season === 'otono') {
+        // Además de las que caen a la vista, se posan hojas «de fuera»: el montón crece deprisa.
+        leafClock += step;
+        if (leafClock > 0.6) {
+          leafClock = 0;
+          const { a, b } = flat();
+          if (b > a) settleLeaf(a + Math.random() * (b - a), { r: 3 + Math.random() * 2.5, c: LEAVES[(Math.random() * LEAVES.length) | 0] } as P);
+        }
         for (const l of store.leaves) {
           pctx.save();
           pctx.translate(l.x, base - l.y - 1.6);
@@ -400,8 +446,7 @@ export function Seasonal() {
         const landed = season !== 'verano' && bar.visible && p.y >= bar.top - 1 && p.y <= bar.top + 6 && lx > flat().a && lx < flat().b;
         if (landed) {
           if (season === 'invierno') deposit(p.x);
-          else if (season === 'primavera') settlePetal(lx, p);
-          else settleLeaf(lx, p);
+          else if (season === 'otono') settleLeaf(lx, p); // en primavera, los pétalos se pierden en el césped
           Object.assign(p, spawn(false));
           continue;
         }

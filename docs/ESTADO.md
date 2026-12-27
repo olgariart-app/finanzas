@@ -22,6 +22,7 @@
 | — | Ordenar subcategorías arrastrando; «Volver a próximos pagos» en los fijos confirmados | 0.15.3 | Hecho |
 | — | Decoración de invierno: gorros de Papá Noel en 3D | 0.15.4 | Hecho |
 | — | Decoraciones 3D de las cuatro estaciones, acumulación en la barra, tocar la barra y fechas especiales | 0.16.0 | Hecho |
+| — | Ramas 2D con viento, césped en primavera, sin mariquita, sandía del derecho, otoño más rápido | 0.16.1 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -165,6 +166,17 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.16.1
+
+- Las ramas de primavera (cerezo) y otoño (hojas) son ahora un dibujo plano 2D, ligeramente
+  animado como si hiciera viento: la rama se balancea y cada flor u hoja se mece a su ritmo (se
+  quedan quietas con «reducir movimiento»). Fuente: tools/ramas.py.
+- Primavera en la barra: primero crece una base uniforme de césped verde y después asoman unos
+  tallos con hojitas y alguna florecilla. Al tocar la barra, el césped se mece con una ráfaga.
+- Fuera la mariquita del botón +: el botón no lleva adorno en ninguna época.
+- La sandía de verano, del derecho (corteza abajo).
+- Otoño: las hojas se acumulan en la barra bastante más rápido.
 
 ## Cambios de la 0.16.0
 
