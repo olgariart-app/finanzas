@@ -28,18 +28,6 @@ export const seasonOf = (d: Date): Season => {
   return m === 11 || m <= 1 ? 'invierno' : m <= 4 ? 'primavera' : m <= 7 ? 'verano' : 'otono';
 };
 
-/** Fechas especiales con decoración propia (solo con la época automática). */
-export type Special = 'sanvalentin' | 'santjordi' | 'halloween' | 'anonuevo';
-export const specialOf = (d: Date): Special | null => {
-  const m = d.getMonth() + 1;
-  const day = d.getDate();
-  if (m === 2 && day >= 12 && day <= 14) return 'sanvalentin';
-  if (m === 4 && day >= 21 && day <= 23) return 'santjordi';
-  if (m === 10 && day >= 25) return 'halloween';
-  if ((m === 12 && day === 31) || (m === 1 && day === 1)) return 'anonuevo';
-  return null;
-};
-
 const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', seasonal: 'finanzas.temporada', decorations: 'finanzas.adornos' } as const;
 
 /**

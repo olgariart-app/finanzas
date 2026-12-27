@@ -24,6 +24,7 @@
 | — | Decoraciones 3D de las cuatro estaciones, acumulación en la barra, tocar la barra y fechas especiales | 0.16.0 | Hecho |
 | — | Ramas 2D con viento, césped en primavera, sin mariquita, sandía del derecho, otoño más rápido | 0.16.1 | Hecho |
 | — | Cerezo y arce realistas, otoño en fundido, brotes nuevos, interruptor de adornos | 0.16.2 | Hecho |
+| — | Ramas como árbol, hojas de otoño en el borde, sin días especiales, Apariencia sin textos explicativos | 0.16.3 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -167,6 +168,20 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.16.3
+
+- Primavera y otoño: además de la rama principal, otra más pequeña por encima; de las dos salen
+  ramitas, y de estas otras más finas, con flores (primavera) u hojas (otoño) en las puntas.
+  Las hojas de otoño van más separadas, repartidas por las ramitas.
+- Otoño en la barra: las hojas se apoyan en la altura real del montón y la primera capa queda en
+  el mismo borde de la barra. Antes, al llenarse, se quitaban las de abajo y las de encima
+  quedaban flotando; ahora el montón simplemente deja de crecer.
+- Quitados los días especiales (San Valentín, Sant Jordi, Halloween y Año Nuevo), con sus
+  imágenes.
+- Apariencia e idioma, en los tres idiomas: sin textos explicativos (la nota del color de acento,
+  las descripciones de los interruptores, la nota de las animaciones) y las épocas solo con su
+  nombre («Invierno» en vez de «Invierno: nieve»).
 
 ## Cambios de la 0.16.2
 

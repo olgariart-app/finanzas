@@ -7,27 +7,25 @@
 //   unos tallos con alguna florecilla (0.16.1);
 //   verano: destellos cálidos que suben y una ola suave sobre la barra; otoño: hojas que se
 //   amontonan en la barra, deprisa (0.16.1);
-// - en Sant Jordi los pétalos son rojos;
 // - al tocar la barra, lo acumulado salta y cae (la nieve se desprende, las hojas salen volando,
 //   la ola salpica, el césped se mece con una ráfaga) y vuelve a acumularse poco a poco (0.16).
 // Se apaga sola con «reducir movimiento», se pausa con la app en segundo plano y va a ~30 fps.
 // Nada se guarda: lo acumulado empieza de cero al abrir la app.
 import { useEffect, useRef } from 'react';
-import { seasonOf, specialOf, type Season } from '../../platform/preferences';
+import { seasonOf, type Season } from '../../platform/preferences';
 import { usePreferences } from '../i18n';
 
 type P = { x: number; y: number; r: number; vy: number; vx: number; phase: number; rot: number; vr: number; a: number; c: string };
 
 const COUNT: Record<Season, number> = { invierno: 22, primavera: 10, verano: 12, otono: 12 };
 const PETALS = ['#f6b3c6', '#f9c9d6', '#f3a6bd'];
-const ROSE_PETALS = ['#c8102e', '#e0233f', '#a50d24']; // Sant Jordi
 const LEAVES = ['#e0a050', '#c96b3c', '#d9b35a', '#b5793a'];
 const PILE_MAX = 6; // px de nieve como mucho
 const PILE_H = 64; // alto del lienzo sobre la barra (deja sitio a lo que salta al tocarla)
 const MAX_LEAVES = 70;
 const LAWN_MAX = 4; // px de césped
 const MAX_STEMS = 18;
-const LEAF_MAX = 7; // px de alto del montón de hojas
+const LEAF_MAX = 4.5; // px de alto del montón de hojas
 const GRASS = ['#6fae5a', '#86bf63', '#5c9b4e'];
 const LAWN = ['#7cc35a', '#93d06a', '#68b24c'];
 const BLOOMS = ['#ffffff', '#ffe27a', '#fff3b0'];
@@ -54,8 +52,6 @@ export function Seasonal() {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const season: Season | null = seasonal === 'off' ? null : seasonal === 'auto' ? seasonOf(new Date()) : seasonal;
-  // Las fechas especiales (Halloween, Sant Jordi…) solo con la época automática.
-  const special = seasonal === 'auto' ? specialOf(new Date()) : null;
 
   // La época activa se marca en <html> para las decoraciones de CSS (gorro, acebo, sandía…).
   // Se ven aunque esté activado «reducir movimiento». Se pueden quitar en Apariencia dejando
@@ -64,13 +60,10 @@ export function Seasonal() {
     const root = document.documentElement;
     if (season && decorations) root.dataset.season = season;
     else delete root.dataset.season;
-    if (special && decorations) root.dataset.special = special;
-    else delete root.dataset.special;
     return () => {
       delete root.dataset.season;
-      delete root.dataset.special;
     };
-  }, [season, special, decorations]);
+  }, [season, decorations]);
 
   useEffect(() => {
     const cb = back.current;
@@ -142,7 +135,7 @@ export function Seasonal() {
         rot: Math.random() * Math.PI * 2,
         vr: (Math.random() - 0.5) * 1.2,
         a: season === 'invierno' ? 0.55 + Math.random() * 0.35 : season === 'verano' ? 0.3 + Math.random() * 0.3 : 0.45 + Math.random() * 0.25,
-        c: season === 'primavera' ? (special === 'santjordi' ? ROSE_PETALS : PETALS)[(Math.random() * 3) | 0] : season === 'otono' ? LEAVES[(Math.random() * LEAVES.length) | 0] : '#ffffff',
+        c: season === 'primavera' ? PETALS[(Math.random() * PETALS.length) | 0] : season === 'otono' ? LEAVES[(Math.random() * LEAVES.length) | 0] : '#ffffff',
       };
     };
     const ps: P[] = Array.from({ length: n }, () => spawn(true));
@@ -209,14 +202,29 @@ export function Seasonal() {
       }
     };
 
+    /** Altura del montón de hojas por columnas de 2 px: cada hoja se apoya en lo que tiene justo
+     *  debajo (la primera capa, en el mismo borde de la barra), nunca en el aire. */
+    const leafBed = () => {
+      const cols = Math.max(1, Math.round(bar.width / 2));
+      if (!store.pile || store.pile.length !== cols) store.pile = new Float32Array(cols);
+      return store.pile;
+    };
     const settleLeaf = (x: number, p: P, fromAbove = true) => {
-      // Se apoya sobre las hojas que ya hay debajo: el montón crece poco a poco.
-      let under = 0;
-      for (const l of store.leaves) if (Math.abs(l.x - x) < l.r * 1.6) under = Math.max(under, l.y + 1.6);
-      const y = Math.min(LEAF_MAX * taper(x), under);
+      // Con el montón lleno ya no se añaden más (antes se quitaban las de abajo y las de encima
+      // se quedaban flotando).
+      if (store.leaves.length >= MAX_LEAVES) return;
+      const bed = leafBed();
+      const c = Math.round(x / 2);
+      const at = (i: number) => bed[Math.max(0, Math.min(bed.length - 1, i))];
+      const y = Math.min(LEAF_MAX * taper(x), (at(c - 1) + at(c) + at(c + 1)) / 3);
       // Aparece en fundido (a: opacidad): las que llegan de fuera empiezan invisibles.
-      store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.9 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c, a: fromAbove ? 0.5 : 0 });
-      if (store.leaves.length > MAX_LEAVES) store.leaves.shift();
+      store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.7 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c, a: fromAbove ? 0.5 : 0 });
+      const span = Math.max(1, Math.round(p.r * 0.6));
+      for (let k = -span; k <= span; k++) {
+        const i = c + k;
+        if (i < 0 || i >= bed.length) continue;
+        bed[i] = Math.min(LEAF_MAX * taper(i * 2), Math.max(bed[i], y + 0.9 * (1 - Math.abs(k) / (span + 1))));
+      }
     };
     /** Primero una base de césped uniforme; cuando ya cubre, asoman tallos con alguna flor. */
     const growGrass = (dt: number) => {
@@ -250,6 +258,7 @@ export function Seasonal() {
       } else if (season === 'otono') {
         for (const l of store.leaves) bits.push({ x: l.x, y: base - l.y - 1.5, vx: (Math.random() - 0.5) * 90, vy: up(), rot: l.rot, vr: (Math.random() - 0.5) * 10, r: l.r, c: l.c, kind: 'leaf', life: 1 });
         store.leaves = [];
+        store.pile?.fill(0);
       } else if (season === 'verano' && store.wave > 0.2) {
         const { a, b } = flat();
         for (let k = 0; k < 26; k++) bits.push({ x: a + Math.random() * (b - a), y: base - 3, vx: (Math.random() - 0.5) * 40, vy: -(50 + Math.random() * 80), rot: 0, vr: 0, r: 0.8 + Math.random() * 1.2, c: 'rgba(120,214,222,0.9)', kind: 'dot', life: 1 });
@@ -494,7 +503,7 @@ export function Seasonal() {
       ctx.clearRect(0, 0, cb.width, cb.height);
       pctx.clearRect(0, 0, cf.width, cf.height);
     };
-  }, [season, special, resolvedTheme]);
+  }, [season, resolvedTheme]);
 
   if (!season) return null;
   return (

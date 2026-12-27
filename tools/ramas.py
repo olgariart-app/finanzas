@@ -1,4 +1,4 @@
-"""Generador de las ramas 2D de primavera y otoño (0.16.2).
+"""Generador de las ramas 2D de primavera y otoño (0.16.3).
 
 Dibujo plano en SVG, con animación interna suave (viento): la rama entera se balancea un poco y
 cada flor u hoja se mece con su propio ritmo. Con «reducir movimiento» se queda quieta.
@@ -11,7 +11,7 @@ Uso: python3 tools/ramas.py  → escribe src/assets/deco/rama_primavera.svg y ra
 import math
 import random
 
-W, H = 300, 122
+W, H = 300, 150
 TOP = 10  # margen arriba para el balanceo
 
 
@@ -54,17 +54,47 @@ def frame(css, body):
             f'<style>{style}</style>{body[0]}<g transform="translate(0 {TOP})"><g class="b">{body[1]}</g></g></svg>')
 
 
-def wood(rnd, main, twig_specs, color, w0=10):
-    paths = [tapered(main, w0, 1.4, rnd)]
-    twigs = []
-    for t, dx, dy, L in twig_specs:
-        x, y = at(main, t)
-        pts = [(x, y), (x + dx * L * 0.5, y + dy * L * 0.5 + rnd.uniform(-2, 2)), (x + dx * L, y + dy * L * 0.8 + rnd.uniform(-3, 3))]
-        tw = spline(pts, 16)
-        paths.append(tapered(tw, 2.6 * (1 - t * 0.5), 0.6, rnd))
-        twigs.append(tw)
-    g = f'<g fill="{color}">' + ''.join(f'<path d="{p}"/>' for p in paths) + '</g>'
-    return g, twigs
+def tree(rnd, color):
+    """Dos ramas que entran por la derecha (una principal y otra más pequeña por encima) con
+    ramitas y, en estas, ramitas más finas. Devuelve el dibujo de la madera y los sitios para
+    flores u hojas: (x, y, peso), donde las puntas pesan más que los nudos."""
+    main = spline([(W + 8, 44), (262, 48), (222, 55), (180, 64), (136, 75), (92, 85), (50, 93), (14, 98)])
+    upper = spline([(W + 8, 8), (270, 10), (238, 16), (206, 26), (176, 30), (150, 30)])
+    shapes = [(main, 10, 1.4), (upper, 5.5, 1.0)]
+    spots = []
+
+    def twig(line, t, side, L, w):
+        (x, y) = at(line, t); (x2, y2) = at(line, min(1, t + 0.02))
+        down = side < 0  # la rama avanza hacia la izquierda: girar en negativo la lleva hacia abajo
+        ang = math.atan2(y2 - y, x2 - x) + side * math.radians(rnd.uniform(22, 38) if down else rnd.uniform(35, 60))
+        if down:
+            L *= 0.7
+        pts = [(x, y)]
+        for k in (1, 2, 3):
+            ang += side * math.radians(rnd.uniform(-6, 8))
+            nx, ny = pts[-1][0] + math.cos(ang) * L / 3, pts[-1][1] + math.sin(ang) * L / 3
+            ny = min(ny, H - TOP - 16)  # nada se sale por abajo
+            pts.append((nx, max(ny, 4)))
+        tw = spline(pts, 10)
+        shapes.append((tw, w, 0.5))
+        return tw
+
+    for line, n, L0, w0 in ((main, 7, 42, 2.8), (upper, 4, 27, 2.0)):
+        for i in range(n):
+            t = 0.1 + 0.85 * i / n + rnd.uniform(-0.03, 0.03)
+            side = 1 if i % 2 else -1
+            tw = twig(line, t, side, L0 * rnd.uniform(0.75, 1.1), w0 * (1 - t * 0.45))
+            spots.append((*tw[-1], 1.0))
+            spots.append((*at(tw, 0.55), 0.6))
+            # ramita más fina que sale de la ramita
+            if rnd.random() < 0.8:
+                st = twig(tw, rnd.uniform(0.35, 0.6), -side, L0 * rnd.uniform(0.35, 0.5), w0 * 0.45)
+                spots.append((*st[-1], 0.9))
+        spots += [(*at(line, f), 0.5) for f in (0.03, 0.97)]
+        # nudos a lo largo de la rama (flores u hojas sueltas)
+        spots += [(*at(line, 0.06 + 0.9 * k / 9), 0.4) for k in range(10)]
+    g = f'<g fill="{color}">' + ''.join(f'<path d="{tapered(l, a, b, rnd)}"/>' for l, a, b in shapes) + '</g>'
+    return g, spots
 
 
 # ---------------------------------------------------------------- primavera
@@ -73,10 +103,7 @@ PETAL = 'M0,0 C-0.5,-0.18 -0.6,-0.72 -0.26,-1 Q-0.12,-1.06 0,-0.9 Q0.12,-1.06 0.
 
 def spring():
     rnd = random.Random(21)
-    main = spline([(W + 8, 14), (262, 18), (222, 26), (180, 38), (136, 52), (92, 64), (50, 74), (14, 80)])
-    specs = [(0.1, -0.5, -1, 22), (0.22, -0.7, 1, 26), (0.34, -0.6, -1, 30), (0.46, -0.7, 1, 28), (0.58, -0.5, -1, 26),
-             (0.7, -0.8, 1, 24), (0.82, -0.6, -1, 20), (0.92, -0.7, 1, 16)]
-    g, twigs = wood(rnd, main, specs, '#4b3530')
+    g, spots = tree(rnd, '#4b3530')
     defs = ['<defs>']
     tones = [('#ffffff', '#f7c6d4', '#e98aa6'), ('#fff7f9', '#f9d2de', '#ee9db4'), ('#ffffff', '#fbdbe5', '#f2a9bf'), ('#fdeef3', '#f4b3c7', '#df7697')]
     for i, (a, b, c) in enumerate(tones):
@@ -105,21 +132,20 @@ def spring():
                 '<path d="M0,0 L0,-0.95" stroke="#6f8f3f" stroke-width=".06"/></g>')
 
     items = []
-    # Racimos a lo largo de la rama principal y en las ramitas.
-    spots = [(at(main, 0.02 + 0.96 * k / 17), 1.0) for k in range(18)]
-    for tw in twigs:
-        spots += [(at(tw, f), 0.85) for f in (0.45, 0.75, 1.0)]
-    for (x, y), s in spots:
-        n = rnd.choice([2, 3, 3, 4])
+    # Racimos en las puntas de las ramitas; en los nudos, alguna flor suelta. Deja ver la madera.
+    for x, y, wgt in spots:
+        if wgt < 0.5 and rnd.random() < 0.3:
+            continue
+        n = rnd.choice([3, 3, 4]) if wgt >= 0.9 else rnd.choice([1, 2, 2])
         for j in range(n):
-            ox, oy = rnd.uniform(-8, 8) * s, rnd.uniform(-7, 6) * s
-            r = rnd.uniform(6.2, 8.6) * s
+            ox, oy = rnd.uniform(-6, 6), rnd.uniform(-6, 5)
+            r = rnd.uniform(5.8, 8.2) * (1 if wgt >= 0.9 else 0.9)
             tilt = (rnd.uniform(0, 360), rnd.uniform(0.6, 1.0))
             items.append((rnd.random(), flower(x + ox, y + oy, r, rnd.randrange(len(tones)), rnd.uniform(0, 72), tilt, -rnd.uniform(0, 3.4))))
-        if rnd.random() < 0.55:
-            items.append((rnd.random(), bud(x + rnd.uniform(-9, 9), y + rnd.uniform(-9, -4), rnd.uniform(3, 4.2), rnd.uniform(-40, 40), -rnd.uniform(0, 3.4))))
-        if rnd.random() < 0.3:
-            items.append((rnd.random() * 0.3, leafling(x + rnd.uniform(-6, 6), y + rnd.uniform(-4, 4), rnd.uniform(4, 6), rnd.uniform(-70, 70))))
+        if rnd.random() < 0.5:
+            items.append((rnd.random(), bud(x + rnd.uniform(-8, 8), y + rnd.uniform(-8, -3), rnd.uniform(3, 4.2), rnd.uniform(-40, 40), -rnd.uniform(0, 3.4))))
+        if rnd.random() < 0.35:
+            items.append((rnd.random() * 0.3, leafling(x + rnd.uniform(-5, 5), y + rnd.uniform(-4, 4), rnd.uniform(4, 6), rnd.uniform(-70, 70))))
     items.sort()
     return frame([], (''.join(defs), g + ''.join(i for _, i in items)))
 
@@ -144,10 +170,7 @@ def maple_path():
 
 def autumn():
     rnd = random.Random(33)
-    main = spline([(W + 8, 10), (264, 14), (226, 22), (190, 32), (150, 42), (112, 52), (74, 60), (40, 66), (12, 70)])
-    specs = [(0.12, -0.4, 1, 22), (0.24, -0.6, -1, 18), (0.36, -0.3, 1, 24), (0.5, -0.7, 1, 20), (0.62, -0.4, -1, 16),
-             (0.74, -0.5, 1, 18), (0.86, -0.6, 1, 14)]
-    g, twigs = wood(rnd, main, specs, '#4f3328', 6.5)
+    g, spots = tree(rnd, '#4f3328')
     grads = [('#c3241a', '#f06a2a'), ('#e5511f', '#f9b03a'), ('#f08a24', '#fbd45a'), ('#b51d18', '#e8492a'), ('#e86a23', '#f7c046'), ('#d23a1d', '#f39233')]
     defs = ['<defs>', f'<path id="mp" d="{maple_path()}"/>']
     for i, (a, b) in enumerate(grads):
@@ -163,13 +186,14 @@ def autumn():
                 f'<g transform="translate(0 {s * 0.35:.1f}) rotate(180) scale({s:.1f})" opacity="{op:.2f}"><use xlink:href="#mp" href="#mp" fill="url(#m{k})"/>{veins}</g></g></g>')
 
     items = []
-    spots = [(at(main, 0.04 + 0.92 * k / 17), 1.0) for k in range(18)]
-    for tw in twigs:
-        spots += [(at(tw, f), 0.9) for f in (0.5, 1.0)]
-    for (x, y), sc in spots:
-        for j in range(rnd.choice([2, 2, 3])):
-            s = rnd.uniform(9.5, 14.5) * sc
-            items.append((rnd.random(), leaf(x + rnd.uniform(-6, 6), y + rnd.uniform(-2, 3), s, rnd.uniform(-60, 60), -rnd.uniform(0, 3.4))))
+    # Hojas sueltas y separadas: una en cada punta y en algunos nudos, colgando de su rabillo.
+    for x, y, wgt in spots:
+        if wgt < 0.9 and rnd.random() < (0.55 if wgt < 0.5 else 0.35):
+            continue
+        s = rnd.uniform(9, 13) * (1 if wgt >= 0.9 else 0.85)
+        items.append((rnd.random(), leaf(x, y, s, rnd.uniform(-55, 55), -rnd.uniform(0, 3.4))))
+        if wgt >= 0.9 and rnd.random() < 0.4:
+            items.append((rnd.random(), leaf(x + rnd.uniform(-7, 7), y + rnd.uniform(-2, 4), s * 0.8, rnd.uniform(-70, 70), -rnd.uniform(0, 3.4))))
     items.sort()
     return frame([], (''.join(defs), g + ''.join(i for _, i in items)))
 

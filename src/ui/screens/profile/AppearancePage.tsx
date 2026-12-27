@@ -37,14 +37,12 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
-        <p className="note ambient-note">{t('profile.accentAuto')}</p>
       </div>
       <div className="card seasonal-card">
         <button className="switch-row" role="switch" aria-checked={prefs.seasonal !== 'off'} onClick={() => prefs.setSeasonal(prefs.seasonal === 'off' ? 'auto' : 'off')}>
           <Icon name="sparkles" size={20} />
           <span>
             <b>{t('seasonal.title')}</b>
-            <small>{t('seasonal.hint')}</small>
           </span>
           <i className="switch" data-on={prefs.seasonal !== 'off'} />
         </button>
@@ -61,11 +59,9 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
               <Icon name="gift" size={20} />
               <span>
                 <b>{t('seasonal.decor')}</b>
-                <small>{t('seasonal.decorHint')}</small>
               </span>
               <i className="switch" data-on={prefs.decorations} />
             </button>
-            <p className="note">{t('seasonal.note')}</p>
           </>
         )}
       </div>
