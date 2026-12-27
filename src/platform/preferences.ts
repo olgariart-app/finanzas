@@ -40,7 +40,7 @@ export const specialOf = (d: Date): Special | null => {
   return null;
 };
 
-const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', seasonal: 'finanzas.temporada' } as const;
+const KEYS = { theme: 'finanzas.tema', language: 'finanzas.idioma', ambient: 'finanzas.fondo', seasonal: 'finanzas.temporada', decorations: 'finanzas.adornos' } as const;
 
 /**
  * «Borrar todo»: quita todas las preferencias de la app guardadas en este dispositivo (tema,
@@ -90,6 +90,9 @@ export const readSeasonal = (): SeasonalSetting => {
   return v === 'off' || v === 'auto' || (SEASONS as readonly string[]).includes(v ?? '') ? (v as SeasonalSetting) : 'auto';
 };
 export const saveSeasonal = (s: SeasonalSetting) => write(KEYS.seasonal, s);
+/** Adornos de temporada (gorro, ramas…) en las tarjetas: se pueden quitar dejando las animaciones. */
+export const readDecorations = (): boolean => read(KEYS.decorations) !== 'off';
+export const saveDecorations = (on: boolean) => write(KEYS.decorations, on ? 'on' : 'off');
 /** El sistema está en modo oscuro (para el tema automático). */
 export const systemPrefersDark = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
 /** Avisa cuando el sistema cambia entre claro y oscuro. Devuelve cómo dejar de escuchar. */

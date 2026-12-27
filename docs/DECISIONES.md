@@ -474,3 +474,10 @@ dentro del archivo: así el adorno sigue siendo un `::after` sin tocar los compo
 se mueve. La propia imagen respeta `prefers-reduced-motion`. El césped de la barra usa briznas
 fijas por ancho (semilla determinista) que crecen juntas hasta una base uniforme antes de que
 aparezcan los tallos.
+
+## 68. Adornos opcionales (0.16.2)
+
+Los adornos dependen solo de `data-season` / `data-special` en `<html>`, así que el interruptor
+«Adornos» no marca la época en `<html>` cuando está apagado; las animaciones (lienzos) no miran
+esos atributos y siguen igual. La preferencia es local (`finanzas.adornos`, por defecto activa),
+como el resto de preferencias de apariencia.

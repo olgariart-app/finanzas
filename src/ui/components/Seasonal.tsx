@@ -32,7 +32,7 @@ const GRASS = ['#6fae5a', '#86bf63', '#5c9b4e'];
 const LAWN = ['#7cc35a', '#93d06a', '#68b24c'];
 const BLOOMS = ['#ffffff', '#ffe27a', '#fff3b0'];
 
-type Rest = { x: number; y: number; rot: number; r: number; c: string };
+type Rest = { x: number; y: number; rot: number; r: number; c: string; a: number };
 type Blade = { x: number; h: number; max: number; lean: number; c: string; bloom: string | null };
 type Tuft = { x: number; k: number; lean: number; c: number };
 type Bit = { x: number; y: number; vx: number; vy: number; rot: number; vr: number; r: number; c: string; kind: 'dot' | 'petal' | 'leaf'; life: number };
@@ -50,7 +50,7 @@ const store: { season: Season | null; pile: Float32Array | null; petals: Rest[];
 };
 
 export function Seasonal() {
-  const { seasonal, resolvedTheme } = usePreferences();
+  const { seasonal, resolvedTheme, decorations } = usePreferences();
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   const season: Season | null = seasonal === 'off' ? null : seasonal === 'auto' ? seasonOf(new Date()) : seasonal;
@@ -58,18 +58,19 @@ export function Seasonal() {
   const special = seasonal === 'auto' ? specialOf(new Date()) : null;
 
   // La época activa se marca en <html> para las decoraciones de CSS (gorro, acebo, sandía…).
-  // Son quietas, así que se ven aunque esté activado «reducir movimiento».
+  // Se ven aunque esté activado «reducir movimiento». Se pueden quitar en Apariencia dejando
+  // las animaciones (0.16.2).
   useEffect(() => {
     const root = document.documentElement;
-    if (season) root.dataset.season = season;
+    if (season && decorations) root.dataset.season = season;
     else delete root.dataset.season;
-    if (special) root.dataset.special = special;
+    if (special && decorations) root.dataset.special = special;
     else delete root.dataset.special;
     return () => {
       delete root.dataset.season;
       delete root.dataset.special;
     };
-  }, [season, special]);
+  }, [season, special, decorations]);
 
   useEffect(() => {
     const cb = back.current;
@@ -208,12 +209,13 @@ export function Seasonal() {
       }
     };
 
-    const settleLeaf = (x: number, p: P) => {
+    const settleLeaf = (x: number, p: P, fromAbove = true) => {
       // Se apoya sobre las hojas que ya hay debajo: el montón crece poco a poco.
       let under = 0;
       for (const l of store.leaves) if (Math.abs(l.x - x) < l.r * 1.6) under = Math.max(under, l.y + 1.6);
       const y = Math.min(LEAF_MAX * taper(x), under);
-      store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.9 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c });
+      // Aparece en fundido (a: opacidad): las que llegan de fuera empiezan invisibles.
+      store.leaves.push({ x, y, rot: (Math.random() - 0.5) * 0.9 + (Math.random() < 0.5 ? 0 : Math.PI), r: p.r, c: p.c, a: fromAbove ? 0.5 : 0 });
       if (store.leaves.length > MAX_LEAVES) store.leaves.shift();
     };
     /** Primero una base de césped uniforme; cuando ya cubre, asoman tallos con alguna flor. */
@@ -326,33 +328,47 @@ export function Seasonal() {
           pctx.strokeStyle = g.c;
           pctx.lineWidth = 1.1;
           pctx.stroke();
-          if (g.h > 4) {
-            // Un par de hojitas a media altura.
-            const mx = g.x + sway * 0.35;
-            const my = base - g.h * 0.5;
+          // Hojitas alternas a lo largo del tallo, apuntando hacia arriba (no en cruz).
+          const leaves = g.h > 8 ? 3 : g.h > 4.5 ? 2 : g.h > 2.5 ? 1 : 0;
+          for (let k = 0; k < leaves; k++) {
+            const f = 0.3 + k * 0.22;
+            const lx = g.x + sway * f * f;
+            const ly = base - g.h * f;
+            const side = (k + (g.x | 0)) % 2 ? 1 : -1;
             pctx.beginPath();
-            pctx.ellipse(mx - 1.4, my, 1.6, 0.7, -0.5, 0, Math.PI * 2);
-            pctx.ellipse(mx + 1.4, my - 1, 1.6, 0.7, 0.5, 0, Math.PI * 2);
+            pctx.moveTo(lx, ly);
+            pctx.quadraticCurveTo(lx + side * 2.6, ly - 0.2, lx + side * 3.4, ly - 2.4);
+            pctx.quadraticCurveTo(lx + side * 1.2, ly - 1.6, lx, ly);
             pctx.fillStyle = g.c;
             pctx.fill();
           }
           if (g.bloom && g.h > g.max * 0.85) {
             pctx.beginPath();
-            pctx.arc(tipX, tipY - 0.6, 1.5, 0, Math.PI * 2);
-            pctx.fillStyle = g.bloom;
+            // Florecilla: cuatro pétalos diminutos y el centro amarillo.
+            for (let k = 0; k < 4; k++) {
+              pctx.beginPath();
+              pctx.arc(tipX + Math.cos(k * 1.57 + 0.4) * 1.05, tipY - 0.8 + Math.sin(k * 1.57 + 0.4) * 1.05, 0.95, 0, Math.PI * 2);
+              pctx.fillStyle = g.bloom;
+              pctx.fill();
+            }
+            pctx.beginPath();
+            pctx.arc(tipX, tipY - 0.8, 0.6, 0, Math.PI * 2);
+            pctx.fillStyle = '#f2b632';
             pctx.fill();
           }
         }
       } else if (season === 'otono') {
         // Además de las que caen a la vista, se posan hojas «de fuera»: el montón crece deprisa.
         leafClock += step;
-        if (leafClock > 0.6) {
+        if (leafClock > 0.95) {
           leafClock = 0;
           const { a, b } = flat();
-          if (b > a) settleLeaf(a + Math.random() * (b - a), { r: 3 + Math.random() * 2.5, c: LEAVES[(Math.random() * LEAVES.length) | 0] } as P);
+          if (b > a) settleLeaf(a + Math.random() * (b - a), { r: 3 + Math.random() * 2.5, c: LEAVES[(Math.random() * LEAVES.length) | 0] } as P, false);
         }
         for (const l of store.leaves) {
+          l.a = Math.min(1, l.a + step / 1.4);
           pctx.save();
+          pctx.globalAlpha = l.a;
           pctx.translate(l.x, base - l.y - 1.6);
           pctx.rotate(l.rot);
           pctx.scale(1, 0.62);

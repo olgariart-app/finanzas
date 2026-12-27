@@ -690,6 +690,8 @@ export const catalan: Translations = {
     'seasonal.title': 'Animacions de temporada',
     'seasonal.hint': 'Decoració i detalls segons l’època de l’any',
     'seasonal.which': 'Època',
+    'seasonal.decor': 'Adorns',
+    'seasonal.decorHint': 'Barret, branques i altres a Inici, Objectius i Perfil. Si els treus, les animacions continuen.',
     'seasonal.auto': 'Segons la data (ara: {season})',
     'seasonal.note': 'Un adorn a Inici, Objectius i Perfil, i alguna cosa que s’acumula a la barra de pestanyes: toca-la i caurà. Amb «Segons la data», també dates especials. L’animació s’apaga sola si tens activat «reduir el moviment».',
     'season.invierno': 'Hivern: neu',

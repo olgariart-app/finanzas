@@ -1,16 +1,21 @@
-"""Generador de las ramas 2D de primavera y otoño (0.16.1).
+"""Generador de las ramas 2D de primavera y otoño (0.16.2).
 
-Dibujo plano en SVG con animación interna suave (viento): la rama entera se balancea un poco y
+Dibujo plano en SVG, con animación interna suave (viento): la rama entera se balancea un poco y
 cada flor u hoja se mece con su propio ritmo. Con «reducir movimiento» se queda quieta.
+- Primavera: rama de cerezo en flor tupida; flores de cinco pétalos con la muesca en la punta,
+  degradado de blanco a rosa, centro rosado y estambres; capullos y hojitas tiernas.
+- Otoño: rama de arce con hojas palmeadas de cinco lóbulos en rojos, naranjas y amarillos, con
+  nervios y un poco de transparencia (aire de acuarela).
 Uso: python3 tools/ramas.py  → escribe src/assets/deco/rama_primavera.svg y rama_otono.svg
 """
 import math
 import random
 
-W, H = 300, 122  # 10 px de margen arriba para el balanceo
+W, H = 300, 122
+TOP = 10  # margen arriba para el balanceo
 
 
-def spline(pts, n=60):
+def spline(pts, n=40):
     out = []
     for i in range(len(pts) - 1):
         p0 = pts[max(i - 1, 0)]; p1 = pts[i]; p2 = pts[i + 1]; p3 = pts[min(i + 2, len(pts) - 1)]
@@ -21,8 +26,7 @@ def spline(pts, n=60):
     return out
 
 
-def tapered(line, w0, w1):
-    """Polígono de un trazo que se estrecha de w0 a w1."""
+def tapered(line, w0, w1, rnd=None):
     left, right = [], []
     n = len(line)
     for i, (x, y) in enumerate(line):
@@ -30,71 +34,146 @@ def tapered(line, w0, w1):
         dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy) or 1
         nx, ny = -dy / L, dx / L
         w = (w0 + (w1 - w0) * i / (n - 1)) / 2
-        left.append((x + nx * w, y + ny * w)); right.append((x - nx * w, y - ny * w))
+        j = (rnd.uniform(-0.12, 0.12) * w) if rnd else 0  # corteza algo irregular
+        left.append((x + nx * (w + j), y + ny * (w + j))); right.append((x - nx * (w - j), y - ny * (w - j)))
     pts = left + right[::-1]
     return 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in pts) + 'Z'
 
 
-def build(kind, seed):
-    rnd = random.Random(seed)
-    main = spline([(W + 6, 16), (250, 20), (196, 32), (140, 48), (86, 62), (40, 72), (10, 76)])
-    wood = '#4a3833' if kind == 'primavera' else '#4e3a30'
-    paths = [tapered(main, 11, 1.6)]
-    twigs = []
-    for t, up in [(0.16, -1), (0.3, 1), (0.44, -1), (0.58, 1), (0.72, -1), (0.86, 1)]:
-        x, y = main[int(t * (len(main) - 1))]
-        L = 26 + rnd.random() * 16
-        pts = [(x, y), (x - L * 0.45, y + up * L * 0.45), (x - L * 0.95, y + up * L * 0.55 - 4 * up)]
-        tw = spline(pts, 20)
-        paths.append(tapered(tw, 3.2, 0.8))
-        twigs.append(tw)
-    # Puntos donde van flores u hojas: a lo largo de la rama y en las puntas de las ramitas.
-    spots = []
-    for k in range(15):
-        x, y = main[int((0.03 + 0.95 * k / 14) * (len(main) - 1))]
-        spots.append((x + rnd.uniform(-4, 4), y + rnd.choice([-1, 1]) * rnd.uniform(4, 8)))
-    for tw in twigs:
-        for f in (0.55, 0.8, 1.0):
-            x, y = tw[int(f * (len(tw) - 1))]
-            spots.append((x + rnd.uniform(-3, 3), y + rnd.uniform(-3, 3)))
+def at(line, t):
+    return line[int(max(0, min(1, t)) * (len(line) - 1))]
 
-    css = ['@keyframes sway{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.6deg)}}',
-           '@keyframes flut{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}',
-           f'.b{{transform-origin:{W}px 16px;animation:sway 5.5s ease-in-out infinite}}',
-           '.f{transform-box:fill-box;animation:flut 3.2s ease-in-out infinite}',
-           '@media (prefers-reduced-motion:reduce){.b,.f{animation:none}}']
-    body = [f'<g fill="{wood}">' + ''.join(f'<path d="{p}"/>' for p in paths) + '</g>']
+
+def frame(css, body):
+    style = ''.join(css + ['@keyframes sway{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.6deg)}}',
+                           '@keyframes flut{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}',
+                           f'.b{{transform-origin:{W}px 16px;animation:sway 5.5s ease-in-out infinite}}',
+                           '.f{transform-box:fill-box;animation:flut 3.4s ease-in-out infinite}',
+                           '@media (prefers-reduced-motion:reduce){.b,.f{animation:none}}'])
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}">'
+            f'<style>{style}</style>{body[0]}<g transform="translate(0 {TOP})"><g class="b">{body[1]}</g></g></svg>')
+
+
+def wood(rnd, main, twig_specs, color, w0=10):
+    paths = [tapered(main, w0, 1.4, rnd)]
+    twigs = []
+    for t, dx, dy, L in twig_specs:
+        x, y = at(main, t)
+        pts = [(x, y), (x + dx * L * 0.5, y + dy * L * 0.5 + rnd.uniform(-2, 2)), (x + dx * L, y + dy * L * 0.8 + rnd.uniform(-3, 3))]
+        tw = spline(pts, 16)
+        paths.append(tapered(tw, 2.6 * (1 - t * 0.5), 0.6, rnd))
+        twigs.append(tw)
+    g = f'<g fill="{color}">' + ''.join(f'<path d="{p}"/>' for p in paths) + '</g>'
+    return g, twigs
+
+
+# ---------------------------------------------------------------- primavera
+PETAL = 'M0,0 C-0.5,-0.18 -0.6,-0.72 -0.26,-1 Q-0.12,-1.06 0,-0.9 Q0.12,-1.06 0.26,-1 C0.6,-0.72 0.5,-0.18 0,0Z'
+
+
+def spring():
+    rnd = random.Random(21)
+    main = spline([(W + 8, 14), (262, 18), (222, 26), (180, 38), (136, 52), (92, 64), (50, 74), (14, 80)])
+    specs = [(0.1, -0.5, -1, 22), (0.22, -0.7, 1, 26), (0.34, -0.6, -1, 30), (0.46, -0.7, 1, 28), (0.58, -0.5, -1, 26),
+             (0.7, -0.8, 1, 24), (0.82, -0.6, -1, 20), (0.92, -0.7, 1, 16)]
+    g, twigs = wood(rnd, main, specs, '#4b3530')
+    defs = ['<defs>']
+    tones = [('#ffffff', '#f7c6d4', '#e98aa6'), ('#fff7f9', '#f9d2de', '#ee9db4'), ('#ffffff', '#fbdbe5', '#f2a9bf'), ('#fdeef3', '#f4b3c7', '#df7697')]
+    for i, (a, b, c) in enumerate(tones):
+        defs.append(f'<radialGradient id="p{i}" cx="0" cy="0" r="1.05" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{c}"/><stop offset=".35" stop-color="{b}"/><stop offset="1" stop-color="{a}"/></radialGradient>')
+    defs.append(f'<path id="pt" d="{PETAL}" stroke="#e7a2b6" stroke-width=".03"/>')
+    st = ''.join(f'<path d="M0,0 L{math.cos(a) * 0.42:.2f},{math.sin(a) * 0.42:.2f}"/>' for a in [k * 0.52 for k in range(12)])
+    dots = ''.join(f'<circle cx="{math.cos(a) * 0.44:.2f}" cy="{math.sin(a) * 0.44:.2f}" r=".055"/>' for a in [k * 0.52 for k in range(12)])
+    defs.append(f'<g id="st"><circle r=".2" fill="#d2557c" opacity=".85"/><g stroke="#d9668a" stroke-width=".05">{st}</g><g fill="#f2c14e">{dots}</g></g>')
+    defs.append('</defs>')
+
+    def flower(x, y, r, tone, rot, tilt, d):
+        petals = f'<g fill="url(#p{tone})">' + ''.join(f'<use xlink:href="#pt" href="#pt" transform="rotate({rot + 72 * k + rnd.uniform(-6, 6):.0f})"/>' for k in range(5)) + '</g>'
+        stam = f'<use xlink:href="#st" href="#st" transform="rotate({rnd.uniform(0, 30):.0f})"/>'
+        inner = ''
+        return (f'<g class="f" style="transform-origin:50% 50%;animation-delay:{d:.2f}s"><g transform="translate({x:.1f} {y:.1f}) rotate({tilt[0]:.0f}) scale({r:.2f} {r * tilt[1]:.2f})">'
+                f'{petals}{inner}{stam}</g></g>')
+
+    def bud(x, y, r, ang, d):
+        return (f'<g class="f" style="transform-origin:50% 100%;animation-delay:{d:.2f}s"><g transform="translate({x:.1f} {y:.1f}) rotate({ang:.0f}) scale({r:.2f})">'
+                '<path d="M0,0.15 C-0.45,-0.2 -0.35,-0.95 0,-1.05 C0.35,-0.95 0.45,-0.2 0,0.15Z" fill="#ea7d9d"/>'
+                '<path d="M0,-0.1 C-0.15,-0.4 -0.1,-0.85 0,-0.95" stroke="#f6b5c8" stroke-width=".12" fill="none"/>'
+                '<path d="M-0.38,0.05 Q0,-0.45 0.38,0.05 Q0,0.3 -0.38,0.05Z" fill="#7d9a4c"/></g></g>')
+
+    def leafling(x, y, r, ang):
+        return (f'<g transform="translate({x:.1f} {y:.1f}) rotate({ang:.0f}) scale({r:.2f})"><path d="M0,0 C0.35,-0.25 0.32,-0.8 0,-1.1 C-0.32,-0.8 -0.35,-0.25 0,0Z" fill="#8fb35a"/>'
+                '<path d="M0,0 L0,-0.95" stroke="#6f8f3f" stroke-width=".06"/></g>')
+
     items = []
-    if kind == 'primavera':
-        shades = [('#f9c4d3', '#fde3ea'), ('#f4a7bf', '#fbd0dc'), ('#f7b6c9', '#fde0e8'), ('#ee93ae', '#f9c6d5')]
-        for i, (x, y) in enumerate(spots):
-            r = rnd.uniform(6.5, 10)
-            d = -rnd.uniform(0, 3.2)
-            if i % 6 == 5:  # capullo
-                items.append(f'<g class="f" style="transform-origin:50% 100%;animation-delay:{d:.2f}s"><ellipse cx="{x:.1f}" cy="{y:.1f}" rx="{r*0.32:.1f}" ry="{r*0.45:.1f}" fill="#e0567f"/><path d="M{x-r*0.3:.1f},{y+r*0.25:.1f} Q{x:.1f},{y+r*0.65:.1f} {x+r*0.3:.1f},{y+r*0.25:.1f}" fill="#7a8f4a"/></g>')
-                continue
-            c1, c2 = rnd.choice(shades)
-            rot = rnd.uniform(0, 72)
-            petals = ''.join(f'<ellipse cx="{x:.1f}" cy="{y - r*0.52:.1f}" rx="{r*0.42:.1f}" ry="{r*0.55:.1f}" transform="rotate({rot + 72*k:.0f} {x:.1f} {y:.1f})" fill="{c1}"/>' for k in range(5))
-            inner = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r*0.5:.1f}" fill="{c2}"/>'
-            stam = ''.join(f'<circle cx="{x + math.cos(a)*r*0.32:.1f}" cy="{y + math.sin(a)*r*0.32:.1f}" r="{r*0.08:.2f}" fill="#c2335e"/>' for a in [rnd.uniform(0, 6.28) for _ in range(6)])
-            items.append(f'<g class="f" style="transform-origin:50% 50%;animation-delay:{d:.2f}s">{petals}{inner}<circle cx="{x:.1f}" cy="{y:.1f}" r="{r*0.16:.1f}" fill="#d64a74"/>{stam}</g>')
-    else:
-        cols = ['#e2762b', '#c94a26', '#f0a830', '#b8361f', '#e8952e', '#d65f22']
-        for i, (x, y) in enumerate(spots):
-            h = rnd.uniform(12, 18); w = h * 0.42
-            c = rnd.choice(cols); ang = rnd.uniform(-35, 35)
-            d = -rnd.uniform(0, 3.2)
-            leaf = (f'M{x:.1f},{y:.1f} C{x+w:.1f},{y+h*0.3:.1f} {x+w*0.6:.1f},{y+h*0.8:.1f} {x:.1f},{y+h:.1f} '
-                    f'C{x-w*0.6:.1f},{y+h*0.8:.1f} {x-w:.1f},{y+h*0.3:.1f} {x:.1f},{y:.1f}Z')
-            items.append(f'<g class="f" style="transform-origin:50% 0%;animation-delay:{d:.2f}s"><g transform="rotate({ang:.0f} {x:.1f} {y:.1f})">'
-                         f'<path d="{leaf}" fill="{c}"/><path d="M{x:.1f},{y+1:.1f} L{x:.1f},{y+h*0.9:.1f}" stroke="#7a3514" stroke-opacity=".45" stroke-width=".8"/></g></g>')
-    rnd.shuffle(items)
-    body.append(''.join(items))
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><style>{"".join(css)}</style>'
-            f'<g transform="translate(0 10)"><g class="b">{"".join(body)}</g></g></svg>')
+    # Racimos a lo largo de la rama principal y en las ramitas.
+    spots = [(at(main, 0.02 + 0.96 * k / 17), 1.0) for k in range(18)]
+    for tw in twigs:
+        spots += [(at(tw, f), 0.85) for f in (0.45, 0.75, 1.0)]
+    for (x, y), s in spots:
+        n = rnd.choice([2, 3, 3, 4])
+        for j in range(n):
+            ox, oy = rnd.uniform(-8, 8) * s, rnd.uniform(-7, 6) * s
+            r = rnd.uniform(6.2, 8.6) * s
+            tilt = (rnd.uniform(0, 360), rnd.uniform(0.6, 1.0))
+            items.append((rnd.random(), flower(x + ox, y + oy, r, rnd.randrange(len(tones)), rnd.uniform(0, 72), tilt, -rnd.uniform(0, 3.4))))
+        if rnd.random() < 0.55:
+            items.append((rnd.random(), bud(x + rnd.uniform(-9, 9), y + rnd.uniform(-9, -4), rnd.uniform(3, 4.2), rnd.uniform(-40, 40), -rnd.uniform(0, 3.4))))
+        if rnd.random() < 0.3:
+            items.append((rnd.random() * 0.3, leafling(x + rnd.uniform(-6, 6), y + rnd.uniform(-4, 4), rnd.uniform(4, 6), rnd.uniform(-70, 70))))
+    items.sort()
+    return frame([], (''.join(defs), g + ''.join(i for _, i in items)))
+
+
+# ---------------------------------------------------------------- otoño
+def maple_path():
+    """Hoja de arce de cinco lóbulos, base en (0,0) y punta hacia arriba (y negativa), tamaño ~1."""
+    pts = []
+    lobes = [(-90, 1.0), (-38, 0.85), (-142, 0.85), (15, 0.55), (165, 0.55)]
+    N = 240
+    for i in range(N):
+        a = -180 + 360 * i / N
+        r = 0.32
+        for ang, L in lobes:
+            dd = (a - ang + 540) % 360 - 180
+            r = max(r, L * max(0, 1 - abs(dd) / 44) ** 0.75)
+        # dientes
+        r *= 1 + 0.06 * (1 if (i // 4) % 2 else -1) * (r > 0.3)
+        pts.append((r * math.cos(math.radians(a)), r * math.sin(math.radians(a)) * 0.95 + 0.05))
+    return 'M' + ' L'.join(f'{x:.3f},{y:.3f}' for x, y in pts) + 'Z'
+
+
+def autumn():
+    rnd = random.Random(33)
+    main = spline([(W + 8, 10), (264, 14), (226, 22), (190, 32), (150, 42), (112, 52), (74, 60), (40, 66), (12, 70)])
+    specs = [(0.12, -0.4, 1, 22), (0.24, -0.6, -1, 18), (0.36, -0.3, 1, 24), (0.5, -0.7, 1, 20), (0.62, -0.4, -1, 16),
+             (0.74, -0.5, 1, 18), (0.86, -0.6, 1, 14)]
+    g, twigs = wood(rnd, main, specs, '#4f3328', 6.5)
+    grads = [('#c3241a', '#f06a2a'), ('#e5511f', '#f9b03a'), ('#f08a24', '#fbd45a'), ('#b51d18', '#e8492a'), ('#e86a23', '#f7c046'), ('#d23a1d', '#f39233')]
+    defs = ['<defs>', f'<path id="mp" d="{maple_path()}"/>']
+    for i, (a, b) in enumerate(grads):
+        defs.append(f'<linearGradient id="m{i}" x1="0" y1="0" x2="0" y2="-1" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
+    defs.append('</defs>')
+    veins = ''.join(f'<path d="M0,0.05 L{0.82 * math.cos(math.radians(a)):.2f},{0.82 * math.sin(math.radians(a)):.2f}" stroke="#7b2410" stroke-opacity=".35" stroke-width=".035"/>' for a in (-90, -35, -145, 20, 160))
+
+    def leaf(x, y, s, ang, d):
+        k = rnd.randrange(len(grads))
+        op = rnd.uniform(0.82, 0.97)
+        return (f'<g class="f" style="transform-origin:50% 0%;animation-delay:{d:.2f}s"><g transform="translate({x:.1f} {y:.1f}) rotate({ang:.0f})">'
+                f'<path d="M0,0 L0,{s * 0.35:.1f}" stroke="#6b3a1f" stroke-width=".8"/>'
+                f'<g transform="translate(0 {s * 0.35:.1f}) rotate(180) scale({s:.1f})" opacity="{op:.2f}"><use xlink:href="#mp" href="#mp" fill="url(#m{k})"/>{veins}</g></g></g>')
+
+    items = []
+    spots = [(at(main, 0.04 + 0.92 * k / 17), 1.0) for k in range(18)]
+    for tw in twigs:
+        spots += [(at(tw, f), 0.9) for f in (0.5, 1.0)]
+    for (x, y), sc in spots:
+        for j in range(rnd.choice([2, 2, 3])):
+            s = rnd.uniform(9.5, 14.5) * sc
+            items.append((rnd.random(), leaf(x + rnd.uniform(-6, 6), y + rnd.uniform(-2, 3), s, rnd.uniform(-60, 60), -rnd.uniform(0, 3.4))))
+    items.sort()
+    return frame([], (''.join(defs), g + ''.join(i for _, i in items)))
 
 
 if __name__ == '__main__':
-    for kind, seed in (('primavera', 7), ('otono', 11)):
-        open(f'src/assets/deco/rama_{kind}.svg', 'w').write(build(kind, seed))
+    open('src/assets/deco/rama_primavera.svg', 'w').write(spring())
+    open('src/assets/deco/rama_otono.svg', 'w').write(autumn())
