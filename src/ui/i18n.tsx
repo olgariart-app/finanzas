@@ -7,7 +7,7 @@ import { DEFAULT_PROFILE } from '../core/profile';
 import { CATEGORY_COLOR, COLORS } from '../styles/palette';
 import { DEFAULT_CATEGORY_ICON } from './components/categoryIcons';
 import { detectLanguage, isLanguage, LANGUAGES, translate, TRANSLATIONS, type Language, type MessageKey, type Params } from '../i18n';
-import { deviceLanguages, onSystemThemeChange, ACCENT_FOR_AMBIENT, readAmbient, readLanguage, readSeasonal, readTheme, saveAmbient, saveLanguage, saveSeasonal, saveTheme, systemPrefersDark, type Accent, type AmbientPreset, type SeasonalSetting, type Theme } from '../platform/preferences';
+import { deviceLanguages, onSystemThemeChange, ACCENT_FOR_AMBIENT, readAmbient, readDecorations, readLanguage, readSeasonal, readTheme, saveAmbient, saveDecorations, saveLanguage, saveSeasonal, saveTheme, systemPrefersDark, type Accent, type AmbientPreset, type SeasonalSetting, type Theme } from '../platform/preferences';
 
 /**
  * Lo que la persona ha configurado y afecta a cómo se ve todo: sus categorías (nombres, iconos,
@@ -120,6 +120,8 @@ type Preferences = {
   accent: Accent;
   seasonal: SeasonalSetting;
   setSeasonal: (s: SeasonalSetting) => void;
+  decorations: boolean;
+  setDecorations: (on: boolean) => void;
 };
 
 const I18nContext = createContext<I18n>(makeI18n('es'));
@@ -130,7 +132,7 @@ export function useSyncCatalog(c: Catalog) {
   const { setCatalog } = useContext(CatalogContext);
   useEffect(() => setCatalog(c), [c, setCatalog]);
 }
-const PreferencesContext = createContext<Preferences>({ theme: 'light', resolvedTheme: 'light', setTheme: () => {}, language: 'es', setLanguage: () => {}, ambient: 'turquesa', setAmbient: () => {}, accent: 'turquesa', seasonal: 'auto', setSeasonal: () => {} });
+const PreferencesContext = createContext<Preferences>({ theme: 'light', resolvedTheme: 'light', setTheme: () => {}, language: 'es', setLanguage: () => {}, ambient: 'turquesa', setAmbient: () => {}, accent: 'turquesa', seasonal: 'auto', setSeasonal: () => {}, decorations: true, setDecorations: () => {} });
 
 export const useI18n = () => useContext(I18nContext);
 export const usePreferences = () => useContext(PreferencesContext);
@@ -158,6 +160,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   });
   const [ambient, setAmbientState] = useState<AmbientPreset>(readAmbient);
   const [seasonal, setSeasonalState] = useState<SeasonalSetting>(readSeasonal);
+  const [decorations, setDecorationsState] = useState<boolean>(readDecorations);
   const [systemDark, setSystemDark] = useState(systemPrefersDark);
   useEffect(() => onSystemThemeChange(() => setSystemDark(systemPrefersDark())), []);
   const resolvedTheme = theme === 'auto' ? (systemDark ? 'dark' : 'light') : theme;
@@ -187,8 +190,13 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
         saveSeasonal(s);
         setSeasonalState(s);
       },
+      decorations,
+      setDecorations: (on) => {
+        saveDecorations(on);
+        setDecorationsState(on);
+      },
     }),
-    [theme, resolvedTheme, accent, language, ambient, seasonal],
+    [theme, resolvedTheme, accent, language, ambient, seasonal, decorations],
   );
   const [catalog, setCatalog] = useState<Catalog>(DEFAULT_CATALOG);
   const catalogCtx = useMemo(() => ({ catalog, setCatalog }), [catalog]);

@@ -690,6 +690,8 @@ export const english: Translations = {
     'seasonal.title': 'Seasonal animations',
     'seasonal.hint': 'Decorations and touches for the time of year',
     'seasonal.which': 'Season',
+    'seasonal.decor': 'Decorations',
+    'seasonal.decorHint': 'Hat, branches and more on Home, Goals and Profile. Turn them off and the animations stay.',
     'seasonal.auto': 'By date (now: {season})',
     'seasonal.note': 'A decoration on Home, Goals and Profile, and something that builds up on the tab bar: tap it and it falls off. With “By date”, special days too. The animation switches off if you have “reduce motion” on.',
     'season.invierno': 'Winter: snow',

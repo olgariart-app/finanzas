@@ -57,6 +57,14 @@ export function AppearancePage({ onClose }: { onClose: () => void }) {
                 <option key={s} value={s}>{t(`season.${s}`)}</option>
               ))}
             </select>
+            <button className="switch-row" role="switch" aria-checked={prefs.decorations} onClick={() => prefs.setDecorations(!prefs.decorations)}>
+              <Icon name="gift" size={20} />
+              <span>
+                <b>{t('seasonal.decor')}</b>
+                <small>{t('seasonal.decorHint')}</small>
+              </span>
+              <i className="switch" data-on={prefs.decorations} />
+            </button>
             <p className="note">{t('seasonal.note')}</p>
           </>
         )}

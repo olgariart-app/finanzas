@@ -23,6 +23,7 @@
 | — | Decoración de invierno: gorros de Papá Noel en 3D | 0.15.4 | Hecho |
 | — | Decoraciones 3D de las cuatro estaciones, acumulación en la barra, tocar la barra y fechas especiales | 0.16.0 | Hecho |
 | — | Ramas 2D con viento, césped en primavera, sin mariquita, sandía del derecho, otoño más rápido | 0.16.1 | Hecho |
+| — | Cerezo y arce realistas, otoño en fundido, brotes nuevos, interruptor de adornos | 0.16.2 | Hecho |
 | 4 | Prueba en el iPhone y paso de datos de la versión anterior | 1.0.0 | Pendiente |
 
 ## Funcionalidades (0.4.0)
@@ -166,6 +167,19 @@
 - **Progreso**: sin el gráfico «Ahorro acumulado».
 - Datos: **estructura 5**. Dexie versión 5 (índice goalId; meses omitidos en los fijos) y
   migración 4 → 5 de las copias. Comprobado con una actualización real de la 0.10.
+
+## Cambios de la 0.16.2
+
+- Rama de cerezo más realista y tupida: racimos de flores de cinco pétalos con la muesca en la
+  punta, degradado de blanco a rosa, centro rosado y estambres, capullos y hojitas tiernas.
+- Rama de otoño de arce: hojas palmeadas de cinco lóbulos en rojos, naranjas y amarillos, con
+  nervios y algo de transparencia. Las dos siguen meciéndose con el viento.
+- Otoño en la barra: se acumula algo más despacio y cada hoja aparece en fundido.
+- Primavera en la barra: los tallos llevan hojitas alternas que apuntan hacia arriba (ya no
+  parecen cruces) y las florecillas tienen cuatro pétalos y el centro amarillo.
+- Apariencia: nuevo interruptor «Adornos» dentro de las animaciones de temporada. Quita el gorro,
+  las ramas y los demás adornos de las tarjetas y deja las animaciones de fondo y de la barra.
+  Se guarda en `finanzas.adornos` (no cambia la estructura de datos).
 
 ## Cambios de la 0.16.1
 

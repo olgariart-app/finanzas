@@ -689,6 +689,8 @@ export const es = {
   'seasonal.title': 'Animaciones de temporada',
   'seasonal.hint': 'Decoración y detalles según la época del año',
   'seasonal.which': 'Época',
+  'seasonal.decor': 'Adornos',
+  'seasonal.decorHint': 'Gorro, ramas y demás en Inicio, Objetivos y Perfil. Si los quitas, las animaciones siguen.',
   'seasonal.auto': 'Según la fecha (ahora: {season})',
   'seasonal.note': 'Un adorno en Inicio, Objetivos y Perfil, y algo que se acumula en la barra de pestañas: tócala y caerá. Con «Según la fecha», también fechas especiales. La animación se apaga sola si tienes activado «reducir movimiento».',
   'season.invierno': 'Invierno: nieve',

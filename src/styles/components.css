@@ -999,3 +999,4 @@ button.month-cell:focus-visible { outline: 2px solid var(--brand); outline-offse
 :root[data-season='primavera']:not([data-special]) .panel[data-screen='home'] .notice ~ .stack > .card.summary::after,
 :root[data-season='otono']:not([data-special]) .panel[data-screen='home'] .notice ~ .stack > .card.summary::after,
 :root[data-special='santjordi'] .panel[data-screen='home'] .notice ~ .stack > .card.summary::after { content: none; }
+.seasonal-card .field + .switch-row { margin-top: var(--s3); }
